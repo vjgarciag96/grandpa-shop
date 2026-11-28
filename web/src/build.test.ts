@@ -1,16 +1,17 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
-import { buildOf, freshness, shortCommit, type Build } from './build';
+import { describe, expect, it, vi } from 'vitest';
+import { buildOf, firstCheck, freshness, settleCheck, shortCommit } from './build';
+import {
+  BUILT_AT,
+  development,
+  NEWER_COMMIT,
+  release,
+  RUNNING_COMMIT,
+} from './test/fakeDeployment';
 
-const COMMIT = '0123456789abcdef0123456789abcdef01234567';
-const OTHER_COMMIT = 'fedcba9876543210fedcba9876543210fedcba98';
-const BUILT_AT = '2026-11-28T10:00:00.000Z';
-const release: Build = { kind: 'release', commit: COMMIT, builtAt: BUILT_AT };
-const development: Build = { kind: 'development', builtAt: BUILT_AT };
-
-describe('freshness of the running build', () => {
+describe('freshness of the running release', () => {
   it('is latest when the site serves the running commit', () => {
-    const result = freshness(release, { kind: 'answered', body: { commit: COMMIT } });
+    const result = freshness(release, { kind: 'answered', body: { commit: RUNNING_COMMIT } });
 
     expect(result).toEqual({ kind: 'latest' });
   });
@@ -18,10 +19,10 @@ describe('freshness of the running build', () => {
   it('is newer, with the served commit, when the site serves another commit', () => {
     const result = freshness(release, {
       kind: 'answered',
-      body: { commit: OTHER_COMMIT, builtAt: BUILT_AT },
+      body: { commit: NEWER_COMMIT, builtAt: BUILT_AT },
     });
 
-    expect(result).toEqual({ kind: 'newer', commit: OTHER_COMMIT });
+    expect(result).toEqual({ kind: 'newer', commit: NEWER_COMMIT });
   });
 
   it('is unknown when the site did not answer', () => {
@@ -31,7 +32,7 @@ describe('freshness of the running build', () => {
   });
 
   it('is unknown when the served body is not an object', () => {
-    const result = freshness(release, { kind: 'answered', body: COMMIT });
+    const result = freshness(release, { kind: 'answered', body: RUNNING_COMMIT });
 
     expect(result).toEqual({ kind: 'unknown' });
   });
@@ -59,17 +60,42 @@ describe('freshness of the running build', () => {
 
     expect(result).toEqual({ kind: 'unknown' });
   });
+});
 
-  it('is not checked for a development build, whatever the site serves', () => {
-    const result = freshness(development, { kind: 'answered', body: { commit: OTHER_COMMIT } });
+describe('the version check', () => {
+  it('starts as checking for a release', () => {
+    const check = firstCheck(release);
 
-    expect(result).toEqual({ kind: 'not checked' });
+    expect(check).toEqual({ kind: 'checking' });
+  });
+
+  it('starts as no check for a development build', () => {
+    const check = firstCheck(development);
+
+    expect(check).toBeNull();
+  });
+
+  it('settles a release to its freshness from the site’s answer', async () => {
+    const ask = () =>
+      Promise.resolve({ kind: 'answered', body: { commit: NEWER_COMMIT } } as const);
+
+    const settled = await settleCheck(release, ask);
+
+    expect(settled).toEqual({ kind: 'newer', commit: NEWER_COMMIT });
+  });
+
+  it('never asks the site for a development build', () => {
+    const ask = vi.fn(() => Promise.resolve({ kind: 'failed' } as const));
+
+    settleCheck(development, ask);
+
+    expect(ask).not.toHaveBeenCalled();
   });
 });
 
 describe('build read from the bundle record', () => {
   it('is a release when the record has a commit', () => {
-    const build = buildOf({ commit: COMMIT, builtAt: BUILT_AT });
+    const build = buildOf({ commit: RUNNING_COMMIT, builtAt: BUILT_AT });
 
     expect(build).toEqual(release);
   });
@@ -89,7 +115,7 @@ describe('build read from the bundle record', () => {
 
 describe('short commit', () => {
   it('keeps the first 7 characters', () => {
-    const short = shortCommit(COMMIT);
+    const short = shortCommit(RUNNING_COMMIT);
 
     expect(short).toBe('0123456');
   });

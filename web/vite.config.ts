@@ -1,11 +1,14 @@
 import react from '@vitejs/plugin-react';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import type { BuildRecord } from './src/build';
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   // Read from the environment only, never from a .env file. One record feeds both the bundle and version.json, so
-  // their build times always match.
-  const build = buildRecord(loadEnv(mode, false, 'GRANDPA_SHOP_').GRANDPA_SHOP_COMMIT);
+  // their build times always match. The dev server writes no version.json, so it always runs a development build.
+  const commit =
+    command === 'serve' ? undefined : loadEnv(mode, false, 'GRANDPA_SHOP_').GRANDPA_SHOP_COMMIT;
+  const build = buildRecord(commit);
   return {
     plugins: [react(), versionFile(build)],
     define: { __GRANDPA_SHOP_BUILD__: JSON.stringify(build) },
@@ -20,14 +23,15 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: ['src/test/setup.ts'],
-      // West of UTC, so a date formatted in the viewer's zone lands on the wrong day and a test sees it.
-      env: { TZ: 'America/Los_Angeles' },
+      // West of UTC, so a date formatted in the viewer's zone lands on the wrong day and a test sees it. One locale, so
+      // a test can read a date in the viewer's locale literally on any machine.
+      env: { TZ: 'America/Los_Angeles', LC_ALL: 'en_US.UTF-8' },
     },
   };
 });
 
 /** The commit the bundle is built from, or null for a development build, and when it was built. */
-function buildRecord(commit: string | undefined): { commit: string | null; builtAt: string } {
+function buildRecord(commit: string | undefined): BuildRecord {
   if (commit && !/^[0-9a-f]{7,40}$/i.test(commit)) {
     throw new Error(`GRANDPA_SHOP_COMMIT must be 7 to 40 hex characters, not "${commit}"`);
   }
@@ -35,7 +39,7 @@ function buildRecord(commit: string | undefined): { commit: string | null; built
 }
 
 /** Writes the build record to dist/version.json, which the running app reads to see whether a newer build is served. */
-function versionFile(record: { commit: string | null; builtAt: string }): Plugin {
+function versionFile(record: BuildRecord): Plugin {
   return {
     name: 'version-file',
     apply: 'build',

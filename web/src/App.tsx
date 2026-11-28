@@ -47,6 +47,7 @@ import { useMediaQuery, useMinimumViewportWidth } from './useMediaQuery';
 import { useDragToPocket } from './useDragToPocket';
 import { useShelfPersistence } from './useShelfPersistence';
 import { useSpreadTurns } from './useSpreadTurns';
+import { VersionDialog } from './VersionDialog';
 
 import {
   binderInteraction,
@@ -239,7 +240,10 @@ function BinderWorkspace({
   const [detail, setDetail] = useState<SlotAddress | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelFocus, setPanelFocus] = useState(0);
+  const [versionOpen, setVersionOpen] = useState(false);
   const closeDetail = useCallback(() => setDetail(null), []);
+  const openVersion = useCallback(() => setVersionOpen(true), []);
+  const closeVersion = useCallback(() => setVersionOpen(false), []);
   const opener = useRef<HTMLButtonElement>(null);
   const addCards = useRef<HTMLButtonElement>(null);
 
@@ -274,7 +278,7 @@ function BinderWorkspace({
     [setBinderState],
   );
 
-  const workspaceInert = detail !== null || modalOpen;
+  const workspaceInert = detail !== null || modalOpen || versionOpen;
 
   useEffect(() => {
     if (workspaceInert) return;
@@ -389,7 +393,7 @@ function BinderWorkspace({
     <main className={`desk${deskLayout}`}>
       <div className="desk__main" inert={workspaceInert}>
         <header className="app-head">
-          <AppTitle deployment={deployment}>
+          <AppTitle onVersion={openVersion}>
             <h2 ref={nameHeading} className="desk__binder-name" tabIndex={-1}>
               {name}
             </h2>
@@ -524,6 +528,7 @@ function BinderWorkspace({
           }}
         />
       )}
+      {versionOpen && <VersionDialog deployment={deployment} onClose={closeVersion} />}
     </main>
   );
 }

@@ -1,5 +1,5 @@
-export const TAPS_TO_OPEN = 10;
-export const TAP_GAP_MS = 1500;
+const TAPS_TO_OPEN = 10;
+const TAP_GAP_MS = 1500;
 
 /** Consecutive taps on the logo mark, each within TAP_GAP_MS of the one before. `lastAt` is in milliseconds. */
 export type TapRun = { readonly count: number; readonly lastAt: number | null };

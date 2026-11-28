@@ -71,7 +71,22 @@ test("says it couldn't check when version.json answers 500", async () => {
   });
 });
 
-/** Clicks the logo mark ten times in a row on the shelf, and returns the version dialog that opens. */
+test('keeps an open binder still behind the version dialog and closes on Escape', async () => {
+  await withBuiltApp(desktop, serveVersion(), async (page) => {
+    await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
+    const position = page.locator('.binder__position');
+    await position.filter({ hasText: /^Page 1$/ }).waitFor();
+    const dialog = await openVersionDialog(page);
+
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Escape');
+
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await position.textContent(), 'Page 1', 'the binder stays on page 1');
+  });
+});
+
+/** Clicks the logo mark ten times in a row, and returns the version dialog that opens. */
 async function openVersionDialog(page) {
   const mark = page.locator('.app-mark');
   for (let tap = 0; tap < 10; tap++) await mark.click();

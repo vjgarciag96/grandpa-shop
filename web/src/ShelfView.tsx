@@ -1,10 +1,11 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { AppTitle } from './AppTitle';
 import type { BinderCapacity } from './binder';
 import type { Deployment } from './deployment';
 import { NewBinderDialog } from './NewBinderDialog';
 import type { NameProblem, Shelf } from './shelf';
 import { text } from './strings';
+import { VersionDialog } from './VersionDialog';
 
 type Props = {
   binders: Shelf['binders'];
@@ -26,6 +27,9 @@ export function ShelfView({
   deployment,
 }: Props) {
   const [creating, setCreating] = useState(false);
+  const [versionOpen, setVersionOpen] = useState(false);
+  const openVersion = useCallback(() => setVersionOpen(true), []);
+  const closeVersion = useCallback(() => setVersionOpen(false), []);
   const lastOpenedSpine = useRef<HTMLButtonElement>(null);
   const newBinderButton = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
@@ -51,9 +55,9 @@ export function ShelfView({
 
   return (
     <main className="shelf">
-      <div inert={creating}>
+      <div inert={creating || versionOpen}>
         <header className="app-head">
-          <AppTitle deployment={deployment} />
+          <AppTitle onVersion={openVersion} />
         </header>
         <section className="shelf__case" aria-labelledby={heading}>
           <h2 id={heading} className="shelf__title">
@@ -102,6 +106,7 @@ export function ShelfView({
         </section>
       </div>
       {creating && <NewBinderDialog onCreate={onCreate} onClose={() => setCreating(false)} />}
+      {versionOpen && <VersionDialog deployment={deployment} onClose={closeVersion} />}
     </main>
   );
 }
