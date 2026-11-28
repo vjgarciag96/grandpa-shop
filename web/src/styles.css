@@ -789,33 +789,51 @@ html:has(.dialog-backdrop) {
   gap: calc(var(--space-slot) / 2);
 }
 
-.desk--beside {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--panel-width);
-  align-items: start;
-  gap: calc(var(--space-slot) * 3);
+/*
+ * Wherever the panel can sit beside the binder, the desk keeps the column it has beside the panel, so
+ * opening or closing the panel never resizes the binder or rewraps the desk head above it. With the
+ * panel closed, that column is centred.
+ */
+.desk--beside,
+.desk--fitted {
+  --desk-gap: calc(var(--space-slot) * 3);
   max-width: none;
   padding-block: calc(var(--space-slot) * 2);
 }
 
+.desk--beside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--panel-width);
+  align-items: start;
+  gap: var(--desk-gap);
+}
+
+.desk--fitted .desk__main {
+  width: calc(100% - var(--panel-width) - var(--desk-gap));
+  margin-inline: auto;
+}
+
 /*
- * Beside the panel the binder fills the height under the desk head, and its width follows from that
- * height so the whole spread stays in view. A page is its padding, pocket rows and their gaps; the
- * pockets' width over height is the pocket aspect.
+ * The binder fills the height under the desk head, and its width follows from that height so the whole
+ * spread stays in view. A page is its padding, pocket rows and their gaps; the pockets' width over
+ * height is the pocket aspect.
  */
-.desk--beside .desk__main {
+.desk--beside .desk__main,
+.desk--fitted .desk__main {
   display: flex;
   flex-direction: column;
   height: calc(100dvh - var(--space-slot) * 4);
 }
 
-.desk--beside .desk__binder {
+.desk--beside .desk__binder,
+.desk--fitted .desk__binder {
   flex: 1;
   min-height: 0;
   container-type: size;
 }
 
-.desk--beside .binder {
+.desk--beside .binder,
+.desk--fitted .binder {
   --pocket-gaps: calc(var(--pocket-gap) * (var(--pocket-columns) - 1));
   --pocket-rows: calc(
     100cqh - var(--board-padding) * 2 - var(--page-padding) * 2 - var(--pocket-gaps)
