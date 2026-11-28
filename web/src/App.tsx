@@ -39,6 +39,7 @@ import {
   type SlotAddress,
 } from './binder';
 import type { Card, Catalogue, Printing, SetPrinting } from './catalogue';
+import { liveDeployment, type Deployment } from './deployment';
 import { announced, silenced } from './announcement';
 import { LiveRegion } from './LiveRegion';
 import { panelBesideFrom, STACK_BELOW_PX } from './tokens';
@@ -76,7 +77,13 @@ function resetWorkspace(current: DeskState, shelf: Shelf): DeskState {
   };
 }
 
-export default function App({ catalogue }: { catalogue: Catalogue }) {
+export default function App({
+  catalogue,
+  deployment = liveDeployment,
+}: {
+  catalogue: Catalogue;
+  deployment?: Deployment;
+}) {
   const [{ shelf, interaction, workspaceVersion }, setState] = useState<DeskState>(() => ({
     shelf: loadShelf(),
     interaction: binderInteraction(),
@@ -171,6 +178,7 @@ export default function App({ catalogue }: { catalogue: Catalogue }) {
         focusLastOpened={backFromBinder}
         onOpen={chooseBinder}
         onCreate={createBinder}
+        deployment={deployment}
       />
     );
   }
@@ -184,6 +192,7 @@ export default function App({ catalogue }: { catalogue: Catalogue }) {
         state={{ binder, ...interaction }}
         setBinderState={updateBinder}
         catalogue={catalogue}
+        deployment={deployment}
         modalOpen={settingsOpen}
         nameHeading={nameHeading}
         settingsButton={settingsButton}
@@ -207,6 +216,7 @@ type WorkspaceProps = {
   state: BinderState;
   setBinderState: (update: (state: BinderState) => BinderState) => void;
   catalogue: Catalogue;
+  deployment: Deployment;
   modalOpen: boolean;
   nameHeading: Ref<HTMLHeadingElement>;
   settingsButton: Ref<HTMLButtonElement>;
@@ -219,6 +229,7 @@ function BinderWorkspace({
   state: { binder, aim, moveAnnouncement, announcement },
   setBinderState,
   catalogue,
+  deployment,
   modalOpen,
   nameHeading,
   settingsButton,
@@ -378,7 +389,7 @@ function BinderWorkspace({
     <main className={`desk${deskLayout}`}>
       <div className="desk__main" inert={workspaceInert}>
         <header className="app-head">
-          <AppTitle>
+          <AppTitle deployment={deployment}>
             <h2 ref={nameHeading} className="desk__binder-name" tabIndex={-1}>
               {name}
             </h2>

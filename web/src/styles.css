@@ -179,6 +179,10 @@ body {
   border-radius: var(--radius-surface);
   background: var(--color-primary-container);
   color: var(--color-on-primary-container);
+  /* Rapid taps open the version dialog, so they must not zoom the page or select text. */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .app-mark::before,
@@ -660,6 +664,40 @@ html:has(.dialog-backdrop) {
 .binder-dialog__error {
   margin: 0;
   color: var(--color-error);
+}
+
+.version-dialog {
+  width: min(calc(var(--space-slot) * 50), 100%);
+}
+
+.version-dialog__body {
+  display: grid;
+  gap: calc(var(--space-slot) * 2);
+  padding: 0 var(--dialog-inset) var(--dialog-inset);
+}
+
+.version-dialog__facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-slot) calc(var(--space-slot) * 2);
+  margin: 0;
+}
+
+.version-dialog__facts dt {
+  color: var(--color-on-surface-variant);
+}
+
+.version-dialog__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.version-dialog__freshness {
+  margin: 0;
+}
+
+.version-dialog__reload {
+  justify-self: end;
 }
 
 .detail {

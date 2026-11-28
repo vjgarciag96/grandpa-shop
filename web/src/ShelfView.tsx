@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { AppTitle } from './AppTitle';
 import type { BinderCapacity } from './binder';
+import type { Deployment } from './deployment';
 import { NewBinderDialog } from './NewBinderDialog';
 import type { NameProblem, Shelf } from './shelf';
 import { text } from './strings';
@@ -12,10 +13,18 @@ type Props = {
   focusLastOpened: boolean;
   onOpen: (index: number) => void;
   onCreate: (name: string, capacity: BinderCapacity) => NameProblem | undefined;
+  deployment: Deployment;
 };
 
 /** The binders standing on the shelf's boards, in the order they were added, then a spot for a new one. */
-export function ShelfView({ binders, lastOpened, focusLastOpened, onOpen, onCreate }: Props) {
+export function ShelfView({
+  binders,
+  lastOpened,
+  focusLastOpened,
+  onOpen,
+  onCreate,
+  deployment,
+}: Props) {
   const [creating, setCreating] = useState(false);
   const lastOpenedSpine = useRef<HTMLButtonElement>(null);
   const newBinderButton = useRef<HTMLButtonElement>(null);
@@ -44,7 +53,7 @@ export function ShelfView({ binders, lastOpened, focusLastOpened, onOpen, onCrea
     <main className="shelf">
       <div inert={creating}>
         <header className="app-head">
-          <AppTitle />
+          <AppTitle deployment={deployment} />
         </header>
         <section className="shelf__case" aria-labelledby={heading}>
           <h2 id={heading} className="shelf__title">
