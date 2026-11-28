@@ -372,7 +372,7 @@ function BinderWorkspace({
   };
 
   const copy = detail && slotAt(binder, detail);
-  const deskLayout = panelOpen ? (beside ? ' desk--beside' : ' desk--sheet') : '';
+  const deskLayout = `${beside ? ' desk--wide' : ''}${panelOpen ? ' desk--panel-open' : ''}`;
 
   return (
     <main className={`desk${deskLayout}`}>

@@ -20,7 +20,7 @@ describe('where the catalogue panel sits', () => {
 
     expect([
       panel.classList.contains('catalogue--beside'),
-      screen.getByRole('main').classList.contains('desk--beside'),
+      screen.getByRole('main').classList.contains('desk--wide'),
     ]).toEqual([true, true]);
   });
 
@@ -29,7 +29,7 @@ describe('where the catalogue panel sits', () => {
 
     expect([
       panel.classList.contains('catalogue--sheet'),
-      screen.getByRole('main').classList.contains('desk--sheet'),
-    ]).toEqual([true, true]);
+      screen.getByRole('main').classList.contains('desk--wide'),
+    ]).toEqual([true, false]);
   });
 });

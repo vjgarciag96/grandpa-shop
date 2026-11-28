@@ -463,6 +463,65 @@ test('keeps the catalogue below a dense binder when a scrollbar takes up room', 
   );
 });
 
+const besideViewports = [
+  { width: 1920, height: 1080 },
+  { width: 1440, height: 900 },
+  { width: 1280, height: 720 },
+  { width: 1024, height: 768 },
+];
+
+const sheetViewports = [
+  { width: 800, height: 900 },
+  { width: 390, height: 844 },
+];
+
+test('keeps a 3×3 spread one size and centred beside the catalogue', async (t) => {
+  await withBinder(async (page) => {
+    for (const viewport of besideViewports) {
+      const sizes = await spreadClosedAndOpen(page, viewport, 'beside');
+
+      t.diagnostic(describeSpreadSizes(sizes));
+      expectFittedBesideCatalogue(sizes);
+    }
+  });
+});
+
+test('keeps a 3×3 spread one size and centred beside the catalogue with classic scrollbars', async (t) => {
+  await withBinder(
+    async (page) => {
+      for (const viewport of [besideViewports[1], besideViewports[3]]) {
+        const sizes = await spreadClosedAndOpen(page, viewport, 'beside');
+
+        t.diagnostic(describeSpreadSizes(sizes));
+        expectFittedBesideCatalogue(sizes);
+      }
+    },
+    { classicScrollbars: true },
+  );
+});
+
+test('keeps a 3×3 spread one size over the catalogue sheet', async (t) => {
+  await withBinder(async (page) => {
+    for (const viewport of sheetViewports) {
+      const sizes = await spreadClosedAndOpen(page, viewport, 'sheet');
+
+      t.diagnostic(describeSpreadSizes(sizes));
+      expectOneSize(sizes);
+    }
+  });
+});
+
+test('keeps a 4×4 spread one size and centred beside the catalogue', async (t) => {
+  await withBinder(async (page) => {
+    await makeBinder(page, 'Trades', { grid: '4', pages: '1' });
+
+    const sizes = await spreadClosedAndOpen(page, { width: 1440, height: 900 }, 'beside');
+
+    t.diagnostic(describeSpreadSizes(sizes));
+    expectFittedBesideCatalogue(sizes);
+  });
+});
+
 const previousSpread = (page) => page.getByRole('button', { name: 'Previous spread' });
 const nextSpread = (page) => page.getByRole('button', { name: 'Next spread' });
 const pageRegion = (page, number) =>
@@ -671,6 +730,79 @@ async function withBinder(
       site.httpServer.close((error) => (error ? reject(error) : resolve()));
     });
   }
+}
+
+async function spreadClosedAndOpen(page, viewport, mode) {
+  await page.setViewportSize(viewport);
+  await nextFrames(page);
+  const desk = await page.getByRole('main').boundingBox();
+  const closed = await page.getByTestId('spread').boundingBox();
+  const closedPage = await page.evaluate(() => ({
+    scrollHeight: document.documentElement.scrollHeight,
+    clientHeight: document.documentElement.clientHeight,
+  }));
+  await page.getByRole('button', { name: 'Add cards' }).click();
+  await page.locator(`.catalogue--${mode}`).waitFor();
+  await nextFrames(page);
+  const open = await page.getByTestId('spread').boundingBox();
+  const panel = await catalogue(page).boundingBox();
+  await closeCatalogue(page);
+  return { viewport, mode, desk, closed, closedPage, open, panel };
+}
+
+/** Let a resize or an opened panel reach the layout before measuring it. */
+const nextFrames = (page) =>
+  page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+
+function describeSpreadSizes({ viewport, mode, closed, closedPage, open }) {
+  const size = (box) => `${Math.round(box.width)}x${Math.round(box.height)}`;
+  return (
+    `${viewport.width}x${viewport.height} closed ${size(closed)} ` +
+    `(page ${closedPage.scrollHeight}/${closedPage.clientHeight}px tall), open (${mode}) ${size(open)}`
+  );
+}
+
+/** The spread keeps one size, fits the window beside the catalogue, and is centred with the panel closed. */
+function expectFittedBesideCatalogue(sizes) {
+  expectOneSize(sizes);
+  expectFitsBesideCatalogue(sizes);
+  expectNoPageScrollWhenClosed(sizes);
+  expectCentred(sizes);
+}
+
+function expectOneSize({ viewport, closed, open }) {
+  const at = `${viewport.width}x${viewport.height}`;
+  assert.ok(
+    Math.abs(open.width - closed.width) <= 1 && Math.abs(open.height - closed.height) <= 1,
+    `the spread is one size at ${at}, observed ${closed.width}x${closed.height} closed and ${open.width}x${open.height} open`,
+  );
+}
+
+function expectFitsBesideCatalogue({ viewport, open, panel }) {
+  const bottom = open.y + open.height;
+  const right = open.x + open.width;
+  assert.ok(
+    bottom <= viewport.height && right <= panel.x,
+    `the open spread fits the ${viewport.width}x${viewport.height} window left of the catalogue, observed bottom ${bottom}px and right ${right}px with the catalogue at ${panel.x}px`,
+  );
+}
+
+function expectNoPageScrollWhenClosed({ viewport, closedPage }) {
+  assert.ok(
+    closedPage.scrollHeight <= closedPage.clientHeight,
+    `the page does not scroll with the catalogue closed at ${viewport.width}x${viewport.height}, observed ${closedPage.scrollHeight}px of content in ${closedPage.clientHeight}px`,
+  );
+}
+
+function expectCentred({ viewport, desk, closed }) {
+  const left = closed.x - desk.x;
+  const right = desk.x + desk.width - (closed.x + closed.width);
+  assert.ok(
+    Math.abs(left - right) <= 1,
+    `the closed spread is centred in the desk at ${viewport.width}x${viewport.height}, observed ${left}px left and ${right}px right`,
+  );
 }
 
 function serveCatalogueFixture(route, origin) {
