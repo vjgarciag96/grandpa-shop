@@ -39,9 +39,11 @@ You need JDK 21, Node.js 22, and an Android SDK with platform 37.2 and build-too
 cd web && npm ci && npm run format:check && npm run lint && npm test && npm run build
 ```
 
-GitHub Actions runs those checks. Web behaviour tests use Vitest, and server tests use JUnit. For the Chromium test of the built binder, run these commands from `web/` after `npm run build`.
+GitHub Actions runs those checks. Web behaviour tests use Vitest, and server tests use JUnit. For the Chromium test of the built binder, run these commands from `web/`. The build fixes `GRANDPA_SHOP_COMMIT` into the bundle and `version.json`, and the e2e fails unless it is set to the same commit.
 
 ```sh
+export GRANDPA_SHOP_COMMIT=$(git rev-parse HEAD)
+npm run build
 npx playwright install --only-shell chromium
 npm run test:e2e
 ```

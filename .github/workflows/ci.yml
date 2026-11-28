@@ -48,9 +48,10 @@ jobs:
     defaults:
       run:
         working-directory: web
-    # The build fixes this commit into the bundle and version.json, and the e2e checks it there.
+    # The build fixes this commit into the bundle and version.json, and the e2e checks it there. A pull request builds
+    # its branch's commit, not the merge commit GitHub makes for it.
     env:
-      GRANDPA_SHOP_COMMIT: ${{ github.sha }}
+      GRANDPA_SHOP_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -92,7 +93,7 @@ jobs:
           tags: ghcr.io/${{ github.repository }}-${{ matrix.surface }}:${{ github.sha }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           # Read by the web image only; the server image ignores it.
-          build-args: GRANDPA_SHOP_COMMIT=${{ github.sha }}
+          build-args: GRANDPA_SHOP_COMMIT=${{ github.event.pull_request.head.sha || github.sha }}
       # Asks the deploy repository to run the published image. Skipped until the token is set.
       - if: github.event_name == 'push'
         env:
