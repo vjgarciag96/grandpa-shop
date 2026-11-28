@@ -90,6 +90,10 @@ A printing as Cardmarket sells it, known by a stable numeric id. Cardmarket draw
 
 The Cardmarket trend price of a printing, in euros, as of the day of the price guide it came from. It is the price of the printing's Cardmarket product, so it ignores condition, edition, language, and finish. A printing with no Cardmarket product, or whose product has no trend price in the guide, has no price.
 
+## Build
+
+The web app as one bundle: what a browser is running, or what the site serves now. A release build carries the commit it was built from, and a development build carries none. Every build has the time it was built. Comparing the running build's commit with the served one tells whether a newer build is out.
+
 ## Not named yet
 
 Wishlist, deck, trade list, and user account. Do not add them as types until a frame gives them a glossary entry.
