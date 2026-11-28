@@ -112,6 +112,12 @@ export function removedPrinting(setCode: string, from: SlotAddress): string {
   return `Removed ${setCode} from ${slotNameInSentence(from)}.`;
 }
 
+// The viewer's own locale and time zone, unlike the guide date.
+const builtAtFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
 export const text = {
   app: {
     title: 'Grandpa Shop',
@@ -191,5 +197,17 @@ export const text = {
     replace: 'Replace',
     remove: 'Remove from slot',
     close: 'Close',
+  },
+  version: {
+    title: 'App version',
+    version: 'Version',
+    built: 'Built',
+    development: 'development',
+    builtAt: (iso: string) => builtAtFormat.format(new Date(iso)),
+    checking: 'Checking for a newer version…',
+    latest: "You're on the latest version",
+    newer: (commit: string) => `A newer version is available (${commit})`,
+    unknown: "Couldn't check for a newer version",
+    reload: 'Reload',
   },
 };
