@@ -1,4 +1,4 @@
-import { Dialog } from './Dialog';
+import { Confirmation } from './Confirmation';
 import { text } from './strings';
 
 type Props = {
@@ -13,18 +13,13 @@ export function ClearConfirmation({ title, count, onConfirm, onClose }: Props) {
   const words = text.clear;
 
   return (
-    <Dialog title={title} className="clear-dialog" onClose={onClose}>
-      <div className="clear-dialog__body">
-        <p className="clear-dialog__leave">{words.leave(count)}</p>
-        <div className="clear-dialog__actions">
-          <button type="button" className="control control--text" onClick={onClose}>
-            {words.cancel}
-          </button>
-          <button type="button" className="control control--danger" onClick={onConfirm}>
-            {words.confirm(count)}
-          </button>
-        </div>
-      </div>
-    </Dialog>
+    <Confirmation
+      title={title}
+      body={words.leave(count)}
+      confirm={words.confirm(count)}
+      tone="danger"
+      onConfirm={onConfirm}
+      onClose={onClose}
+    />
   );
 }

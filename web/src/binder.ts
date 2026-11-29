@@ -148,6 +148,34 @@ export function clearSlots(binder: Binder, addresses: readonly SlotAddress[]): C
   return { kind: 'cleared', binder: { ...binder, slots }, emptied };
 }
 
+/** What moving empty pages to the back did: re-addressed the filled pages, or nothing because none sits after an empty page. */
+export type EmptyPagesMove =
+  | {
+      readonly kind: 'moved';
+      readonly binder: Binder;
+      /** Empty pages that were before the last filled page. At least 1. */
+      readonly moved: number;
+      /** Pages holding at least one copy: they are now pages 1 to `filled`. */
+      readonly filled: number;
+    }
+  | { readonly kind: 'nothing-to-move' };
+
+/** Puts every page holding a copy first, in order, each copy in its own slot, and every empty page after them. */
+export function moveEmptyPagesBack(binder: Binder): EmptyPagesMove {
+  const pages = Array.from({ length: binder.capacity.pages }, (_, index) =>
+    pageSlots(binder, index + 1),
+  );
+  const isFilled = (page: ReadonlyArray<Copy | null>) => page.some((copy) => copy !== null);
+  const filled = pages.filter(isFilled);
+  let lastFilled = pages.length;
+  while (lastFilled > 0 && !isFilled(pages[lastFilled - 1])) lastFilled--;
+  const moved = lastFilled - filled.length;
+  if (moved === 0) return { kind: 'nothing-to-move' };
+
+  const slots = [...filled.flat(), ...emptySlots(binder.capacity)].slice(0, binder.slots.length);
+  return { kind: 'moved', binder: { ...binder, slots }, moved, filled: filled.length };
+}
+
 /** How many copies are filed in `binder`. */
 export function copyCount(binder: Binder): number {
   return binder.slots.filter((copy) => copy !== null).length;

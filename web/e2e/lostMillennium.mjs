@@ -91,3 +91,11 @@ export async function placeElevenRares(page) {
   await panel.getByRole('button', { name: 'Place all 11', exact: true }).click();
   await pocketNamed(page, 1, 9, 'Card TLM-EN058').waitFor();
 }
+
+/** Opens Binder 1 and places all 85 printings of The Lost Millennium from page 1, slot 1: TLM-EN001–081 fill pages 1–9,
+ * and TLM-EN082–085 fill page 10, slots 1–4. */
+export async function placeAllLostMillennium(page) {
+  const panel = await openLostMillennium(page);
+  await panel.getByRole('button', { name: 'Place all 85', exact: true }).click();
+  await pocketNamed(page, 1, 9, 'Card TLM-EN009').waitFor();
+}

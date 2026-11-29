@@ -783,32 +783,32 @@ html:has(.dialog-backdrop) {
   color: var(--color-error);
 }
 
-.binder-dialog__clear {
+.binder-dialog__action {
   display: grid;
   justify-items: start;
   padding-top: calc(var(--space-slot) * 2);
   border-top: var(--empty-slot-stroke) solid var(--color-outline-variant);
 }
 
-.clear-dialog {
+.confirm-dialog {
   width: min(calc(var(--space-slot) * 50), 100%);
 }
 
-.clear-dialog .dialog__head h2 {
+.confirm-dialog .dialog__head h2 {
   overflow-wrap: anywhere;
 }
 
-.clear-dialog__body {
+.confirm-dialog__body {
   display: grid;
   gap: calc(var(--space-slot) * 2);
   padding: 0 var(--dialog-inset) var(--dialog-inset);
 }
 
-.clear-dialog__leave {
+.confirm-dialog__text {
   margin: 0;
 }
 
-.clear-dialog__actions {
+.confirm-dialog__actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: end;

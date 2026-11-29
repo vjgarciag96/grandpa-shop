@@ -129,6 +129,13 @@ export function clearedCopies(count: number): string {
   return `Cleared ${copies(count)}.`;
 }
 
+/** "Moved 2 empty pages to the back. Pages with copies are now 1–38." */
+export function movedEmptyPages(moved: number, filled: number): string {
+  const now =
+    filled === 1 ? 'The page with copies is now page 1.' : `Pages with copies are now 1–${filled}.`;
+  return `Moved ${countOf(moved, 'empty page')} to the back. ${now}`;
+}
+
 // The viewer's own locale and time zone, unlike the guide date.
 const builtAtFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -179,7 +186,18 @@ export const text = {
     copiesTitle: (count: number) => `Clear ${copies(count)}?`,
     pageTitle: (page: number) => `Clear page ${page}?`,
     confirm: (count: number) => `Clear ${copies(count)}`,
+  },
+  confirmation: {
     cancel: 'Cancel',
+  },
+  emptyPages: {
+    action: 'Move empty pages to the back',
+    title: (moved: number) => `Move ${countOf(moved, 'empty page')} to the back?`,
+    body: (filled: number) =>
+      filled === 1
+        ? "The page with copies becomes page 1. This can't be undone."
+        : `The ${filled} pages with copies become pages 1–${filled}, in the same order. This can't be undone.`,
+    confirm: (moved: number) => `Move ${countOf(moved, 'page')}`,
   },
   selection: {
     start: 'Select',

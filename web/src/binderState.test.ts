@@ -6,6 +6,7 @@ import {
   clearBinderAt,
   clearSelectedAt,
   moveAt,
+  moveEmptyPagesBackAt,
   placeAt,
   placeRunAt,
   removeAt,
@@ -183,6 +184,62 @@ it('keeps a catalogue target on a cleared pocket, now empty', () => {
   const after = clearBinderAt(before);
 
   expect(after.aim).toEqual(aim);
+});
+
+const onPage3 = { page: 3, position: 0 };
+const onPage4 = { page: 4, position: 4 };
+/** Pages 1 and 2 empty, Dark Magician on page 3 slot 1, Pot of Greed on page 4 slot 5. */
+const afterTwoEmptyPages = () => place(place(emptyBinder(), onPage3, magician), onPage4, pot);
+
+it('moves the filled pages up and announces the two empty pages moved back', () => {
+  const before = binderState(afterTwoEmptyPages());
+
+  const after = moveEmptyPagesBackAt(before);
+
+  expect(after.binder).toEqual(
+    place(place(emptyBinder(), first, magician), { page: 2, position: 4 }, pot),
+  );
+  expect(after.moveAnnouncement.text).toBe(
+    'Moved 2 empty pages to the back. Pages with copies are now 1–2.',
+  );
+});
+
+it('announces one empty page moved back in front of the only page with copies', () => {
+  const before = binderState(place(emptyBinder(), { page: 2, position: 0 }, magician));
+
+  const after = moveEmptyPagesBackAt(before);
+
+  expect(after.moveAnnouncement.text).toBe(
+    'Moved 1 empty page to the back. The page with copies is now page 1.',
+  );
+});
+
+it('drops a catalogue target when moving empty pages back, since its pocket holds other content', () => {
+  const before = {
+    ...binderState(afterTwoEmptyPages()),
+    aim: { kind: 'target' as const, address: first },
+  };
+
+  const after = moveEmptyPagesBackAt(before);
+
+  expect(after.aim).toBeNull();
+});
+
+it('keeps a held printing when moving empty pages back', () => {
+  const aim = { kind: 'holding' as const, card: potOfGreed, printing: potOfGreed.printings[0] };
+  const before = { ...binderState(afterTwoEmptyPages()), aim };
+
+  const after = moveEmptyPagesBackAt(before);
+
+  expect(after.aim).toBe(aim);
+});
+
+it('changes nothing when no empty page sits before a page with copies', () => {
+  const before = binderState(place(emptyBinder(), first, magician));
+
+  const after = moveEmptyPagesBackAt(before);
+
+  expect(after).toBe(before);
 });
 
 const third = { page: 1, position: 2 };
