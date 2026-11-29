@@ -2,6 +2,7 @@ import {
   clearedBinder,
   clearedCopies,
   clearedPage,
+  movedEmptyPages,
   movedPrinting,
   placedPrinting,
   placedRun,
@@ -13,6 +14,7 @@ import {
   clearBinder,
   clearSlots,
   moveCopy,
+  moveEmptyPagesBack,
   place,
   placeRun,
   removeCopy,
@@ -145,6 +147,18 @@ export function clearBinderAt(current: BinderState): BinderState {
   const clearing = clearBinder(current.binder);
   if (clearing.kind === 'nothing-to-clear') return current;
   return withCleared(current, clearing, clearedBinder);
+}
+
+/** Moves empty pages to the back and announces it. Drops a catalogue target, whose pocket now holds other content, and keeps a held printing. */
+export function moveEmptyPagesBackAt(current: BinderState): BinderState {
+  const move = moveEmptyPagesBack(current.binder);
+  if (move.kind === 'nothing-to-move') return current;
+  return {
+    ...current,
+    binder: move.binder,
+    aim: current.aim?.kind === 'target' ? null : current.aim,
+    moveAnnouncement: announced(current.moveAnnouncement, movedEmptyPages(move.moved, move.filled)),
+  };
 }
 
 /**

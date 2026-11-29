@@ -10,6 +10,7 @@ import {
   firstSpreadPage,
   isBinderCapacity,
   moveCopy,
+  moveEmptyPagesBack,
   pageSlots,
   place,
   placeRun,
@@ -20,6 +21,7 @@ import {
   slotAt,
   spreadCount,
   spreadPages,
+  type Binder,
   type BinderCapacity,
   type Copy,
 } from './binder';
@@ -545,5 +547,130 @@ describe('copyCount', () => {
 
   it('counts no copies in an empty binder', () => {
     expect(copyCount(emptyBinder())).toBe(0);
+  });
+});
+
+describe('moveEmptyPagesBack', () => {
+  /** A binder whose every slot on `pages` holds its own copy of Dark Magician, so each copy can be told apart. */
+  const withFilledPages = (capacity: BinderCapacity, pages: readonly number[]): Binder =>
+    pages.reduce(
+      (binder, page) =>
+        Array.from({ length: capacity.grid * capacity.grid }).reduce<Binder>(
+          (filling, _, position) => place(filling, { page, position }, { ...darkMagicianCopy }),
+          binder,
+        ),
+      emptyBinder(capacity),
+    );
+  const pagesFrom = (first: number, last: number) =>
+    Array.from({ length: last - first + 1 }, (_, index) => first + index);
+  const fortyPages = { grid: 3, pages: 40 } as const;
+  /** 40 pages of 3×3 with pages 1 and 2 empty and pages 3–40 full. */
+  const firstTwoPagesCleared = () => withFilledPages(fortyPages, pagesFrom(3, 40));
+
+  const moved = (binder: Binder) => {
+    const move = moveEmptyPagesBack(binder);
+    if (move.kind !== 'moved') throw new Error('Expected empty pages to move to the back');
+    return move;
+  };
+
+  it('puts the copy from page 3, slot 1 on page 1, slot 1', () => {
+    const before = firstTwoPagesCleared();
+
+    const { binder } = moved(before);
+
+    expect(slotAt(binder, { page: 1, position: 0 })).toBe(slotAt(before, { page: 3, position: 0 }));
+  });
+
+  it('puts the copy from page 40, slot 9 on page 38, slot 9', () => {
+    const before = firstTwoPagesCleared();
+
+    const { binder } = moved(before);
+
+    expect(slotAt(binder, { page: 38, position: 8 })).toBe(
+      slotAt(before, { page: 40, position: 8 }),
+    );
+  });
+
+  it('leaves pages 39 and 40 empty at the back', () => {
+    const { binder } = moved(firstTwoPagesCleared());
+
+    expect([...pageSlots(binder, 39), ...pageSlots(binder, 40)]).toEqual(Array(18).fill(null));
+  });
+
+  it('keeps the 40-page 3×3 capacity and all 342 copies', () => {
+    const { binder } = moved(firstTwoPagesCleared());
+
+    expect({ capacity: binder.capacity, copies: copyCount(binder) }).toEqual({
+      capacity: { grid: 3, pages: 40 },
+      copies: 342,
+    });
+  });
+
+  it('reports 2 empty pages moved and 38 filled pages', () => {
+    const move = moved(firstTwoPagesCleared());
+
+    expect({ moved: move.moved, filled: move.filled }).toEqual({ moved: 2, filled: 38 });
+  });
+
+  it('closes a gap at page 5 too, keeping the filled pages in order', () => {
+    const before = withFilledPages({ grid: 2, pages: 8 }, [3, 4, 6, 7, 8]);
+
+    const { binder } = moved(before);
+
+    expect([
+      slotAt(binder, { page: 1, position: 0 }),
+      slotAt(binder, { page: 2, position: 0 }),
+      slotAt(binder, { page: 3, position: 0 }),
+    ]).toEqual([
+      slotAt(before, { page: 3, position: 0 }),
+      slotAt(before, { page: 4, position: 0 }),
+      slotAt(before, { page: 6, position: 0 }),
+    ]);
+  });
+
+  it('leaves the last three pages empty after closing gaps at pages 1, 2, and 5', () => {
+    const before = withFilledPages({ grid: 2, pages: 8 }, [3, 4, 6, 7, 8]);
+
+    const { binder } = moved(before);
+
+    expect([...pageSlots(binder, 6), ...pageSlots(binder, 7), ...pageSlots(binder, 8)]).toEqual(
+      Array(12).fill(null),
+    );
+  });
+
+  it('keeps a lone copy of a partly filled page in its own slot', () => {
+    const before = place(
+      emptyBinder({ grid: 2, pages: 2 }),
+      { page: 2, position: 3 },
+      darkMagicianCopy,
+    );
+
+    const { binder } = moved(before);
+
+    expect(binder.slots).toEqual([null, null, null, darkMagicianCopy, null, null, null, null]);
+  });
+
+  it('counts only the empty pages before the last filled page as moved', () => {
+    const move = moved(withFilledPages(fortyPages, pagesFrom(3, 38)));
+
+    expect({ moved: move.moved, filled: move.filled }).toEqual({ moved: 2, filled: 36 });
+  });
+
+  it('has nothing to move in an empty binder', () => {
+    const move = moveEmptyPagesBack(emptyBinder(fortyPages));
+
+    expect(move).toEqual({ kind: 'nothing-to-move' });
+  });
+
+  it('has nothing to move in a full binder', () => {
+    const move = moveEmptyPagesBack(withFilledPages({ grid: 2, pages: 3 }, [1, 2, 3]));
+
+    expect(move).toEqual({ kind: 'nothing-to-move' });
+  });
+
+  it('has nothing to move when every empty page is already at the back', () => {
+    const move = moveEmptyPagesBack(withFilledPages(fortyPages, pagesFrom(1, 10)));
+
+    expect(move).toEqual({ kind: 'nothing-to-move' });
   });
 });
