@@ -21,8 +21,9 @@ export function BinderSettingsDialog({ name, capacity, copies, onSave, onClear, 
   const returnToClear = useRef(false);
 
   useLayoutEffect(() => {
+    // Clear binder stays in the inert settings until the confirmation is gone, so focus waits for that render.
     if (confirming || !returnToClear.current) return;
-    clearButton.current?.focus();
+    clearButton.current?.focus({ preventScroll: true });
     returnToClear.current = false;
   }, [confirming]);
 

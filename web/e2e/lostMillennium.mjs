@@ -90,5 +90,4 @@ export async function placeElevenRares(page) {
   await chooseSuperAndUltra(panel);
   await panel.getByRole('button', { name: 'Place all 11', exact: true }).click();
   await pocketNamed(page, 1, 9, 'Card TLM-EN058').waitFor();
-  return panel;
 }

@@ -53,8 +53,8 @@ export async function detailOf(user: ReturnType<typeof userEvent.setup>, pocket:
 }
 
 /** Saves a binder whose page 1 slots 1–9 and page 2 slots 1–2 hold Dark Magician LOB-EN005, eleven copies in all. */
-export function saveElevenCopies(): unknown[] {
-  return saveBinderWith(
+export function saveElevenCopies(): void {
+  saveBinderWith(
     Object.fromEntries(Array.from({ length: 11 }, (_, index) => [index, savedDarkMagician])),
   );
 }

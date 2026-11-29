@@ -136,15 +136,15 @@ export function removeAt(current: BinderState, from: SlotAddress, copy: Copy): B
 export function clearBinderAt(current: BinderState): BinderState {
   const clearing = clearBinder(current.binder);
   if (clearing.kind === 'nothing-to-clear') return current;
-  const [only] = clearing.emptied;
+  const { emptied } = clearing;
   return {
     ...current,
     binder: clearing.binder,
     moveAnnouncement: announced(
       current.moveAnnouncement,
-      clearing.emptied.length === 1
-        ? removedPrinting(only.copy.printing.setCode, only.address)
-        : clearedBinder(clearing.emptied.length),
+      emptied.length === 1
+        ? removedPrinting(emptied[0].copy.printing.setCode, emptied[0].address)
+        : clearedBinder(emptied.length),
     ),
   };
 }
