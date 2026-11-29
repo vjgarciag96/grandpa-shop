@@ -4,9 +4,12 @@ import { emptyBinder, place, remove, type Copy } from './binder';
 import {
   countSelected,
   isSelected,
+  clearScope,
   pruned,
   selectionPress,
+  spreadChoices,
   toggled,
+  withPage,
   type Selection,
 } from './selection';
 import { darkMagician, potOfGreed } from './test/fakeCatalogue';
@@ -108,4 +111,105 @@ describe('selectionPress', () => {
       expect(selectionPress(selecting, filled, modifier)).toEqual({ kind });
     },
   );
+});
+
+const page1Slot3 = { page: 1, position: 2 };
+
+/**
+ * A 2×2 binder of three pages: Dark Magician in page 1 slots 1 and 3, Pot of Greed in page 2 slot 4, and page 1
+ * slot 2 and all of page 3 empty.
+ */
+const threeCopiesOverThreePages = () =>
+  place(
+    place(place(emptyBinder({ grid: 2, pages: 3 }), page1Slot1, magician), page1Slot3, magician),
+    page2Slot4,
+    pot,
+  );
+
+describe('withPage', () => {
+  it("adds only the page's filled pockets, in slot order", () => {
+    const selection = withPage([page2Slot4], threeCopiesOverThreePages(), 1);
+
+    expect(selection).toEqual([page2Slot4, page1Slot1, page1Slot3]);
+  });
+
+  it('keeps a pocket of the page that is already selected, without repeating it', () => {
+    const selection = withPage([page1Slot3], threeCopiesOverThreePages(), 1);
+
+    expect(selection).toEqual([page1Slot3, page1Slot1]);
+  });
+
+  it('returns the same selection when every copy on the page is already selected', () => {
+    const before: Selection = [page1Slot1, page1Slot3];
+
+    const selection = withPage(before, threeCopiesOverThreePages(), 1);
+
+    expect(selection).toBe(before);
+  });
+
+  it('returns the same selection for a page with no copies', () => {
+    const before: Selection = [page1Slot1];
+
+    const selection = withPage(before, threeCopiesOverThreePages(), 3);
+
+    expect(selection).toBe(before);
+  });
+});
+
+describe('clearScope', () => {
+  it('is the page when exactly its copies are selected', () => {
+    expect(clearScope([page1Slot3, page1Slot1], threeCopiesOverThreePages())).toEqual({
+      kind: 'page',
+      page: 1,
+    });
+  });
+
+  it('is the page when its one copy is selected', () => {
+    expect(clearScope([page2Slot4], threeCopiesOverThreePages())).toEqual({
+      kind: 'page',
+      page: 2,
+    });
+  });
+
+  it('is copies for part of a page', () => {
+    expect(clearScope([page1Slot3], threeCopiesOverThreePages())).toEqual({ kind: 'copies' });
+  });
+
+  it('is copies for a whole page and a copy on another', () => {
+    expect(clearScope([page1Slot1, page1Slot3, page2Slot4], threeCopiesOverThreePages())).toEqual({
+      kind: 'copies',
+    });
+  });
+
+  it('is copies with nothing selected', () => {
+    expect(clearScope([], threeCopiesOverThreePages())).toEqual({ kind: 'copies' });
+  });
+
+  it('leaves out a selected pocket that has been emptied', () => {
+    const binder = remove(threeCopiesOverThreePages(), page2Slot4);
+
+    expect(clearScope([page1Slot1, page1Slot3, page2Slot4], binder)).toEqual({
+      kind: 'page',
+      page: 1,
+    });
+  });
+});
+
+describe('spreadChoices', () => {
+  it('offers page 1 alone on the first spread', () => {
+    expect(spreadChoices(threeCopiesOverThreePages(), 0)).toEqual([{ page: 1, hasCopies: true }]);
+  });
+
+  it('offers the left and right pages, marking the one without copies', () => {
+    expect(spreadChoices(threeCopiesOverThreePages(), 1)).toEqual([
+      { page: 2, hasCopies: true },
+      { page: 3, hasCopies: false },
+    ]);
+  });
+
+  it('offers the last page alone when it is a left page', () => {
+    const binder = emptyBinder({ grid: 4, pages: 4 });
+
+    expect(spreadChoices(binder, 2)).toEqual([{ page: 4, hasCopies: false }]);
+  });
 });

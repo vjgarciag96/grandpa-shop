@@ -265,6 +265,18 @@ body {
   visibility: hidden;
 }
 
+/*
+ * A tighter gap and narrower buttons than the tools', so the bar, with room for "Page 200" twice, is no wider than the
+ * tools it replaces and swapping them never changes the head.
+ */
+.selection-bar {
+  gap: var(--space-slot);
+}
+
+.selection-bar .control {
+  padding-inline: calc(var(--space-slot) * 1.5);
+}
+
 .selection-bar:focus {
   outline: none;
 }
@@ -276,6 +288,24 @@ body {
   font-size: var(--type-body-small);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.selection-bar__page {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The shown label and the widest page label share one cell, so every page button is one width. */
+.selection-bar__page-label {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.selection-bar__page-label > * {
+  grid-area: 1 / 1;
+}
+
+.selection-bar__room {
+  visibility: hidden;
 }
 
 /* Each wrapped row of the list is one board: the board is painted at the foot of every row. */
@@ -1332,6 +1362,11 @@ html:has(.dialog-backdrop) {
     align-items: stretch;
     flex-direction: column;
     padding-top: 0;
+  }
+
+  /* The phone head wraps its controls anyway, so a one-page spread leaves no gap before Clear. */
+  .selection-bar > .selection-bar__room {
+    display: none;
   }
 
   .binder__turns {

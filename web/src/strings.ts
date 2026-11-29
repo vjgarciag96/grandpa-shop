@@ -119,6 +119,11 @@ export function clearedBinder(count: number): string {
   return `Cleared ${copies(count)} from the binder.`;
 }
 
+/** "Cleared 9 copies from page 1." */
+export function clearedPage(count: number, page: number): string {
+  return `Cleared ${copies(count)} from page ${page}.`;
+}
+
 /** "Cleared 3 copies." */
 export function clearedCopies(count: number): string {
   return `Cleared ${copies(count)}.`;
@@ -172,6 +177,7 @@ export const text = {
     leave: (count: number) =>
       `${copies(count)} ${count === 1 ? 'leaves' : 'leave'} the binder. This can't be undone.`,
     copiesTitle: (count: number) => `Clear ${copies(count)}?`,
+    pageTitle: (page: number) => `Clear page ${page}?`,
     confirm: (count: number) => `Clear ${copies(count)}`,
     cancel: 'Cancel',
   },
@@ -179,7 +185,11 @@ export const text = {
     start: 'Select',
     bar: 'Selecting copies',
     selected: (count: number) => `${count} selected`,
+    page: (page: number) => `Select page ${page}`,
+    /** What a Select page button shows, short so the bar fits the head beside the spread turns. */
+    pageShown: (page: number) => `Page ${page}`,
     clear: 'Clear selected',
+    clearShown: 'Clear',
     done: 'Done',
   },
   catalogue: {

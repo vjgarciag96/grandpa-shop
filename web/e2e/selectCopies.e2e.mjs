@@ -152,8 +152,8 @@ test('clears 3 copies chosen with the keyboard alone', async (t) => {
     );
     assert.deepEqual(
       tabs,
-      { select: 1, slot1: 3, slot3: 2, page2Slot2: 13 },
-      'Tab skips the hidden desk tools while selecting',
+      { select: 1, slot1: 4, slot3: 2, page2Slot2: 14 },
+      'Tab skips the hidden desk tools and the disabled Select page 3 while selecting',
     );
     assert.equal(count, '3 selected');
     assert.equal(confirmFocused, 'Clear 3 copies', 'two Tabs reach the clear');
@@ -270,20 +270,20 @@ for (const viewport of [
   { width: 1440, height: 900 },
   { width: 1920, height: 1080 },
 ]) {
-  test(`keeps the resting desk head as tall as main's tools make it at ${viewport.width}×${viewport.height}`, async (t) => {
+  test(`keeps the resting desk head as tall as tools without Select make it at ${viewport.width}×${viewport.height}`, async (t) => {
     await withBuiltApp(viewport, serveLostMillennium, async (page) => {
       await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
       const resting = await headHeight(page);
 
-      await restoreMainTools(page);
+      await restoreToolsWithoutSelect(page);
 
-      const main = await headHeight(page);
+      const baseline = await headHeight(page);
       t.diagnostic(
-        `desk head ${resting}px at rest, ${main}px with main's tools, in this browser's fonts`,
+        `desk head ${resting}px at rest, ${baseline}px with tools without Select, in this browser's fonts`,
       );
       assert.ok(
-        Math.abs(resting - main) <= 0.5,
-        `Select adds no row to the head: ${resting}px against ${main}px with main's tools`,
+        Math.abs(resting - baseline) <= 0.5,
+        `Select adds no row to the head: ${resting}px against ${baseline}px with tools without Select`,
       );
     });
   });
@@ -314,17 +314,25 @@ async function headHeight(page) {
 }
 
 /**
- * Puts the desk tools back as main (e55bf1f) drew them, in the fonts this browser has: a text Back to shelf with its
- * chevron and label, and no Select. The head then lays out as main's did.
+ * Lays the desk tools out with a text Back to shelf showing its chevron and label, no Select, and no selection bar, in
+ * the fonts this browser has. Throws when a part it changes is missing, so a renamed class cannot leave the head as it
+ * is and pass.
  */
-async function restoreMainTools(page) {
+async function restoreToolsWithoutSelect(page) {
   await page.evaluate(() => {
-    const back = document.querySelector('.desk__tools [aria-label="Back to shelf"]');
+    const find = (selector) => {
+      const found = document.querySelector(selector);
+      if (!found) throw new Error(`No ${selector} to restore`);
+      return found;
+    };
+    find('.selection-bar').remove();
+    const back = find('.desk__tools [aria-label="Back to shelf"]');
     back.className = 'control control--text';
     back.innerHTML = '<span class="chevron chevron--back" aria-hidden="true"></span>Back to shelf';
     const select = [...document.querySelectorAll('.desk__tools button')].find(
       (button) => button.textContent === 'Select',
     );
+    if (!select) throw new Error('No Select to remove');
     select.remove();
   });
 }
