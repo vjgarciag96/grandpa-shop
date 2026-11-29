@@ -2,7 +2,6 @@ import { pagesLabel, slotName, text } from './strings';
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -46,6 +45,7 @@ import { LiveRegion } from './LiveRegion';
 import { panelBesideFrom, STACK_BELOW_PX } from './tokens';
 import { useMediaQuery, useMinimumViewportWidth } from './useMediaQuery';
 import { useDragToPocket } from './useDragToPocket';
+import { useFocusReturn } from './useFocusReturn';
 import { useShelfPersistence } from './useShelfPersistence';
 import { useSpreadTurns } from './useSpreadTurns';
 import { VersionDialog } from './VersionDialog';
@@ -60,9 +60,6 @@ import {
   type BinderInteraction,
   type BinderState,
 } from './binderState';
-
-/** Where focus goes once the desk has rendered. */
-type FocusTarget = 'settings' | 'binder-name';
 
 type DeskState = {
   shelf: Shelf;
@@ -96,21 +93,15 @@ export default function App({
   const [backFromBinder, setBackFromBinder] = useState(false);
   const nameHeading = useRef<HTMLHeadingElement>(null);
   const settingsButton = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef<FocusTarget | null>(null);
+  const returnFocus = useFocusReturn(settingsOpen);
   const opened = openedBinder(shelf);
   useShelfPersistence(shelf.binders, opened?.name ?? null);
 
-  useLayoutEffect(() => {
-    if (settingsOpen || returnFocus.current === null) return;
-    if (returnFocus.current === 'binder-name') {
-      // A binder opened from far down the shelf starts at the top of the desk.
-      if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
-      nameHeading.current?.focus({ preventScroll: true });
-    } else {
-      settingsButton.current?.focus({ preventScroll: true });
-    }
-    returnFocus.current = null;
-  }, [settingsOpen, shelf.showing]);
+  /** The opened binder's name, with the desk scrolled to its top: a binder opened from far down the shelf starts there. */
+  const binderNameAtTop = () => {
+    if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    return nameHeading.current;
+  };
 
   const updateBinder = useCallback(
     (update: (state: BinderState) => BinderState) => {
@@ -129,7 +120,7 @@ export default function App({
   );
 
   const openSettings = () => {
-    returnFocus.current = 'settings';
+    returnFocus(() => settingsButton.current);
     setSettingsOpen(true);
   };
   const closeSettings = () => setSettingsOpen(false);
@@ -159,14 +150,14 @@ export default function App({
   };
 
   const chooseBinder = (index: number) => {
-    returnFocus.current = 'binder-name';
+    returnFocus(binderNameAtTop);
     setState((current) => resetWorkspace(current, openBinder(current.shelf, index)));
   };
 
   const createBinder = (name: string, capacity: BinderCapacity) => {
     const addition = addBinder(shelf, name, capacity);
     if (addition.kind !== 'added') return addition.kind;
-    returnFocus.current = 'binder-name';
+    returnFocus(binderNameAtTop);
     setState((current) => {
       const added = current.shelf === shelf ? addition : addBinder(current.shelf, name, capacity);
       return added.kind === 'added' ? resetWorkspace(current, added.shelf) : current;
@@ -253,15 +244,7 @@ function BinderWorkspace({
   const closeDetail = useCallback(() => setDetail(null), []);
   const openVersion = useCallback(() => setVersionOpen(true), []);
   const closeVersion = useCallback(() => setVersionOpen(false), []);
-  const opener = useRef<HTMLButtonElement>(null);
   const addCards = useRef<HTMLButtonElement>(null);
-
-  useLayoutEffect(() => {
-    if (detail === null && opener.current) {
-      opener.current.focus({ preventScroll: true });
-      opener.current = null;
-    }
-  }, [detail]);
 
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const stacked = useMediaQuery(`(width < ${STACK_BELOW_PX}px)`);
@@ -288,6 +271,7 @@ function BinderWorkspace({
   );
 
   const workspaceInert = detail !== null || modalOpen || versionOpen;
+  const returnFocus = useFocusReturn(workspaceInert);
 
   useEffect(() => {
     if (workspaceInert) return;
@@ -374,7 +358,7 @@ function BinderWorkspace({
       case 'refuse':
         return announce(text.binder.filledPocket(address));
       case 'open-detail':
-        opener.current = button;
+        returnFocus(() => button);
         return setDetail(address);
       case 'target':
         return openPanel({ kind: 'target', address });
@@ -528,7 +512,7 @@ function BinderWorkspace({
             }))
           }
           onReplace={() => {
-            opener.current = null;
+            returnFocus(null);
             setDetail(null);
             openPanel({ kind: 'target', address: detail });
           }}
