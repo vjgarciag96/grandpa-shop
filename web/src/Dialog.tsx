@@ -5,11 +5,13 @@ type Props = {
   title: string;
   subtitle?: string;
   className?: string;
+  /** Set while another dialog stacks on top, so this one takes no keys, clicks, or focus. */
+  inert?: boolean;
   onClose: () => void;
   children: ReactNode;
 };
 
-export function Dialog({ title, subtitle, className, onClose, children }: Props) {
+export function Dialog({ title, subtitle, className, inert = false, onClose, children }: Props) {
   const dialog = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
 
@@ -20,6 +22,7 @@ export function Dialog({ title, subtitle, className, onClose, children }: Props)
   }, []);
 
   useEffect(() => {
+    if (inert) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
@@ -52,10 +55,10 @@ export function Dialog({ title, subtitle, className, onClose, children }: Props)
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [inert, onClose]);
 
   return (
-    <div className="dialog-backdrop" onClick={onClose}>
+    <div className="dialog-backdrop" inert={inert} onClick={onClose}>
       <div
         ref={dialog}
         className={className ? `dialog ${className}` : 'dialog'}

@@ -28,6 +28,7 @@ import { AppTitle } from './AppTitle';
 import { BinderSettingsDialog } from './BinderSettingsDialog';
 import {
   changeCondition,
+  copyCount,
   firstSpreadPage,
   remove,
   resizeBinder,
@@ -51,6 +52,7 @@ import { VersionDialog } from './VersionDialog';
 
 import {
   binderInteraction,
+  clearBinderAt,
   moveAt,
   placeAt,
   placeRunAt,
@@ -151,6 +153,11 @@ export default function App({
     closeSettings();
   };
 
+  const clearOpenBinder = () => {
+    updateBinder(clearBinderAt);
+    closeSettings();
+  };
+
   const chooseBinder = (index: number) => {
     returnFocus.current = 'binder-name';
     setState((current) => resetWorkspace(current, openBinder(current.shelf, index)));
@@ -204,7 +211,9 @@ export default function App({
         <BinderSettingsDialog
           name={name}
           capacity={binder.capacity}
+          copies={copyCount(binder)}
           onSave={(capacity) => saveCapacity(binder, capacity)}
+          onClear={clearOpenBinder}
           onClose={closeSettings}
         />
       )}

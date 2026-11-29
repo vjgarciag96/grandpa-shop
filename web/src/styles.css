@@ -666,6 +666,34 @@ html:has(.dialog-backdrop) {
   color: var(--color-error);
 }
 
+.binder-dialog__clear {
+  display: grid;
+  justify-items: start;
+  padding-top: calc(var(--space-slot) * 2);
+  border-top: var(--empty-slot-stroke) solid var(--color-outline-variant);
+}
+
+.clear-dialog {
+  width: min(calc(var(--space-slot) * 50), 100%);
+}
+
+.clear-dialog__body {
+  display: grid;
+  gap: calc(var(--space-slot) * 2);
+  padding: 0 var(--dialog-inset) var(--dialog-inset);
+}
+
+.clear-dialog__leave {
+  margin: 0;
+}
+
+.clear-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: calc(var(--space-slot) / 2);
+}
+
 .version-dialog {
   width: min(calc(var(--space-slot) * 50), 100%);
 }
