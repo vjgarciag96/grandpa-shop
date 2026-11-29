@@ -221,11 +221,39 @@ body {
   outline: none;
 }
 
-.desk__actions {
+.desk__actions,
+.desk__tools,
+.selection-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: calc(var(--space-slot) * 1.5);
+}
+
+/* The tools and the selection bar stack in one cell that is as large as the larger of them. */
+.desk__swap {
+  display: grid;
+}
+
+.desk__swap > * {
+  grid-area: 1 / 1;
+}
+
+.desk__side--idle {
+  visibility: hidden;
+}
+
+.selection-bar:focus {
+  outline: none;
+}
+
+/* Wide enough for three digits, so the count changing never moves the buttons beside it. */
+.selection-bar__count {
+  min-width: calc(var(--space-slot) * 11);
+  color: var(--color-on-surface);
+  font-size: var(--type-body-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Each wrapped row of the list is one board: the board is painted at the foot of every row. */
@@ -441,6 +469,7 @@ body {
 }
 
 .slot {
+  position: relative;
   aspect-ratio: var(--pocket-aspect);
   padding: 0;
   border: 0;
@@ -489,6 +518,42 @@ body {
 
 .slot--empty.slot--drop {
   background: var(--color-primary-container);
+}
+
+/* A selected pocket: a ring inside its edge, drawn over the card, and a check in its corner. */
+.slot--selected::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 calc(var(--aim-stroke) * 2) var(--color-secondary-container);
+  pointer-events: none;
+}
+
+.slot__check {
+  position: absolute;
+  top: calc(var(--space-slot) * 0.75);
+  right: calc(var(--space-slot) * 0.75);
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-slot) * 3);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+/* While selecting, an empty pocket can't be chosen, so it loses its plus and its hover. */
+.spread--selecting .slot--empty {
+  cursor: default;
+}
+
+.spread--selecting .slot--empty:hover {
+  background: var(--color-surface-container-low);
+}
+
+.spread--selecting .slot--empty::before {
+  visibility: hidden;
 }
 
 .slot:focus-visible {

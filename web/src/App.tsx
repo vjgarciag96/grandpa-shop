@@ -11,7 +11,10 @@ import {
 import { chooseSlot, choosePrinting, runStart, type Aim } from './aim';
 import { BinderSpread } from './BinderSpread';
 import { CataloguePanel } from './CataloguePanel';
+import { ClearConfirmation } from './ClearConfirmation';
 import { CopyDetail } from './CopyDetail';
+import { SelectionBar } from './SelectionBar';
+import { countSelected, selectionPress } from './selection';
 import { loadShelf } from './savedShelf';
 import {
   addBinder,
@@ -53,10 +56,14 @@ import { VersionDialog } from './VersionDialog';
 import {
   binderInteraction,
   clearBinderAt,
+  clearSelectedAt,
   moveAt,
   placeAt,
   placeRunAt,
   removeAt,
+  startSelecting,
+  stopSelecting,
+  toggleSelected,
   type BinderInteraction,
   type BinderState,
 } from './binderState';
@@ -241,10 +248,17 @@ function BinderWorkspace({
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelFocus, setPanelFocus] = useState(0);
   const [versionOpen, setVersionOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const closeDetail = useCallback(() => setDetail(null), []);
   const openVersion = useCallback(() => setVersionOpen(true), []);
   const closeVersion = useCallback(() => setVersionOpen(false), []);
   const addCards = useRef<HTMLButtonElement>(null);
+  const selectButton = useRef<HTMLButtonElement>(null);
+  const selectionBar = useRef<HTMLDivElement>(null);
+  const doneButton = useRef<HTMLButtonElement>(null);
+  const clearOpener = useRef<Element | null>(null);
+  const selecting = selection !== null;
+  const selected = selection === null ? 0 : countSelected(selection, binder);
 
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const stacked = useMediaQuery(`(width < ${STACK_BELOW_PX}px)`);
@@ -270,8 +284,39 @@ function BinderWorkspace({
     [setBinderState],
   );
 
-  const workspaceInert = detail !== null || modalOpen || versionOpen;
+  const workspaceInert = detail !== null || modalOpen || versionOpen || confirming;
   const returnFocus = useFocusReturn(workspaceInert);
+
+  const startSelectingFromTools = () => {
+    setPanelOpen(false);
+    setBinderState((current) => startSelecting(current));
+    returnFocus(() => selectionBar.current);
+  };
+
+  const endSelecting = useCallback(() => {
+    setBinderState(stopSelecting);
+    returnFocus(() => selectButton.current);
+  }, [setBinderState, returnFocus]);
+
+  /** Asks before clearing the selection; `opener` gets focus back if the clear is cancelled. */
+  const askToClear = useCallback((opener: Element | null) => {
+    clearOpener.current = opener;
+    setConfirming(true);
+  }, []);
+
+  const cancelClear = () => {
+    setConfirming(false);
+    returnFocus(() => clearOpener.current as HTMLElement | null);
+  };
+
+  const clearSelected = () => {
+    setBinderState(clearSelectedAt);
+    setConfirming(false);
+    returnFocus(() => {
+      const opener = clearOpener.current;
+      return opener instanceof HTMLButtonElement && !opener.disabled ? opener : doneButton.current;
+    });
+  };
 
   useEffect(() => {
     if (workspaceInert) return;
@@ -279,14 +324,19 @@ function BinderWorkspace({
       if (event.key === 'Escape') {
         setAim(null);
         silenceCatalogue();
+        if (selecting) endSelecting();
       }
       if (isTextField(event.target)) return;
+      if (selected > 0 && (event.key === 'Delete' || event.key === 'Backspace')) {
+        event.preventDefault();
+        askToClear(document.activeElement);
+      }
       if (event.key === 'ArrowRight') go('forward');
       if (event.key === 'ArrowLeft') go('back');
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [workspaceInert, go, setAim, silenceCatalogue]);
+  }, [workspaceInert, selecting, selected, go, setAim, silenceCatalogue, endSelecting, askToClear]);
 
   const announce = (text: string) =>
     setBinderState((current) => ({
@@ -311,7 +361,7 @@ function BinderWorkspace({
     setBinderState((current) => placeAt(current, address, card, printing));
 
   const canDragPrinting = panelOpen && beside && !workspaceInert;
-  const canMoveCopy = turn === null && !workspaceInert;
+  const canMoveCopy = turn === null && !workspaceInert && !selecting;
 
   const visible = (page: number) => page === left || page === right;
 
@@ -350,8 +400,20 @@ function BinderWorkspace({
       ? { kind: 'holding', card: origin.card, printing: origin.printing }
       : aim;
 
-  const onSlot = (address: SlotAddress, button: HTMLButtonElement) => {
-    const choice = chooseSlot(aim, slotAt(binder, address) !== null);
+  const onSlot = (address: SlotAddress, button: HTMLButtonElement, modifier: boolean) => {
+    const filled = slotAt(binder, address) !== null;
+    switch (selectionPress(selecting, filled, modifier).kind) {
+      case 'start':
+        setPanelOpen(false);
+        return setBinderState((current) => startSelecting(current, address));
+      case 'toggle':
+        return setBinderState((current) => toggleSelected(current, address));
+      case 'ignore':
+        return;
+      case 'pass':
+        break;
+    }
+    const choice = chooseSlot(aim, filled);
     switch (choice.kind) {
       case 'place':
         return fileCopy(address, choice.card, choice.printing);
@@ -396,27 +458,59 @@ function BinderWorkspace({
             </h2>
           </AppTitle>
           <div className="desk__actions">
-            <button type="button" className="control control--text" onClick={onBack}>
-              <span className="chevron chevron--back" aria-hidden="true" />
-              {text.shelf.back}
-            </button>
-            <button
-              ref={settingsButton}
-              type="button"
-              className="control control--tonal"
-              aria-haspopup="dialog"
-              onClick={onSettings}
-            >
-              {text.binderSettings.title}
-            </button>
-            <button
-              ref={addCards}
-              type="button"
-              className="control control--tonal"
-              onClick={() => openPanel(null)}
-            >
-              <span aria-hidden="true">+</span> {text.binder.addCards}
-            </button>
+            {/* The tools and the selection bar share one cell, so swapping them never resizes the head. */}
+            <div className="desk__swap">
+              <div
+                className={selecting ? 'desk__tools desk__side--idle' : 'desk__tools'}
+                inert={selecting}
+                aria-hidden={selecting || undefined}
+              >
+                {/* An icon, so the head keeps one row on a laptop with Select beside Add cards. */}
+                <button
+                  type="button"
+                  className="control control--icon control--text"
+                  aria-label={text.shelf.back}
+                  title={text.shelf.back}
+                  onClick={onBack}
+                >
+                  <span className="chevron chevron--back" aria-hidden="true" />
+                </button>
+                <button
+                  ref={settingsButton}
+                  type="button"
+                  className="control control--tonal"
+                  aria-haspopup="dialog"
+                  onClick={onSettings}
+                >
+                  {text.binderSettings.title}
+                </button>
+                <button
+                  ref={addCards}
+                  type="button"
+                  className="control control--tonal"
+                  onClick={() => openPanel(null)}
+                >
+                  <span aria-hidden="true">+</span> {text.binder.addCards}
+                </button>
+                <button
+                  ref={selectButton}
+                  type="button"
+                  className="control control--tonal"
+                  disabled={copyCount(binder) === 0}
+                  onClick={startSelectingFromTools}
+                >
+                  {text.selection.start}
+                </button>
+              </div>
+              <SelectionBar
+                idle={!selecting}
+                count={selected}
+                barRef={selectionBar}
+                doneRef={doneButton}
+                onClear={askToClear}
+                onDone={endSelecting}
+              />
+            </div>
             <nav className="binder__turns" aria-label={text.binder.turns}>
               <button
                 type="button"
@@ -456,6 +550,7 @@ function BinderWorkspace({
               dropTarget={drag?.drop && drag.drop.kind !== 'remove' ? drag.drop.to : null}
               movingCopy={origin?.kind === 'copy'}
               pocketBeingEmptied={pocketBeingEmptied}
+              selection={selection}
               catalogue={catalogue}
               onSlot={onSlot}
               onCopyPress={(from, copy, event) => startDrag({ kind: 'copy', from, copy }, event)}
@@ -523,6 +618,14 @@ function BinderWorkspace({
             }));
             closeDetail();
           }}
+        />
+      )}
+      {confirming && (
+        <ClearConfirmation
+          title={text.clear.copiesTitle(selected)}
+          count={selected}
+          onConfirm={clearSelected}
+          onClose={cancelClear}
         />
       )}
       {versionOpen && <VersionDialog deployment={deployment} onClose={closeVersion} />}

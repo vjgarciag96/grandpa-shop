@@ -13,8 +13,10 @@ import { binderMarker, pocketMarker } from './pocketsOnPage';
 import type { Catalogue } from './catalogue';
 import { SWIPE_THRESHOLD_PX } from './tokens';
 import type { Turn } from './useSpreadTurns';
+import { isSelected, type Selection } from './selection';
 
-type OpenSlot = (address: SlotAddress, button: HTMLButtonElement) => void;
+/** A press on a pocket; `modifier` is whether Ctrl or Cmd was held. */
+type OpenSlot = (address: SlotAddress, button: HTMLButtonElement, modifier: boolean) => void;
 type PressCopy = (from: SlotAddress, copy: Copy, event: PointerEvent) => boolean;
 
 type Props = {
@@ -28,6 +30,8 @@ type Props = {
   movingCopy: boolean;
   /** The slot of a copy dragged off the binder: it looks empty until the copy leaves on release. */
   pocketBeingEmptied: SlotAddress | null;
+  /** The selected pockets while selecting copies; null otherwise. */
+  selection: Selection | null;
   catalogue: Catalogue;
   onSlot: OpenSlot;
   onCopyPress: PressCopy;
@@ -43,6 +47,7 @@ export function BinderSpread({
   dropTarget,
   movingCopy,
   pocketBeingEmptied,
+  selection,
   catalogue,
   onSlot,
   onCopyPress,
@@ -60,6 +65,7 @@ export function BinderSpread({
     dropTarget,
     movingCopy,
     pocketBeingEmptied,
+    selection,
     catalogue,
     onSlot,
     onCopyPress,
@@ -71,7 +77,9 @@ export function BinderSpread({
 
   return (
     <div
-      className={stacked ? 'spread spread--stacked' : 'spread'}
+      className={['spread', stacked && 'spread--stacked', selection && 'spread--selecting']
+        .filter(Boolean)
+        .join(' ')}
       data-testid="spread"
       onPointerDownCapture={(event) => {
         if (event.button === 0 && event.isPrimary !== false) {
@@ -156,6 +164,7 @@ type SideProps = {
   dropTarget: SlotAddress | null;
   movingCopy: boolean;
   pocketBeingEmptied: SlotAddress | null;
+  selection: Selection | null;
   catalogue: Catalogue;
   onSlot: OpenSlot;
   onCopyPress: PressCopy;
@@ -170,6 +179,7 @@ function PageSide({
   dropTarget,
   movingCopy,
   pocketBeingEmptied,
+  selection,
   catalogue,
   onSlot,
   onCopyPress,
@@ -195,10 +205,12 @@ function PageSide({
             isTarget(aim, address) ||
             ((movingCopy || aim?.kind === 'holding') && !copy) ||
             (dropping && copy !== null);
+          const selected = selection !== null && copy !== null && isSelected(selection, address);
           const className = [
             shownCopy ? 'slot slot--filled' : 'slot slot--empty',
             aimed && 'slot--aimed',
             dropping && !copy && 'slot--drop',
+            selected && 'slot--selected',
           ]
             .filter(Boolean)
             .join(' ');
@@ -209,12 +221,16 @@ function PageSide({
               className={className}
               {...(inert ? undefined : pocketMarker(address, copy !== null))}
               aria-label={pocketLabel(address, copy)}
+              aria-pressed={selection !== null && copy !== null ? selected : undefined}
+              aria-disabled={selection !== null && copy === null ? true : undefined}
               onPointerDown={(event) => {
                 if (copy && !inert && onCopyPress(address, copy, event)) {
                   event.stopPropagation();
                 }
               }}
-              onClick={(event) => onSlot(address, event.currentTarget)}
+              onClick={(event) =>
+                onSlot(address, event.currentTarget, event.ctrlKey || event.metaKey)
+              }
             >
               {shownCopy && (
                 <img
@@ -222,6 +238,11 @@ function PageSide({
                   alt={shownCopy.card.name}
                   draggable={false}
                 />
+              )}
+              {selected && (
+                <span className="slot__check" aria-hidden="true">
+                  <span className="check-icon" />
+                </span>
               )}
             </button>
           );
