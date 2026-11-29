@@ -11,9 +11,6 @@ import {
 
 const laptop = { width: 1440, height: 900 };
 
-/** The desk head's height on main (e55bf1f) at 1440×900 and 1920×1080, where it is one row: line heights, not glyphs. */
-const MAIN_HEAD_HEIGHT = 95.39;
-
 /** Page 1 after clearing page 1 slots 1 and 3: TLM-EN051 and TLM-EN053–058 stay. */
 const page1AfterClear = [
   'Page 1, slot 1, empty',
@@ -273,19 +270,62 @@ for (const viewport of [
   { width: 1440, height: 900 },
   { width: 1920, height: 1080 },
 ]) {
-  test(`keeps main's desk head height at rest at ${viewport.width}×${viewport.height}`, async (t) => {
+  test(`keeps the resting desk head as tall as main's tools make it at ${viewport.width}×${viewport.height}`, async (t) => {
     await withBuiltApp(viewport, serveLostMillennium, async (page) => {
       await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
-      await nextFrames(page);
+      const resting = await headHeight(page);
 
-      const { height } = await deskHead(page).boundingBox();
+      await restoreMainTools(page);
 
-      t.diagnostic(`desk head ${height}px, main ${MAIN_HEAD_HEIGHT}px`);
+      const main = await headHeight(page);
+      t.diagnostic(
+        `desk head ${resting}px at rest, ${main}px with main's tools, in this browser's fonts`,
+      );
       assert.ok(
-        Math.abs(height - MAIN_HEAD_HEIGHT) <= 0.5,
-        `the head keeps main's ${MAIN_HEAD_HEIGHT}px, observed ${height}px`,
+        Math.abs(resting - main) <= 0.5,
+        `Select adds no row to the head: ${resting}px against ${main}px with main's tools`,
       );
     });
+  });
+}
+
+test('lays the resting desk head out in one row at 1920×1080', async (t) => {
+  await withBuiltApp({ width: 1920, height: 1080 }, serveLostMillennium, async (page) => {
+    await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
+    await nextFrames(page);
+
+    const title = await page.locator('.desk .app-identity').boundingBox();
+    const actions = await page.locator('.desk__actions').boundingBox();
+
+    t.diagnostic(
+      `title ${title.y}–${title.y + title.height}px, actions ${actions.y}–${actions.y + actions.height}px`,
+    );
+    assert.ok(
+      actions.y < title.y + title.height && title.y < actions.y + actions.height,
+      'the title and the actions share one row',
+    );
+  });
+});
+
+/** The desk head's height once a resize or a change has reached the layout. */
+async function headHeight(page) {
+  await nextFrames(page);
+  return (await deskHead(page).boundingBox()).height;
+}
+
+/**
+ * Puts the desk tools back as main (e55bf1f) drew them, in the fonts this browser has: a text Back to shelf with its
+ * chevron and label, and no Select. The head then lays out as main's did.
+ */
+async function restoreMainTools(page) {
+  await page.evaluate(() => {
+    const back = document.querySelector('.desk__tools [aria-label="Back to shelf"]');
+    back.className = 'control control--text';
+    back.innerHTML = '<span class="chevron chevron--back" aria-hidden="true"></span>Back to shelf';
+    const select = [...document.querySelectorAll('.desk__tools button')].find(
+      (button) => button.textContent === 'Select',
+    );
+    select.remove();
   });
 }
 
