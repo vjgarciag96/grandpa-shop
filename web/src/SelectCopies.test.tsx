@@ -582,8 +582,9 @@ describe('ending selecting after a clear empties the binder', () => {
     await modifierClick(user, pocket('Page 1, slot 1: Dark Magician'));
     await user.click(pocket('Page 1, slot 5: Pot of Greed'));
     await user.click(within(bar()).getByRole('button', { name: 'Clear selected' }));
+    // Both copies are on page 1, so the confirmation names the page.
     await user.click(
-      within(confirmation('Clear 2 copies?')).getByRole('button', { name: 'Clear 2 copies' }),
+      within(confirmation('Clear page 1?')).getByRole('button', { name: 'Clear 2 copies' }),
     );
 
     await user.click(within(bar()).getByRole('button', { name: 'Done' }));

@@ -14,7 +14,7 @@ import { CataloguePanel } from './CataloguePanel';
 import { ClearConfirmation } from './ClearConfirmation';
 import { CopyDetail } from './CopyDetail';
 import { SelectionBar } from './SelectionBar';
-import { countSelected, selectionPress } from './selection';
+import { countSelected, pageScope, selectionPress } from './selection';
 import { loadShelf } from './savedShelf';
 import {
   addBinder,
@@ -34,6 +34,7 @@ import {
   firstSpreadPage,
   remove,
   resizeBinder,
+  pageSlots,
   slotAt,
   spreadPages,
   type Binder,
@@ -57,6 +58,7 @@ import {
   binderInteraction,
   clearBinderAt,
   clearSelectedAt,
+  selectPage,
   moveAt,
   placeAt,
   placeRunAt,
@@ -269,6 +271,12 @@ function BinderWorkspace({
     reducedMotion || stacked,
   );
   const { left, right } = spreadPages(binder.capacity, spread);
+  const spreadChoices = [left, right].flatMap((page) =>
+    page === null
+      ? []
+      : [{ page, hasCopies: pageSlots(binder, page).some((copy) => copy !== null) }],
+  );
+  const selectedPage = selection === null ? null : pageScope(selection, binder);
 
   const setAim = useCallback(
     (aim: Aim | null) => setBinderState((current) => ({ ...current, aim })),
@@ -520,8 +528,11 @@ function BinderWorkspace({
                 idle={!selecting}
                 className={selecting ? 'desk__swap-item' : 'desk__swap-item desk__swap-item--idle'}
                 count={selectedCount}
+                pages={spreadChoices}
+                lastPage={binder.capacity.pages}
                 barRef={selectionBar}
                 doneRef={doneButton}
+                onSelectPage={(page) => setBinderState((current) => selectPage(current, page))}
                 onClear={askToClear}
                 onDone={endSelecting}
               />
@@ -637,7 +648,11 @@ function BinderWorkspace({
       )}
       {confirming && (
         <ClearConfirmation
-          title={text.clear.copiesTitle(selectedCount)}
+          title={
+            selectedPage === null
+              ? text.clear.copiesTitle(selectedCount)
+              : text.clear.pageTitle(selectedPage)
+          }
           count={selectedCount}
           onConfirm={clearSelected}
           onClose={cancelClear}

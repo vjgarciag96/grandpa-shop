@@ -186,7 +186,10 @@ export const text = {
     bar: 'Selecting copies',
     selected: (count: number) => `${count} selected`,
     page: (page: number) => `Select page ${page}`,
+    /** What a Select page button shows, short so the bar fits the head beside the spread turns. */
+    pageShown: (page: number) => `Page ${page}`,
     clear: 'Clear selected',
+    clearShown: 'Clear',
     done: 'Done',
   },
   catalogue: {

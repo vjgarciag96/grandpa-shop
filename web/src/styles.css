@@ -265,6 +265,11 @@ body {
   visibility: hidden;
 }
 
+/* Tighter than the tools, so the bar is never wider than the tools it replaces. */
+.selection-bar {
+  gap: var(--space-slot);
+}
+
 .selection-bar:focus {
   outline: none;
 }
@@ -276,6 +281,26 @@ body {
   font-size: var(--type-body-small);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* Narrower than other controls, for the same reason as the bar's gap. */
+.selection-bar__page {
+  padding-inline: calc(var(--space-slot) * 1.5);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The shown label and the last page's label share one cell, so every page button is as wide as the widest. */
+.selection-bar__page-label {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.selection-bar__page-label > * {
+  grid-area: 1 / 1;
+}
+
+.selection-bar__room {
+  visibility: hidden;
 }
 
 /* Each wrapped row of the list is one board: the board is painted at the foot of every row. */
