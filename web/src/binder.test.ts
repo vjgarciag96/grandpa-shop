@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   changeCondition,
   clearBinder,
+  clearSlots,
   copyCount,
   DEFAULT_BINDER_CAPACITY,
   emptyBinder,
@@ -451,6 +452,77 @@ describe('clearBinder', () => {
 
   it('has nothing to clear in an empty binder', () => {
     const clearing = clearBinder(emptyBinder({ grid: 2, pages: 1 }));
+
+    expect(clearing).toEqual({ kind: 'nothing-to-clear' });
+  });
+});
+
+describe('clearSlots', () => {
+  const [sphinx, sentinel, knight] = lostMillennium.map((card): Copy => ({
+    card,
+    printing: card.printings[0],
+    condition: 'Near Mint',
+  }));
+  /** A 2×2 binder of two pages with copies in page 1 slots 1 and 4 and page 2 slot 2. */
+  const threeCopiesOverTwoPages = () =>
+    place(
+      place(
+        place(emptyBinder({ grid: 2, pages: 2 }), { page: 1, position: 0 }, sphinx),
+        { page: 1, position: 3 },
+        sentinel,
+      ),
+      { page: 2, position: 1 },
+      knight,
+    );
+
+  it('empties only the given filled slots and keeps the other copy', () => {
+    const clearing = clearSlots(threeCopiesOverTwoPages(), [
+      { page: 2, position: 1 },
+      { page: 1, position: 0 },
+    ]);
+
+    if (clearing.kind !== 'cleared') throw new Error('Expected two copies to be cleared');
+    expect(clearing.binder).toEqual({
+      capacity: { grid: 2, pages: 2 },
+      slots: [null, null, null, sentinel, null, null, null, null],
+    });
+  });
+
+  it('reports the emptied slots with their copies in slot order', () => {
+    const clearing = clearSlots(threeCopiesOverTwoPages(), [
+      { page: 2, position: 1 },
+      { page: 1, position: 0 },
+    ]);
+
+    if (clearing.kind !== 'cleared') throw new Error('Expected two copies to be cleared');
+    expect(clearing.emptied).toEqual([
+      { address: { page: 1, position: 0 }, copy: sphinx },
+      { address: { page: 2, position: 1 }, copy: knight },
+    ]);
+  });
+
+  it('ignores an empty slot and a slot given twice', () => {
+    const clearing = clearSlots(threeCopiesOverTwoPages(), [
+      { page: 1, position: 3 },
+      { page: 1, position: 1 },
+      { page: 1, position: 3 },
+    ]);
+
+    if (clearing.kind !== 'cleared') throw new Error('Expected one copy to be cleared');
+    expect(clearing.emptied).toEqual([{ address: { page: 1, position: 3 }, copy: sentinel }]);
+  });
+
+  it('has nothing to clear when every given slot is empty', () => {
+    const clearing = clearSlots(threeCopiesOverTwoPages(), [
+      { page: 1, position: 1 },
+      { page: 2, position: 0 },
+    ]);
+
+    expect(clearing).toEqual({ kind: 'nothing-to-clear' });
+  });
+
+  it('has nothing to clear when no slot is given', () => {
+    const clearing = clearSlots(threeCopiesOverTwoPages(), []);
 
     expect(clearing).toEqual({ kind: 'nothing-to-clear' });
   });

@@ -136,6 +136,19 @@ export function clearBinder(binder: Binder): Clearing {
   return { kind: 'cleared', binder: { ...binder, slots: emptySlots(binder.capacity) }, emptied };
 }
 
+/** Empties the filled slots among `addresses`. Empty and repeated addresses are ignored. */
+export function clearSlots(binder: Binder, addresses: readonly SlotAddress[]): Clearing {
+  const indexes = new Set(addresses.map((address) => indexOf(binder.capacity, address)));
+  const slots = [...binder.slots];
+  const emptied = binder.slots.flatMap((copy, index) => {
+    if (copy === null || !indexes.has(index)) return [];
+    slots[index] = null;
+    return [{ address: addressAt(binder.capacity, index), copy }];
+  });
+  if (emptied.length === 0) return { kind: 'nothing-to-clear' };
+  return { kind: 'cleared', binder: { ...binder, slots }, emptied };
+}
+
 /** How many copies are filed in `binder`. */
 export function copyCount(binder: Binder): number {
   return binder.slots.filter((copy) => copy !== null).length;
