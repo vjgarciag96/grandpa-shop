@@ -416,22 +416,26 @@ describe('clearBinder', () => {
     printing: card.printings[0],
     condition: 'Near Mint',
   }));
+  /** A 2×2 binder of three pages with copies in page 1 slots 1 and 4 and page 2 slot 2. */
   const threeCopiesOverTwoPages = () =>
     place(
       place(
-        place(emptyBinder(), { page: 1, position: 0 }, sphinx),
-        { page: 1, position: 4 },
+        place(emptyBinder({ grid: 2, pages: 3 }), { page: 1, position: 0 }, sphinx),
+        { page: 1, position: 3 },
         sentinel,
       ),
       { page: 2, position: 1 },
       knight,
     );
 
-  it('empties every slot and keeps the capacity', () => {
+  it('empties every slot and keeps the 2×2, three-page capacity', () => {
     const clearing = clearBinder(threeCopiesOverTwoPages());
 
     if (clearing.kind !== 'cleared') throw new Error('Expected the three copies to be cleared');
-    expect(clearing.binder).toEqual(emptyBinder());
+    expect(clearing.binder).toEqual({
+      capacity: { grid: 2, pages: 3 },
+      slots: Array(12).fill(null),
+    });
   });
 
   it('reports the three emptied slots with their copies in slot order', () => {
@@ -440,7 +444,7 @@ describe('clearBinder', () => {
     if (clearing.kind !== 'cleared') throw new Error('Expected the three copies to be cleared');
     expect(clearing.emptied).toEqual([
       { address: { page: 1, position: 0 }, copy: sphinx },
-      { address: { page: 1, position: 4 }, copy: sentinel },
+      { address: { page: 1, position: 3 }, copy: sentinel },
       { address: { page: 2, position: 1 }, copy: knight },
     ]);
   });
