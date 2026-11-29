@@ -179,6 +179,8 @@ export const text = {
     copiesTitle: (count: number) => `Clear ${copies(count)}?`,
     pageTitle: (page: number) => `Clear page ${page}?`,
     confirm: (count: number) => `Clear ${copies(count)}`,
+  },
+  confirmation: {
     cancel: 'Cancel',
   },
   selection: {
