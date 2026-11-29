@@ -1,6 +1,7 @@
 import {
   clearedBinder,
   clearedCopies,
+  clearedPage,
   movedPrinting,
   placedPrinting,
   placedRun,
@@ -23,7 +24,7 @@ import {
 } from './binder';
 import { announced, silence, silenced, type Announcement } from './announcement';
 import type { Card, Printing, SetPrinting } from './catalogue';
-import { pruned, toggled, type Selection } from './selection';
+import { pageScope, pruned, toggled, withPage, type Selection } from './selection';
 
 export type BinderInteraction = {
   aim: Aim | null;
@@ -188,13 +189,25 @@ export function stopSelecting(current: BinderState): BinderState {
   return { ...current, selection: null };
 }
 
-/** Clears the selected filled pockets, announces it, and keeps selecting with nothing selected. */
+/** Adds every copy on `page` to the selection while selecting; a second press takes none out. */
+export function selectPage(current: BinderState, page: number): BinderState {
+  if (current.selection === null) return current;
+  const selection = withPage(current.selection, current.binder, page);
+  return selection === current.selection ? current : { ...current, selection };
+}
+
+/**
+ * Clears the selected filled pockets, announces it, and keeps selecting with nothing selected. A selection of exactly
+ * one page's copies is announced as that page.
+ */
 export function clearSelectedAt(current: BinderState): BinderState {
   if (current.selection === null) return current;
   const clearing = clearSlots(current.binder, current.selection);
   if (clearing.kind === 'nothing-to-clear') return current;
+  const page = pageScope(current.selection, current.binder);
+  const counted = page === null ? clearedCopies : (count: number) => clearedPage(count, page);
   return {
-    ...withCleared(current, clearing, clearedCopies),
+    ...withCleared(current, clearing, counted),
     selection: pruned(current.selection, clearing.binder),
   };
 }

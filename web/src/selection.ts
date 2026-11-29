@@ -1,4 +1,4 @@
-import { sameSlot, slotAt, type Binder, type SlotAddress } from './binder';
+import { pageSlots, sameSlot, slotAt, type Binder, type SlotAddress } from './binder';
 
 /** The filled pockets chosen to clear together, in the order they were chosen. Never saved. */
 export type Selection = readonly SlotAddress[];
@@ -45,4 +45,26 @@ export function pruned(selection: Selection, binder: Binder): Selection {
 /** How many selected pockets still hold a copy. */
 export function countSelected(selection: Selection, binder: Binder): number {
   return pruned(selection, binder).length;
+}
+
+/** Adds every filled pocket of `page` that is not yet selected, in slot order; never takes one out. */
+export function withPage(selection: Selection, binder: Binder, page: number): Selection {
+  const added = filledOn(binder, page).filter((address) => !isSelected(selection, address));
+  return added.length === 0 ? selection : [...selection, ...added];
+}
+
+/** The page whose every copy, and no other copy, is selected; null when the selection is not one whole page. */
+export function pageScope(selection: Selection, binder: Binder): number | null {
+  const selected = pruned(selection, binder);
+  if (selected.length === 0) return null;
+  const { page } = selected[0];
+  if (selected.some((address) => address.page !== page)) return null;
+  const onPage = filledOn(binder, page);
+  return onPage.every((address) => isSelected(selected, address)) ? page : null;
+}
+
+function filledOn(binder: Binder, page: number): SlotAddress[] {
+  return pageSlots(binder, page).flatMap((copy, position) =>
+    copy === null ? [] : [{ page, position }],
+  );
 }

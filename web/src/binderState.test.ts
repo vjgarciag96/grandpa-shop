@@ -9,6 +9,7 @@ import {
   placeAt,
   placeRunAt,
   removeAt,
+  selectPage,
   startSelecting,
   stopSelecting,
   toggleSelected,
@@ -305,4 +306,67 @@ it('changes nothing when clearing while not selecting', () => {
   const after = clearSelectedAt(before);
 
   expect(after).toBe(before);
+});
+
+it('adds every copy on the page to the selection', () => {
+  const before = { ...binderState(threeCopies()), selection: [onPage2] };
+
+  const after = selectPage(before, 1);
+
+  expect(after.selection).toEqual([onPage2, first, third]);
+});
+
+it('changes nothing when every copy on the page is already selected', () => {
+  const before = { ...binderState(threeCopies()), selection: [third, first] };
+
+  const after = selectPage(before, 1);
+
+  expect(after).toBe(before);
+});
+
+it('changes nothing when selecting a page while not selecting', () => {
+  const before = binderState(threeCopies());
+
+  const after = selectPage(before, 1);
+
+  expect(after).toBe(before);
+});
+
+it('empties only the page whose copies were selected by page', () => {
+  const before = selectPage({ ...binderState(threeCopies()), selection: [] }, 1);
+
+  const after = clearSelectedAt(before);
+
+  expect([
+    slotAt(after.binder, first),
+    slotAt(after.binder, third),
+    slotAt(after.binder, onPage2),
+  ]).toEqual([null, null, pot]);
+});
+
+it('announces the two cleared copies as their page', () => {
+  const before = { ...binderState(threeCopies()), selection: [third, first] };
+
+  const after = clearSelectedAt(before);
+
+  expect(after.moveAnnouncement.text).toBe('Cleared 2 copies from page 1.');
+});
+
+it('names the printing when clearing the one copy on a page', () => {
+  const before = selectPage({ ...binderState(threeCopies()), selection: [] }, 2);
+
+  const after = clearSelectedAt(before);
+
+  expect(after.moveAnnouncement.text).toBe('Removed LOB-EN119 from page 2, slot 2.');
+});
+
+it('announces two of the three copies on a page as copies', () => {
+  const before = {
+    ...binderState(place(threeCopies(), second, pot)),
+    selection: [third, second],
+  };
+
+  const after = clearSelectedAt(before);
+
+  expect(after.moveAnnouncement.text).toBe('Cleared 2 copies.');
 });
