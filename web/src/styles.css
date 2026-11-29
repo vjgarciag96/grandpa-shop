@@ -677,6 +677,10 @@ html:has(.dialog-backdrop) {
   width: min(calc(var(--space-slot) * 50), 100%);
 }
 
+.clear-dialog .dialog__head h2 {
+  overflow-wrap: anywhere;
+}
+
 .clear-dialog__body {
   display: grid;
   gap: calc(var(--space-slot) * 2);

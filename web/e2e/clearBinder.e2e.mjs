@@ -88,3 +88,46 @@ const pocketsOn = (page, number, name) =>
 const emptyPockets = (page, number) => pocketsOn(page, number, /, empty$/).count();
 
 const filledPockets = (page, number) => pocketsOn(page, number, /: Card TLM-EN\d+$/).count();
+
+test('wraps a long binder name in the clear confirmation at 320 px', async (t) => {
+  const name = 'Grandpas_Complete_Legendary_Collection_Volume_One_Mint';
+  await withBuiltApp({ width: 320, height: 568 }, serveLostMillennium, async (page) => {
+    await saveOneCopyBinder(page, name);
+    await page.reload();
+    await page.getByRole('button', { name, exact: true }).click();
+    await page.getByRole('button', { name: 'Binder settings', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Binder settings' })
+      .getByRole('button', { name: 'Clear binder', exact: true })
+      .click();
+
+    const confirmation = page.getByRole('dialog', { name: `Clear ${name}?` });
+    const { scrollWidth, clientWidth } = await confirmation.evaluate((dialog) => ({
+      scrollWidth: dialog.scrollWidth,
+      clientWidth: dialog.clientWidth,
+    }));
+    t.diagnostic(`confirmation scrollWidth ${scrollWidth}, clientWidth ${clientWidth}`);
+    assert.ok(scrollWidth <= clientWidth, 'the confirmation does not scroll sideways');
+  });
+});
+
+/** Saves a one-page shelf holding only a binder named `name` with one copy in page 1, slot 1. */
+async function saveOneCopyBinder(page, name) {
+  const copy = {
+    card: {
+      passcode: 20000050,
+      name: 'Card TLM-EN050',
+      kind: 'Monster',
+      type: 'Effect Monster',
+      text: 'A card from The Lost Millennium.',
+      printings: [{ setCode: 'TLM-EN050', setName: 'The Lost Millennium', rarity: 'Super Rare' }],
+    },
+    printing: { setCode: 'TLM-EN050', setName: 'The Lost Millennium', rarity: 'Super Rare' },
+    condition: 'Near Mint',
+  };
+  const slots = [copy, ...Array(8).fill(null)];
+  await page.evaluate(
+    (shelf) => localStorage.setItem('grandpa-shop.dev-binder.v1', JSON.stringify(shelf)),
+    { binders: [{ name, binder: { capacity: { grid: 3, pages: 1 }, slots } }] },
+  );
+}
