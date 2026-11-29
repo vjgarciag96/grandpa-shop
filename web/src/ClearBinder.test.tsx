@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { openApp, type User } from './test/app';
-import { saveElevenCopies } from './test/binder';
+import { saveBinderWith, savedDarkMagician, saveElevenCopies } from './test/binder';
 import { stubLayout } from './test/layout';
 import { prefersReducedMotion } from './test/media';
 
@@ -37,6 +37,19 @@ beforeEach(() => {
   prefersReducedMotion(true);
 });
 
+describe('opening the settings of a binder with copies', () => {
+  it('starts on the settings close button', async () => {
+    saveElevenCopies();
+    const { user } = openApp();
+
+    await user.click(screen.getByRole('button', { name: 'Binder settings' }));
+
+    expect(document.activeElement).toBe(
+      within(settingsDialog()).getByRole('button', { name: 'Close' }),
+    );
+  });
+});
+
 describe('asking to clear a binder of eleven copies', () => {
   it('says how many copies leave the binder for good', async () => {
     saveElevenCopies();
@@ -58,6 +71,29 @@ describe('asking to clear a binder of eleven copies', () => {
     expect(document.activeElement).toBe(
       within(confirmation()).getByRole('button', { name: 'Close' }),
     );
+  });
+
+  it('puts the settings out of reach while it asks', async () => {
+    saveElevenCopies();
+    const { user } = openApp();
+
+    await askToClear(user);
+
+    expect(settingsDialog().closest('[inert]')).not.toBeNull();
+  });
+});
+
+describe('asking to clear a binder of one copy', () => {
+  it('speaks of 1 copy', async () => {
+    saveBinderWith({ 0: savedDarkMagician });
+    const { user } = openApp();
+
+    await askToClear(user);
+
+    expect([
+      within(confirmation()).getByText(/leaves? the binder/).textContent,
+      within(confirmation()).getByRole('button', { name: /^Clear \d/ }).textContent,
+    ]).toEqual(["1 copy leaves the binder. This can't be undone.", 'Clear 1 copy']);
   });
 });
 
