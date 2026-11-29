@@ -236,7 +236,7 @@ type WorkspaceProps = {
 
 function BinderWorkspace({
   name,
-  state: { binder, aim, moveAnnouncement, announcement },
+  state: { binder, aim, moveAnnouncement, announcement, selection },
   setBinderState,
   catalogue,
   deployment,
@@ -390,7 +390,11 @@ function BinderWorkspace({
   const placeListed = (entries: readonly SetPrinting[]) => {
     if (workspaceInert) return false;
     const start = runStart(aim, firstSpreadPage(binder.capacity, spread));
-    const next = placeRunAt({ binder, aim, moveAnnouncement, announcement }, start, entries);
+    const next = placeRunAt(
+      { binder, aim, moveAnnouncement, announcement, selection },
+      start,
+      entries,
+    );
     setBinderState(() => next);
     return next.binder !== binder;
   };

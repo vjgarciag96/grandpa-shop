@@ -119,6 +119,11 @@ export function clearedBinder(count: number): string {
   return `Cleared ${copies(count)} from the binder.`;
 }
 
+/** "Cleared 3 copies." */
+export function clearedCopies(count: number): string {
+  return `Cleared ${copies(count)}.`;
+}
+
 // The viewer's own locale and time zone, unlike the guide date.
 const builtAtFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -166,8 +171,16 @@ export const text = {
     binderTitle: (name: string) => `Clear ${name}?`,
     leave: (count: number) =>
       `${copies(count)} ${count === 1 ? 'leaves' : 'leave'} the binder. This can't be undone.`,
+    copiesTitle: (count: number) => `Clear ${copies(count)}?`,
     confirm: (count: number) => `Clear ${copies(count)}`,
     cancel: 'Cancel',
+  },
+  selection: {
+    start: 'Select',
+    bar: 'Selecting copies',
+    selected: (count: number) => `${count} selected`,
+    clear: 'Clear selected',
+    done: 'Done',
   },
   catalogue: {
     name: 'Catalogue',

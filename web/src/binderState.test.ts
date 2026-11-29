@@ -4,10 +4,14 @@ import { emptyBinder, place, slotAt, type Binder, type Copy } from './binder';
 import {
   binderInteraction,
   clearBinderAt,
+  clearSelectedAt,
   moveAt,
   placeAt,
   placeRunAt,
   removeAt,
+  startSelecting,
+  stopSelecting,
+  toggleSelected,
 } from './binderState';
 import type { SetPrinting } from './catalogue';
 import { darkMagician, lostMillennium, potOfGreed } from './test/fakeCatalogue';
@@ -178,4 +182,127 @@ it('keeps a catalogue target on a cleared pocket, now empty', () => {
   const after = clearBinderAt(before);
 
   expect(after.aim).toEqual(aim);
+});
+
+const third = { page: 1, position: 2 };
+const onPage2 = { page: 2, position: 1 };
+
+/** Dark Magician in page 1 slots 1 and 3, Pot of Greed in page 2 slot 2; page 1 slot 2 is empty. */
+const threeCopies = () =>
+  place(place(place(emptyBinder(), first, magician), third, magician), onPage2, pot);
+
+it('starts selecting with nothing selected', () => {
+  const after = startSelecting(binderState(threeCopies()));
+
+  expect(after.selection).toEqual([]);
+});
+
+it('starts selecting with the pocket that was Ctrl- or Cmd-pressed', () => {
+  const after = startSelecting(binderState(threeCopies()), third);
+
+  expect(after.selection).toEqual([third]);
+});
+
+it('drops a held printing when selecting starts', () => {
+  const before = {
+    ...binderState(threeCopies()),
+    aim: { kind: 'holding' as const, card: pot.card, printing: pot.printing },
+  };
+
+  const after = startSelecting(before);
+
+  expect(after.aim).toBeNull();
+});
+
+it('silences the catalogue when selecting starts', () => {
+  const before = binderState(threeCopies());
+  const placed = placeAt(before, second, pot.card, pot.printing);
+
+  const after = startSelecting(placed);
+
+  expect(after.announcement.text).toBe('');
+});
+
+it('adds a filled pocket to the selection', () => {
+  const before = { ...binderState(threeCopies()), selection: [first] };
+
+  const after = toggleSelected(before, onPage2);
+
+  expect(after.selection).toEqual([first, onPage2]);
+});
+
+it('changes nothing when toggling a pocket while not selecting', () => {
+  const before = binderState(threeCopies());
+
+  const after = toggleSelected(before, first);
+
+  expect(after).toBe(before);
+});
+
+it('changes nothing when toggling an empty pocket', () => {
+  const before = { ...binderState(threeCopies()), selection: [first] };
+
+  const after = toggleSelected(before, second);
+
+  expect(after).toBe(before);
+});
+
+it('stops selecting and forgets the selection', () => {
+  const before = { ...binderState(threeCopies()), selection: [first, third] };
+
+  const after = stopSelecting(before);
+
+  expect(after.selection).toBeNull();
+});
+
+it('empties exactly the selected pockets', () => {
+  const before = { ...binderState(threeCopies()), selection: [first, onPage2] };
+
+  const after = clearSelectedAt(before);
+
+  expect([
+    slotAt(after.binder, first),
+    slotAt(after.binder, third),
+    slotAt(after.binder, onPage2),
+  ]).toEqual([null, magician, null]);
+});
+
+it('announces the three cleared copies', () => {
+  const before = { ...binderState(threeCopies()), selection: [onPage2, first, third] };
+
+  const after = clearSelectedAt(before);
+
+  expect(after.moveAnnouncement.text).toBe('Cleared 3 copies.');
+});
+
+it('names the printing when clearing one selected copy', () => {
+  const before = { ...binderState(threeCopies()), selection: [onPage2] };
+
+  const after = clearSelectedAt(before);
+
+  expect(after.moveAnnouncement.text).toBe('Removed LOB-EN119 from page 2, slot 2.');
+});
+
+it('keeps selecting with nothing selected after a clear', () => {
+  const before = { ...binderState(threeCopies()), selection: [first, onPage2] };
+
+  const after = clearSelectedAt(before);
+
+  expect(after.selection).toEqual([]);
+});
+
+it('changes nothing when clearing with nothing selected', () => {
+  const before = { ...binderState(threeCopies()), selection: [] };
+
+  const after = clearSelectedAt(before);
+
+  expect(after).toBe(before);
+});
+
+it('changes nothing when clearing while not selecting', () => {
+  const before = binderState(threeCopies());
+
+  const after = clearSelectedAt(before);
+
+  expect(after).toBe(before);
 });
