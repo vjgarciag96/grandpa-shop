@@ -1,6 +1,14 @@
-import { movedPrinting, placedPrinting, placedRun, refusedRun, removedPrinting } from './strings';
+import {
+  clearedBinder,
+  movedPrinting,
+  placedPrinting,
+  placedRun,
+  refusedRun,
+  removedPrinting,
+} from './strings';
 import { isTarget, type Aim } from './aim';
 import {
+  clearBinder,
   moveCopy,
   place,
   placeRun,
@@ -120,6 +128,23 @@ export function removeAt(current: BinderState, from: SlotAddress, copy: Copy): B
     moveAnnouncement: announced(
       current.moveAnnouncement,
       removedPrinting(copy.printing.setCode, from),
+    ),
+  };
+}
+
+/** Empties every pocket and announces it. A catalogue target on a cleared pocket stays, now empty. */
+export function clearBinderAt(current: BinderState): BinderState {
+  const clearing = clearBinder(current.binder);
+  if (clearing.kind === 'nothing-to-clear') return current;
+  const { emptied } = clearing;
+  return {
+    ...current,
+    binder: clearing.binder,
+    moveAnnouncement: announced(
+      current.moveAnnouncement,
+      emptied.length === 1
+        ? removedPrinting(emptied[0].copy.printing.setCode, emptied[0].address)
+        : clearedBinder(emptied.length),
     ),
   };
 }

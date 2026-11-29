@@ -128,6 +128,14 @@ Printing rows and pockets are buttons, so each step works by tapping, by clickin
 - Releasing with the card off the binder takes the copy out of the binder, as with Remove. There is no confirmation and no undo. The removal is announced as "Removed SDY-006 from page 1, slot 1". A replace target on that pocket stays the target, now empty.
 - Releasing with no target while the card still touches the binder, such as in a gap between pockets or over the spine, pressing Escape, letting go of the primary button, releasing another button, or opening a copy's detail changes nothing. Turning the spread mid-drag cancels the drag: a copy does not leave its spread.
 
+## Clearing
+
+Clearing empties many pockets at once. The cleared copies leave the binder, as with Remove. There is no unfiled list and no undo.
+
+- A danger text "Clear binder" action sits in Binder settings, below the capacity form, after an `outlineVariant` divider. It is disabled while the binder holds no copies.
+- Every clear first asks in a confirmation dialog stacked over what opened it. Its title names what is cleared, such as "Clear Binder 1?", and its body says "11 copies leave the binder. This can't be undone." A text "Cancel" comes first and a danger "Clear 11 copies" last. Focus starts on the close button. Escape, Cancel, or the close button closes only the confirmation and returns focus to what opened it.
+- Confirming closes the confirmation and Binder settings, returns focus to Binder settings, and keeps the open spread. The clear is announced as "Cleared 11 copies from the binder." A clear of one copy is announced as its Remove would be: "Removed SDY-006 from page 1, slot 1".
+
 ## What clients must not do
 
 - Hard-code a colour, a font, a size, or a duration that is already a token.
