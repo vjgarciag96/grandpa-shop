@@ -7,6 +7,7 @@ import {
   serveLostMillennium,
   turnToPages2And3,
 } from './lostMillennium.mjs';
+import { selectPageButton, selectionBar } from './selectionBar.mjs';
 
 const laptop = { width: 1440, height: 900 };
 
@@ -32,12 +33,7 @@ const page1Empty = [
 
 const page2Kept = ['Page 2, slot 1: Card TLM-EN059', 'Page 2, slot 2: Card TLM-EN060'];
 
-const selectionBar = (page) => page.getByRole('group', { name: 'Selecting copies' });
-
 const selectedCount = (page) => selectionBar(page).getByRole('status').textContent();
-
-const selectPageButton = (page, number) =>
-  selectionBar(page).getByRole('button', { name: `Select page ${number}`, exact: true });
 
 const filledPockets = (page) =>
   page.getByRole('button', { name: /^Page \d+, slot \d+: Card TLM-EN\d+$/ }).count();

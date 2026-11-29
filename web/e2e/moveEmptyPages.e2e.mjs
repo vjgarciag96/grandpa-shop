@@ -7,13 +7,9 @@ import {
   serveLostMillennium,
   turnToPages2And3,
 } from './lostMillennium.mjs';
+import { selectPageButton, selectionBar } from './selectionBar.mjs';
 
 const laptop = { width: 1440, height: 900 };
-
-const selectionBar = (page) => page.getByRole('group', { name: 'Selecting copies' });
-
-const selectPageButton = (page, number) =>
-  selectionBar(page).getByRole('button', { name: `Select page ${number}`, exact: true });
 
 /** Pages 1–7 full, page 8 with 4 copies, and pages 9–40 empty. */
 const movedUp = [9, 9, 9, 9, 9, 9, 9, 4, ...Array(32).fill(0)];
@@ -52,7 +48,6 @@ test('moves pages 3–10 of Lost Millennium up to pages 1–8 after pages 1 and 
     assert.equal(announcement, 'Moved 2 empty pages to the back. Pages with copies are now 1–8.');
     assert.equal(moved.first, 'Page 1, slot 1: Card TLM-EN019', 'the 19th printing leads page 1');
     assert.deepEqual(moved.filled, movedUp, 'pages 1–7 are full, page 8 holds 4, 9–40 are empty');
-    assert.equal(sum(moved.filled), 67);
     assert.deepEqual(reloaded, moved, 'the moved pages are saved');
   });
 });

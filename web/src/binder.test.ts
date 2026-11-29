@@ -614,17 +614,14 @@ describe('moveEmptyPagesBack', () => {
 
   it('closes a gap at page 5 too, keeping the filled pages in order', () => {
     const before = withFilledPages({ grid: 2, pages: 8 }, [3, 4, 6, 7, 8]);
+    const firstSlots = (binder: Binder, pages: readonly number[]) =>
+      pages.map((page) => slotAt(binder, { page, position: 0 }));
 
     const { binder } = moved(before);
 
-    expect([
-      slotAt(binder, { page: 1, position: 0 }),
-      slotAt(binder, { page: 2, position: 0 }),
-      slotAt(binder, { page: 3, position: 0 }),
-    ]).toEqual([
-      slotAt(before, { page: 3, position: 0 }),
-      slotAt(before, { page: 4, position: 0 }),
-      slotAt(before, { page: 6, position: 0 }),
+    const sources = firstSlots(before, [3, 4, 6, 7, 8]);
+    expect(firstSlots(binder, [1, 2, 3, 4, 5]).map((copy) => sources.indexOf(copy))).toEqual([
+      0, 1, 2, 3, 4,
     ]);
   });
 

@@ -30,7 +30,9 @@ export function BinderSettingsDialog({
   onClose,
 }: Props) {
   const words = text.binderSettings;
-  const [confirming, setConfirming] = useState<'clear' | 'move' | null>(null);
+  const [opened, setOpened] = useState<'clear' | 'move' | null>(null);
+  // A move confirmation with nothing left to move is not shown, so settings never stays inert behind no dialog.
+  const confirming = opened === 'move' && emptyPages === null ? null : opened;
   const moveButton = useRef<HTMLButtonElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
   // The opener stays in the inert settings until the confirmation is gone, so focus waits for that render.
@@ -39,7 +41,7 @@ export function BinderSettingsDialog({
   const cancel = () => {
     const opener = confirming === 'move' ? moveButton : clearButton;
     returnFocus(() => opener.current);
-    setConfirming(null);
+    setOpened(null);
   };
 
   return (
@@ -60,7 +62,7 @@ export function BinderSettingsDialog({
               className="control control--text"
               aria-haspopup="dialog"
               disabled={emptyPages === null}
-              onClick={() => setConfirming('move')}
+              onClick={() => setOpened('move')}
             >
               {text.emptyPages.action}
             </button>
@@ -72,14 +74,14 @@ export function BinderSettingsDialog({
               className="control control--danger"
               aria-haspopup="dialog"
               disabled={copies === 0}
-              onClick={() => setConfirming('clear')}
+              onClick={() => setOpened('clear')}
             >
               {text.clear.binder}
             </button>
           </div>
         </div>
       </Dialog>
-      {confirming === 'move' && emptyPages !== null && (
+      {confirming === 'move' && emptyPages && (
         <Confirmation
           title={text.emptyPages.title(emptyPages.moved)}
           body={text.emptyPages.body(emptyPages.filled)}

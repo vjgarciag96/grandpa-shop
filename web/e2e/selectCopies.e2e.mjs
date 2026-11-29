@@ -8,6 +8,7 @@ import {
   serveLostMillennium,
   turnToPages2And3,
 } from './lostMillennium.mjs';
+import { selectionBar } from './selectionBar.mjs';
 
 const laptop = { width: 1440, height: 900 };
 
@@ -38,8 +39,6 @@ const page1Full = [
   'Page 1, slot 8: Card TLM-EN057',
   'Page 1, slot 9: Card TLM-EN058',
 ];
-
-const selectionBar = (page) => page.getByRole('group', { name: 'Selecting copies' });
 
 const selectedCount = (page) => selectionBar(page).getByRole('status').textContent();
 
