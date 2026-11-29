@@ -4,6 +4,8 @@ import { text } from './strings';
 type Props = {
   /** Whether the desk is not selecting: the bar then keeps its room in the head but is hidden and out of reach. */
   idle: boolean;
+  /** Classes from the head that places the bar. */
+  className: string;
   count: number;
   barRef: Ref<HTMLDivElement>;
   doneRef: Ref<HTMLButtonElement>;
@@ -12,13 +14,13 @@ type Props = {
 };
 
 /** What the desk head shows while selecting copies: how many are selected, Clear selected, and Done. */
-export function SelectionBar({ idle, count, barRef, doneRef, onClear, onDone }: Props) {
+export function SelectionBar({ idle, className, count, barRef, doneRef, onClear, onDone }: Props) {
   const words = text.selection;
 
   return (
     <div
       ref={barRef}
-      className={idle ? 'selection-bar desk__side--idle' : 'selection-bar'}
+      className={`selection-bar ${className}`}
       role="group"
       aria-label={words.bar}
       tabIndex={-1}

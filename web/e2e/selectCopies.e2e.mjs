@@ -153,6 +153,11 @@ test('clears 3 copies chosen with the keyboard alone', async (t) => {
       `Tab presses: to Select ${tabs.select}, to page 1 slot 1 ${tabs.slot1}, ` +
         `to page 1 slot 3 ${tabs.slot3}, to page 2 slot 2 ${tabs.page2Slot2}`,
     );
+    assert.deepEqual(
+      tabs,
+      { select: 1, slot1: 3, slot3: 2, page2Slot2: 13 },
+      'Tab skips the hidden desk tools while selecting',
+    );
     assert.equal(count, '3 selected');
     assert.equal(confirmFocused, 'Clear 3 copies', 'two Tabs reach the clear');
     expectThreeCleared(t, await binderAfterClear(page));
@@ -205,9 +210,7 @@ test('moves no copy when a pocket is dragged with the mouse while selecting', as
     await page.mouse.up();
 
     const names = await pocketNames(page, 1);
-    t.diagnostic(
-      `page 1 after the drag: ${names.filter((name) => name.includes(':')).length} copies`,
-    );
+    t.diagnostic(`page 1 after the drag: ${await filledPockets(page)} copies`);
     assert.deepEqual(names, page1Full, 'every copy stays in its pocket');
   });
 });
@@ -228,6 +231,43 @@ test('ends selecting on Escape with all 11 copies kept', async (t) => {
     assert.deepEqual({ onPage1, onPage2 }, { onPage1: 9, onPage2: 2 });
   });
 });
+
+for (const [name, end] of [
+  ['Done', (page) => selectionBar(page).getByRole('button', { name: 'Done', exact: true }).click()],
+  ['Escape', (page) => page.keyboard.press('Escape')],
+]) {
+  test(`moves focus to Add cards on ${name} after clearing every copy`, async (t) => {
+    await withBuiltApp(laptop, serveLostMillennium, async (page) => {
+      await placeElevenRares(page);
+      await selectAllEleven(page);
+      await selectionBar(page).getByRole('button', { name: 'Clear selected', exact: true }).click();
+      const confirmation = page.getByRole('dialog', { name: 'Clear 11 copies?' });
+      await confirmation.getByRole('button', { name: 'Clear 11 copies', exact: true }).click();
+      await confirmation.waitFor({ state: 'detached' });
+
+      await end(page);
+
+      await selectionBar(page).waitFor({ state: 'hidden' });
+      const focused = await focusedName(page);
+      const selectDisabled = await page
+        .getByRole('button', { name: 'Select', exact: true })
+        .isDisabled();
+      t.diagnostic(`focus after ${name}: ${focused}; Select disabled: ${selectDisabled}`);
+      assert.equal(focused, '+ Add cards', 'focus lands on an enabled tool');
+    });
+  });
+}
+
+/** Cmd- or Ctrl-clicks page 1 slot 1, then clicks the other 10 copies over pages 1 and 2. */
+async function selectAllEleven(page) {
+  await pocketNamed(page, 1, 1, 'Card TLM-EN050').click({ modifiers: ['ControlOrMeta'] });
+  for (let slot = 2; slot <= 9; slot++) {
+    await pocketNamed(page, 1, slot, `Card TLM-EN0${49 + slot}`).click();
+  }
+  await turnToPages2And3(page);
+  await pocketNamed(page, 2, 1, 'Card TLM-EN059').click();
+  await pocketNamed(page, 2, 2, 'Card TLM-EN060').click();
+}
 
 for (const viewport of [
   { width: 1440, height: 900 },

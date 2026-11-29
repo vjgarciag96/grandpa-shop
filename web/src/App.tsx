@@ -258,7 +258,7 @@ function BinderWorkspace({
   const doneButton = useRef<HTMLButtonElement>(null);
   const clearOpener = useRef<Element | null>(null);
   const selecting = selection !== null;
-  const selected = selection === null ? 0 : countSelected(selection, binder);
+  const selectedCount = selection === null ? 0 : countSelected(selection, binder);
 
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const stacked = useMediaQuery(`(width < ${STACK_BELOW_PX}px)`);
@@ -295,7 +295,8 @@ function BinderWorkspace({
 
   const endSelecting = useCallback(() => {
     setBinderState(stopSelecting);
-    returnFocus(() => selectButton.current);
+    // A clear can empty the binder and disable Select; Add cards is always there to take focus.
+    returnFocus(() => (selectButton.current?.disabled ? addCards.current : selectButton.current));
   }, [setBinderState, returnFocus]);
 
   /** Asks before clearing the selection; `opener` gets focus back if the clear is cancelled. */
@@ -327,7 +328,7 @@ function BinderWorkspace({
         if (selecting) endSelecting();
       }
       if (isTextField(event.target)) return;
-      if (selected > 0 && (event.key === 'Delete' || event.key === 'Backspace')) {
+      if (selectedCount > 0 && (event.key === 'Delete' || event.key === 'Backspace')) {
         event.preventDefault();
         askToClear(document.activeElement);
       }
@@ -336,7 +337,16 @@ function BinderWorkspace({
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [workspaceInert, selecting, selected, go, setAim, silenceCatalogue, endSelecting, askToClear]);
+  }, [
+    workspaceInert,
+    selecting,
+    selectedCount,
+    go,
+    setAim,
+    silenceCatalogue,
+    endSelecting,
+    askToClear,
+  ]);
 
   const announce = (text: string) =>
     setBinderState((current) => ({
@@ -461,7 +471,11 @@ function BinderWorkspace({
             {/* The tools and the selection bar share one cell, so swapping them never resizes the head. */}
             <div className="desk__swap">
               <div
-                className={selecting ? 'desk__tools desk__side--idle' : 'desk__tools'}
+                className={
+                  selecting
+                    ? 'desk__tools desk__swap-item desk__swap-item--idle'
+                    : 'desk__tools desk__swap-item'
+                }
                 inert={selecting}
                 aria-hidden={selecting || undefined}
               >
@@ -473,7 +487,7 @@ function BinderWorkspace({
                   title={text.shelf.back}
                   onClick={onBack}
                 >
-                  <span className="chevron chevron--back" aria-hidden="true" />
+                  <span className="back-arrow" aria-hidden="true" />
                 </button>
                 <button
                   ref={settingsButton}
@@ -504,7 +518,8 @@ function BinderWorkspace({
               </div>
               <SelectionBar
                 idle={!selecting}
-                count={selected}
+                className={selecting ? 'desk__swap-item' : 'desk__swap-item desk__swap-item--idle'}
+                count={selectedCount}
                 barRef={selectionBar}
                 doneRef={doneButton}
                 onClear={askToClear}
@@ -622,8 +637,8 @@ function BinderWorkspace({
       )}
       {confirming && (
         <ClearConfirmation
-          title={text.clear.copiesTitle(selected)}
-          count={selected}
+          title={text.clear.copiesTitle(selectedCount)}
+          count={selectedCount}
           onConfirm={clearSelected}
           onClose={cancelClear}
         />

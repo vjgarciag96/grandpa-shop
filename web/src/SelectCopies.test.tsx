@@ -127,6 +127,17 @@ describe('pressing Select', () => {
     expect(document.activeElement).toBe(bar());
   });
 
+  it('puts the desk tools out of reach while selecting', async () => {
+    saveElevenCopies();
+    const { user } = openApp();
+
+    await user.click(selectButton());
+
+    expect(
+      screen.getByRole('button', { name: /Add cards/, hidden: true }).closest('[inert]'),
+    ).not.toBeNull();
+  });
+
   it('hides Add cards while selecting', async () => {
     saveElevenCopies();
     const { user } = openApp();
@@ -271,7 +282,7 @@ describe('while selecting', () => {
     ]);
   });
 
-  it('Escape ends selecting and leaves all 11 copies', async () => {
+  it('Escape ends selecting and leaves the 9 copies on page 1', async () => {
     saveElevenCopies();
     const { user } = openApp();
     await selectThree(user);
@@ -306,6 +317,24 @@ describe('while selecting', () => {
       screen.queryByRole('group', { name: 'Selecting copies' }),
       document.activeElement,
     ]).toEqual([null, selectButton()]);
+  });
+});
+
+describe('not selecting', () => {
+  it('gives a filled pocket no pressed state', () => {
+    saveElevenCopies();
+
+    openApp();
+
+    expect(page1Slot1().hasAttribute('aria-pressed')).toBe(false);
+  });
+
+  it('keeps the selection bar out of reach', () => {
+    saveElevenCopies();
+
+    openApp();
+
+    expect(screen.getByText('0 selected').closest('[inert]')).not.toBeNull();
   });
 });
 
@@ -543,5 +572,22 @@ describe('clearing one selected copy', () => {
     );
 
     expect(announcement()).toBe('Removed LOB-EN005 from page 1, slot 1.');
+  });
+});
+
+describe('ending selecting after a clear empties the binder', () => {
+  it('moves focus to Add cards, since Select is disabled', async () => {
+    saveBinderWith({ 0: savedDarkMagician, 4: savedPotOfGreed });
+    const { user } = openApp();
+    await modifierClick(user, pocket('Page 1, slot 1: Dark Magician'));
+    await user.click(pocket('Page 1, slot 5: Pot of Greed'));
+    await user.click(within(bar()).getByRole('button', { name: 'Clear selected' }));
+    await user.click(
+      within(confirmation('Clear 2 copies?')).getByRole('button', { name: 'Clear 2 copies' }),
+    );
+
+    await user.click(within(bar()).getByRole('button', { name: 'Done' }));
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Add cards/ }));
   });
 });
