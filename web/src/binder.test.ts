@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   changeCondition,
+  clearBinder,
+  copyCount,
   DEFAULT_BINDER_CAPACITY,
   emptyBinder,
   firstSpreadPage,
@@ -405,5 +407,67 @@ describe('placeRun', () => {
     if (run.kind !== 'placed') throw new Error('Expected the copy to be placed');
     expect(run.filled).toEqual([{ page: 1, position: 5 }]);
     expect(slotAt(run.binder, { page: 1, position: 4 })).toBe(darkMagicianCopy);
+  });
+});
+
+describe('clearBinder', () => {
+  const [sphinx, sentinel, knight] = lostMillennium.map((card): Copy => ({
+    card,
+    printing: card.printings[0],
+    condition: 'Near Mint',
+  }));
+  const threeCopiesOverTwoPages = () =>
+    place(
+      place(
+        place(emptyBinder(), { page: 1, position: 0 }, sphinx),
+        { page: 1, position: 4 },
+        sentinel,
+      ),
+      { page: 2, position: 1 },
+      knight,
+    );
+
+  it('empties every slot and keeps the capacity', () => {
+    const clearing = clearBinder(threeCopiesOverTwoPages());
+
+    if (clearing.kind !== 'cleared') throw new Error('Expected the three copies to be cleared');
+    expect(clearing.binder).toEqual(emptyBinder());
+  });
+
+  it('reports the three emptied slots with their copies in slot order', () => {
+    const clearing = clearBinder(threeCopiesOverTwoPages());
+
+    if (clearing.kind !== 'cleared') throw new Error('Expected the three copies to be cleared');
+    expect(clearing.emptied).toEqual([
+      { address: { page: 1, position: 0 }, copy: sphinx },
+      { address: { page: 1, position: 4 }, copy: sentinel },
+      { address: { page: 2, position: 1 }, copy: knight },
+    ]);
+  });
+
+  it('has nothing to clear in an empty binder', () => {
+    const clearing = clearBinder(emptyBinder({ grid: 2, pages: 1 }));
+
+    expect(clearing).toEqual({ kind: 'nothing-to-clear' });
+  });
+});
+
+describe('copyCount', () => {
+  it('counts the three filed copies of a binder', () => {
+    const binder = place(
+      place(
+        place(emptyBinder(), { page: 1, position: 0 }, darkMagicianCopy),
+        { page: 1, position: 8 },
+        darkMagicianCopy,
+      ),
+      { page: 40, position: 8 },
+      darkMagicianCopy,
+    );
+
+    expect(copyCount(binder)).toBe(3);
+  });
+
+  it('counts no copies in an empty binder', () => {
+    expect(copyCount(emptyBinder())).toBe(0);
   });
 });

@@ -117,6 +117,30 @@ export function remove(binder: Binder, address: SlotAddress): Binder {
   return { ...binder, slots };
 }
 
+/** What emptying pockets did: the emptied slots with the copies they held, or nothing because none was filled. */
+export type Clearing =
+  | {
+      readonly kind: 'cleared';
+      readonly binder: Binder;
+      /** In slot order. Its length is the count. */
+      readonly emptied: readonly { readonly address: SlotAddress; readonly copy: Copy }[];
+    }
+  | { readonly kind: 'nothing-to-clear' };
+
+/** Empties every pocket of `binder`. The cleared copies are discarded, as with Remove. */
+export function clearBinder(binder: Binder): Clearing {
+  const emptied = binder.slots.flatMap((copy, index) =>
+    copy === null ? [] : [{ address: addressAt(binder.capacity, index), copy }],
+  );
+  if (emptied.length === 0) return { kind: 'nothing-to-clear' };
+  return { kind: 'cleared', binder: { ...binder, slots: emptySlots(binder.capacity) }, emptied };
+}
+
+/** How many copies are filed in `binder`. */
+export function copyCount(binder: Binder): number {
+  return binder.slots.filter((copy) => copy !== null).length;
+}
+
 /** What moving a copy did: nothing, a move into an empty slot, or a swap with the copy that was there. */
 export type CopyMove =
   | { readonly kind: 'refused' }
