@@ -1,7 +1,14 @@
 // @vitest-environment node
 import { expect, it } from 'vitest';
 import { emptyBinder, place, slotAt, type Binder, type Copy } from './binder';
-import { binderInteraction, moveAt, placeAt, placeRunAt, removeAt } from './binderState';
+import {
+  binderInteraction,
+  clearBinderAt,
+  moveAt,
+  placeAt,
+  placeRunAt,
+  removeAt,
+} from './binderState';
 import type { SetPrinting } from './catalogue';
 import { darkMagician, lostMillennium, potOfGreed } from './test/fakeCatalogue';
 
@@ -135,4 +142,40 @@ it('changes nothing for a run of no printings', () => {
   const after = placeRunAt(before, first, []);
 
   expect(after).toBe(before);
+});
+
+it('empties the binder and announces the two cleared copies', () => {
+  const before = binderState(
+    place(place(emptyBinder(), first, magician), { page: 2, position: 0 }, pot),
+  );
+
+  const after = clearBinderAt(before);
+
+  expect(after.binder).toEqual(emptyBinder());
+  expect(after.moveAnnouncement.text).toBe('Cleared 2 copies from the binder.');
+});
+
+it('names the printing when clearing a binder of one copy', () => {
+  const before = binderState(place(emptyBinder(), first, magician));
+
+  const after = clearBinderAt(before);
+
+  expect(after.moveAnnouncement.text).toBe('Removed SDY-006 from page 1, slot 1.');
+});
+
+it('changes nothing when clearing an empty binder', () => {
+  const before = binderState(emptyBinder());
+
+  const after = clearBinderAt(before);
+
+  expect(after).toBe(before);
+});
+
+it('keeps a catalogue target on a cleared pocket, now empty', () => {
+  const aim = { kind: 'target' as const, address: first };
+  const before = { ...binderState(place(emptyBinder(), first, magician)), aim };
+
+  const after = clearBinderAt(before);
+
+  expect(after.aim).toEqual(aim);
 });

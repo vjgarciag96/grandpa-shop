@@ -26,9 +26,11 @@ export function catalogueHeading(
   };
 }
 
-function countOf(count: number, noun: string): string {
-  return `${count} ${count === 1 ? noun : `${noun}s`}`;
+function countOf(count: number, noun: string, plural = `${noun}s`): string {
+  return `${count} ${count === 1 ? noun : plural}`;
 }
+
+const copies = (count: number) => countOf(count, 'copy', 'copies');
 
 /** How a slot is named to the person using the binder, such as "Page 1, slot 3". */
 export function slotName({ page, position }: SlotAddress): string {
@@ -112,6 +114,11 @@ export function removedPrinting(setCode: string, from: SlotAddress): string {
   return `Removed ${setCode} from ${slotNameInSentence(from)}.`;
 }
 
+/** "Cleared 11 copies from the binder." */
+export function clearedBinder(count: number): string {
+  return `Cleared ${copies(count)} from the binder.`;
+}
+
 // The viewer's own locale and time zone, unlike the guide date.
 const builtAtFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -153,6 +160,14 @@ export const text = {
     invalidCapacity: 'Choose a pocket grid and enter a whole number of pages in the shown range.',
     blockedResize: (address: SlotAddress) =>
       `${slotName(address)} is occupied. Move or remove that copy before reducing capacity.`,
+  },
+  clear: {
+    binder: 'Clear binder',
+    binderTitle: (name: string) => `Clear ${name}?`,
+    leave: (count: number) =>
+      `${copies(count)} ${count === 1 ? 'leaves' : 'leave'} the binder. This can't be undone.`,
+    confirm: (count: number) => `Clear ${copies(count)}`,
+    cancel: 'Cancel',
   },
   catalogue: {
     name: 'Catalogue',
