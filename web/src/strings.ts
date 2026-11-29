@@ -190,6 +190,15 @@ export const text = {
   confirmation: {
     cancel: 'Cancel',
   },
+  emptyPages: {
+    action: 'Move empty pages to the back',
+    title: (moved: number) => `Move ${countOf(moved, 'empty page')} to the back?`,
+    body: (filled: number) =>
+      filled === 1
+        ? "The page with copies becomes page 1. This can't be undone."
+        : `The ${filled} pages with copies become pages 1–${filled}, in the same order. This can't be undone.`,
+    confirm: (moved: number) => `Move ${countOf(moved, 'page')}`,
+  },
   selection: {
     start: 'Select',
     bar: 'Selecting copies',

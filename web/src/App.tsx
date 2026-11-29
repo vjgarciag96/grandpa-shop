@@ -33,6 +33,7 @@ import { BinderSettingsDialog } from './BinderSettingsDialog';
 import {
   changeCondition,
   copyCount,
+  moveEmptyPagesBack,
   firstSpreadPage,
   remove,
   resizeBinder,
@@ -58,6 +59,7 @@ import { VersionDialog } from './VersionDialog';
 import {
   binderInteraction,
   clearBinderAt,
+  moveEmptyPagesBackAt,
   clearSelectedAt,
   selectPage,
   moveAt,
@@ -154,6 +156,11 @@ export default function App({
     closeSettings();
   };
 
+  const moveOpenBinderEmptyPages = () => {
+    updateBinder(moveEmptyPagesBackAt);
+    closeSettings();
+  };
+
   const clearOpenBinder = () => {
     updateBinder(clearBinderAt);
     closeSettings();
@@ -193,6 +200,7 @@ export default function App({
   }
 
   const { name, binder } = opened;
+  const emptyPagesMove = moveEmptyPagesBack(binder);
   return (
     <>
       <BinderWorkspace
@@ -213,7 +221,9 @@ export default function App({
           name={name}
           capacity={binder.capacity}
           copies={copyCount(binder)}
+          emptyPages={emptyPagesMove.kind === 'moved' ? emptyPagesMove : null}
           onSave={(capacity) => saveCapacity(binder, capacity)}
+          onMoveEmptyPages={moveOpenBinderEmptyPages}
           onClear={clearOpenBinder}
           onClose={closeSettings}
         />

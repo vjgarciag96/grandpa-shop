@@ -783,7 +783,7 @@ html:has(.dialog-backdrop) {
   color: var(--color-error);
 }
 
-.binder-dialog__clear {
+.binder-dialog__action {
   display: grid;
   justify-items: start;
   padding-top: calc(var(--space-slot) * 2);
