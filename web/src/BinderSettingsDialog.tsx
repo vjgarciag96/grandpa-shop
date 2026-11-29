@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { BinderForm } from './BinderForm';
 import { ClearConfirmation } from './ClearConfirmation';
 import { Dialog } from './Dialog';
 import type { BinderCapacity } from './binder';
 import { text } from './strings';
+import { useFocusReturn } from './useFocusReturn';
 
 type Props = {
   name: string;
@@ -18,17 +19,11 @@ export function BinderSettingsDialog({ name, capacity, copies, onSave, onClear, 
   const words = text.binderSettings;
   const [confirming, setConfirming] = useState(false);
   const clearButton = useRef<HTMLButtonElement>(null);
-  const returnToClear = useRef(false);
-
-  useLayoutEffect(() => {
-    // Clear binder stays in the inert settings until the confirmation is gone, so focus waits for that render.
-    if (confirming || !returnToClear.current) return;
-    clearButton.current?.focus({ preventScroll: true });
-    returnToClear.current = false;
-  }, [confirming]);
+  // Clear binder stays in the inert settings until the confirmation is gone, so focus waits for that render.
+  const returnFocus = useFocusReturn(confirming);
 
   const cancelClear = () => {
-    returnToClear.current = true;
+    returnFocus(() => clearButton.current);
     setConfirming(false);
   };
 

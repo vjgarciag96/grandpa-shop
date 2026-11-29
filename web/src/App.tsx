@@ -2,7 +2,6 @@ import { pagesLabel, slotName, text } from './strings';
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -12,7 +11,10 @@ import {
 import { chooseSlot, choosePrinting, runStart, type Aim } from './aim';
 import { BinderSpread } from './BinderSpread';
 import { CataloguePanel } from './CataloguePanel';
+import { ClearConfirmation } from './ClearConfirmation';
 import { CopyDetail } from './CopyDetail';
+import { SelectionBar } from './SelectionBar';
+import { countSelected, selectionPress } from './selection';
 import { loadShelf } from './savedShelf';
 import {
   addBinder,
@@ -46,6 +48,7 @@ import { LiveRegion } from './LiveRegion';
 import { panelBesideFrom, STACK_BELOW_PX } from './tokens';
 import { useMediaQuery, useMinimumViewportWidth } from './useMediaQuery';
 import { useDragToPocket } from './useDragToPocket';
+import { useFocusReturn } from './useFocusReturn';
 import { useShelfPersistence } from './useShelfPersistence';
 import { useSpreadTurns } from './useSpreadTurns';
 import { VersionDialog } from './VersionDialog';
@@ -53,16 +56,17 @@ import { VersionDialog } from './VersionDialog';
 import {
   binderInteraction,
   clearBinderAt,
+  clearSelectedAt,
   moveAt,
   placeAt,
   placeRunAt,
   removeAt,
+  startSelecting,
+  stopSelecting,
+  toggleSelected,
   type BinderInteraction,
   type BinderState,
 } from './binderState';
-
-/** Where focus goes once the desk has rendered. */
-type FocusTarget = 'settings' | 'binder-name';
 
 type DeskState = {
   shelf: Shelf;
@@ -96,21 +100,15 @@ export default function App({
   const [backFromBinder, setBackFromBinder] = useState(false);
   const nameHeading = useRef<HTMLHeadingElement>(null);
   const settingsButton = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef<FocusTarget | null>(null);
+  const returnFocus = useFocusReturn(settingsOpen);
   const opened = openedBinder(shelf);
   useShelfPersistence(shelf.binders, opened?.name ?? null);
 
-  useLayoutEffect(() => {
-    if (settingsOpen || returnFocus.current === null) return;
-    if (returnFocus.current === 'binder-name') {
-      // A binder opened from far down the shelf starts at the top of the desk.
-      if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
-      nameHeading.current?.focus({ preventScroll: true });
-    } else {
-      settingsButton.current?.focus({ preventScroll: true });
-    }
-    returnFocus.current = null;
-  }, [settingsOpen, shelf.showing]);
+  /** The opened binder's name, with the desk scrolled to its top: a binder opened from far down the shelf starts there. */
+  const binderNameAtTop = () => {
+    if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    return nameHeading.current;
+  };
 
   const updateBinder = useCallback(
     (update: (state: BinderState) => BinderState) => {
@@ -129,7 +127,7 @@ export default function App({
   );
 
   const openSettings = () => {
-    returnFocus.current = 'settings';
+    returnFocus(() => settingsButton.current);
     setSettingsOpen(true);
   };
   const closeSettings = () => setSettingsOpen(false);
@@ -159,14 +157,14 @@ export default function App({
   };
 
   const chooseBinder = (index: number) => {
-    returnFocus.current = 'binder-name';
+    returnFocus(binderNameAtTop);
     setState((current) => resetWorkspace(current, openBinder(current.shelf, index)));
   };
 
   const createBinder = (name: string, capacity: BinderCapacity) => {
     const addition = addBinder(shelf, name, capacity);
     if (addition.kind !== 'added') return addition.kind;
-    returnFocus.current = 'binder-name';
+    returnFocus(binderNameAtTop);
     setState((current) => {
       const added = current.shelf === shelf ? addition : addBinder(current.shelf, name, capacity);
       return added.kind === 'added' ? resetWorkspace(current, added.shelf) : current;
@@ -236,7 +234,7 @@ type WorkspaceProps = {
 
 function BinderWorkspace({
   name,
-  state: { binder, aim, moveAnnouncement, announcement },
+  state: { binder, aim, moveAnnouncement, announcement, selection },
   setBinderState,
   catalogue,
   deployment,
@@ -250,18 +248,17 @@ function BinderWorkspace({
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelFocus, setPanelFocus] = useState(0);
   const [versionOpen, setVersionOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const closeDetail = useCallback(() => setDetail(null), []);
   const openVersion = useCallback(() => setVersionOpen(true), []);
   const closeVersion = useCallback(() => setVersionOpen(false), []);
-  const opener = useRef<HTMLButtonElement>(null);
   const addCards = useRef<HTMLButtonElement>(null);
-
-  useLayoutEffect(() => {
-    if (detail === null && opener.current) {
-      opener.current.focus({ preventScroll: true });
-      opener.current = null;
-    }
-  }, [detail]);
+  const selectButton = useRef<HTMLButtonElement>(null);
+  const selectionBar = useRef<HTMLDivElement>(null);
+  const doneButton = useRef<HTMLButtonElement>(null);
+  const clearOpener = useRef<Element | null>(null);
+  const selecting = selection !== null;
+  const selectedCount = selection === null ? 0 : countSelected(selection, binder);
 
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const stacked = useMediaQuery(`(width < ${STACK_BELOW_PX}px)`);
@@ -287,7 +284,40 @@ function BinderWorkspace({
     [setBinderState],
   );
 
-  const workspaceInert = detail !== null || modalOpen || versionOpen;
+  const workspaceInert = detail !== null || modalOpen || versionOpen || confirming;
+  const returnFocus = useFocusReturn(workspaceInert);
+
+  const startSelectingFromTools = () => {
+    setPanelOpen(false);
+    setBinderState((current) => startSelecting(current));
+    returnFocus(() => selectionBar.current);
+  };
+
+  const endSelecting = useCallback(() => {
+    setBinderState(stopSelecting);
+    // A clear can empty the binder and disable Select; Add cards is always there to take focus.
+    returnFocus(() => (selectButton.current?.disabled ? addCards.current : selectButton.current));
+  }, [setBinderState, returnFocus]);
+
+  /** Asks before clearing the selection; `opener` gets focus back if the clear is cancelled. */
+  const askToClear = useCallback((opener: Element | null) => {
+    clearOpener.current = opener;
+    setConfirming(true);
+  }, []);
+
+  const cancelClear = () => {
+    setConfirming(false);
+    returnFocus(() => clearOpener.current as HTMLElement | null);
+  };
+
+  const clearSelected = () => {
+    setBinderState(clearSelectedAt);
+    setConfirming(false);
+    returnFocus(() => {
+      const opener = clearOpener.current;
+      return opener instanceof HTMLButtonElement && !opener.disabled ? opener : doneButton.current;
+    });
+  };
 
   useEffect(() => {
     if (workspaceInert) return;
@@ -295,14 +325,28 @@ function BinderWorkspace({
       if (event.key === 'Escape') {
         setAim(null);
         silenceCatalogue();
+        if (selecting) endSelecting();
       }
       if (isTextField(event.target)) return;
+      if (selectedCount > 0 && (event.key === 'Delete' || event.key === 'Backspace')) {
+        event.preventDefault();
+        askToClear(document.activeElement);
+      }
       if (event.key === 'ArrowRight') go('forward');
       if (event.key === 'ArrowLeft') go('back');
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [workspaceInert, go, setAim, silenceCatalogue]);
+  }, [
+    workspaceInert,
+    selecting,
+    selectedCount,
+    go,
+    setAim,
+    silenceCatalogue,
+    endSelecting,
+    askToClear,
+  ]);
 
   const announce = (text: string) =>
     setBinderState((current) => ({
@@ -327,7 +371,7 @@ function BinderWorkspace({
     setBinderState((current) => placeAt(current, address, card, printing));
 
   const canDragPrinting = panelOpen && beside && !workspaceInert;
-  const canMoveCopy = turn === null && !workspaceInert;
+  const canMoveCopy = turn === null && !workspaceInert && !selecting;
 
   const visible = (page: number) => page === left || page === right;
 
@@ -366,15 +410,27 @@ function BinderWorkspace({
       ? { kind: 'holding', card: origin.card, printing: origin.printing }
       : aim;
 
-  const onSlot = (address: SlotAddress, button: HTMLButtonElement) => {
-    const choice = chooseSlot(aim, slotAt(binder, address) !== null);
+  const onSlot = (address: SlotAddress, button: HTMLButtonElement, modifier: boolean) => {
+    const filled = slotAt(binder, address) !== null;
+    switch (selectionPress(selecting, filled, modifier).kind) {
+      case 'start':
+        setPanelOpen(false);
+        return setBinderState((current) => startSelecting(current, address));
+      case 'toggle':
+        return setBinderState((current) => toggleSelected(current, address));
+      case 'ignore':
+        return;
+      case 'pass':
+        break;
+    }
+    const choice = chooseSlot(aim, filled);
     switch (choice.kind) {
       case 'place':
         return fileCopy(address, choice.card, choice.printing);
       case 'refuse':
         return announce(text.binder.filledPocket(address));
       case 'open-detail':
-        opener.current = button;
+        returnFocus(() => button);
         return setDetail(address);
       case 'target':
         return openPanel({ kind: 'target', address });
@@ -390,7 +446,11 @@ function BinderWorkspace({
   const placeListed = (entries: readonly SetPrinting[]) => {
     if (workspaceInert) return false;
     const start = runStart(aim, firstSpreadPage(binder.capacity, spread));
-    const next = placeRunAt({ binder, aim, moveAnnouncement, announcement }, start, entries);
+    const next = placeRunAt(
+      { binder, aim, moveAnnouncement, announcement, selection },
+      start,
+      entries,
+    );
     setBinderState(() => next);
     return next.binder !== binder;
   };
@@ -408,27 +468,64 @@ function BinderWorkspace({
             </h2>
           </AppTitle>
           <div className="desk__actions">
-            <button type="button" className="control control--text" onClick={onBack}>
-              <span className="chevron chevron--back" aria-hidden="true" />
-              {text.shelf.back}
-            </button>
-            <button
-              ref={settingsButton}
-              type="button"
-              className="control control--tonal"
-              aria-haspopup="dialog"
-              onClick={onSettings}
-            >
-              {text.binderSettings.title}
-            </button>
-            <button
-              ref={addCards}
-              type="button"
-              className="control control--tonal"
-              onClick={() => openPanel(null)}
-            >
-              <span aria-hidden="true">+</span> {text.binder.addCards}
-            </button>
+            {/* The tools and the selection bar share one cell, so swapping them never resizes the head. */}
+            <div className="desk__swap">
+              <div
+                className={
+                  selecting
+                    ? 'desk__tools desk__swap-item desk__swap-item--idle'
+                    : 'desk__tools desk__swap-item'
+                }
+                inert={selecting}
+                aria-hidden={selecting || undefined}
+              >
+                {/* An icon, so the head keeps one row on a laptop with Select beside Add cards. */}
+                <button
+                  type="button"
+                  className="control control--icon control--text"
+                  aria-label={text.shelf.back}
+                  title={text.shelf.back}
+                  onClick={onBack}
+                >
+                  <span className="back-arrow" aria-hidden="true" />
+                </button>
+                <button
+                  ref={settingsButton}
+                  type="button"
+                  className="control control--tonal"
+                  aria-haspopup="dialog"
+                  onClick={onSettings}
+                >
+                  {text.binderSettings.title}
+                </button>
+                <button
+                  ref={addCards}
+                  type="button"
+                  className="control control--tonal"
+                  onClick={() => openPanel(null)}
+                >
+                  <span aria-hidden="true">+</span> {text.binder.addCards}
+                </button>
+                <button
+                  ref={selectButton}
+                  type="button"
+                  className="control control--tonal"
+                  disabled={copyCount(binder) === 0}
+                  onClick={startSelectingFromTools}
+                >
+                  {text.selection.start}
+                </button>
+              </div>
+              <SelectionBar
+                idle={!selecting}
+                className={selecting ? 'desk__swap-item' : 'desk__swap-item desk__swap-item--idle'}
+                count={selectedCount}
+                barRef={selectionBar}
+                doneRef={doneButton}
+                onClear={askToClear}
+                onDone={endSelecting}
+              />
+            </div>
             <nav className="binder__turns" aria-label={text.binder.turns}>
               <button
                 type="button"
@@ -468,6 +565,7 @@ function BinderWorkspace({
               dropTarget={drag?.drop && drag.drop.kind !== 'remove' ? drag.drop.to : null}
               movingCopy={origin?.kind === 'copy'}
               pocketBeingEmptied={pocketBeingEmptied}
+              selection={selection}
               catalogue={catalogue}
               onSlot={onSlot}
               onCopyPress={(from, copy, event) => startDrag({ kind: 'copy', from, copy }, event)}
@@ -524,7 +622,7 @@ function BinderWorkspace({
             }))
           }
           onReplace={() => {
-            opener.current = null;
+            returnFocus(null);
             setDetail(null);
             openPanel({ kind: 'target', address: detail });
           }}
@@ -535,6 +633,14 @@ function BinderWorkspace({
             }));
             closeDetail();
           }}
+        />
+      )}
+      {confirming && (
+        <ClearConfirmation
+          title={text.clear.copiesTitle(selectedCount)}
+          count={selectedCount}
+          onConfirm={clearSelected}
+          onClose={cancelClear}
         />
       )}
       {versionOpen && <VersionDialog deployment={deployment} onClose={closeVersion} />}

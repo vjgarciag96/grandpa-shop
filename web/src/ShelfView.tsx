@@ -5,6 +5,7 @@ import type { Deployment } from './deployment';
 import { NewBinderDialog } from './NewBinderDialog';
 import type { NameProblem, Shelf } from './shelf';
 import { text } from './strings';
+import { useFocusReturn } from './useFocusReturn';
 import { VersionDialog } from './VersionDialog';
 
 type Props = {
@@ -32,7 +33,7 @@ export function ShelfView({
   const closeVersion = useCallback(() => setVersionOpen(false), []);
   const lastOpenedSpine = useRef<HTMLButtonElement>(null);
   const newBinderButton = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef(false);
+  const returnFocus = useFocusReturn(creating);
   const heading = useId();
   const mark = useId();
   const words = text.shelf;
@@ -42,14 +43,8 @@ export function ShelfView({
     if (focusLastOpened) lastOpenedSpine.current?.focus();
   }, [focusLastOpened]);
 
-  useLayoutEffect(() => {
-    if (creating || !returnFocus.current) return;
-    newBinderButton.current?.focus({ preventScroll: true });
-    returnFocus.current = false;
-  }, [creating]);
-
   const startCreating = () => {
-    returnFocus.current = true;
+    returnFocus(() => newBinderButton.current);
     setCreating(true);
   };
 

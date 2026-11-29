@@ -1,5 +1,6 @@
 import {
   clearedBinder,
+  clearedCopies,
   movedPrinting,
   placedPrinting,
   placedRun,
@@ -9,23 +10,28 @@ import {
 import { isTarget, type Aim } from './aim';
 import {
   clearBinder,
+  clearSlots,
   moveCopy,
   place,
   placeRun,
   removeCopy,
   slotAt,
   type Binder,
+  type Clearing,
   type Copy,
   type SlotAddress,
 } from './binder';
-import { announced, silence, type Announcement } from './announcement';
+import { announced, silence, silenced, type Announcement } from './announcement';
 import type { Card, Printing, SetPrinting } from './catalogue';
+import { pruned, toggled, type Selection } from './selection';
 
 export type BinderInteraction = {
   aim: Aim | null;
   moveAnnouncement: Announcement;
   /** What the catalogue says about placing: decided in the same update as the placement. */
   announcement: Announcement;
+  /** The pockets chosen to clear together; null while not selecting. */
+  selection: Selection | null;
 };
 
 export type BinderState = BinderInteraction & { binder: Binder };
@@ -35,6 +41,7 @@ export function binderInteraction(): BinderInteraction {
     aim: null,
     moveAnnouncement: silence,
     announcement: silence,
+    selection: null,
   };
 }
 
@@ -136,15 +143,58 @@ export function removeAt(current: BinderState, from: SlotAddress, copy: Copy): B
 export function clearBinderAt(current: BinderState): BinderState {
   const clearing = clearBinder(current.binder);
   if (clearing.kind === 'nothing-to-clear') return current;
-  const { emptied } = clearing;
+  return withCleared(current, clearing, clearedBinder);
+}
+
+/**
+ * Takes the cleared binder and announces the clear: one copy as its Remove would be, more as `counted` words their
+ * count.
+ */
+function withCleared(
+  current: BinderState,
+  { binder, emptied }: Extract<Clearing, { kind: 'cleared' }>,
+  counted: (count: number) => string,
+): BinderState {
   return {
     ...current,
-    binder: clearing.binder,
+    binder,
     moveAnnouncement: announced(
       current.moveAnnouncement,
       emptied.length === 1
         ? removedPrinting(emptied[0].copy.printing.setCode, emptied[0].address)
-        : clearedBinder(emptied.length),
+        : counted(emptied.length),
     ),
+  };
+}
+
+/** Starts selecting, with `first` selected when given. Selecting drops any aim and quiets the catalogue. */
+export function startSelecting(current: BinderState, first?: SlotAddress): BinderState {
+  return {
+    ...current,
+    aim: null,
+    announcement: silenced(current.announcement),
+    selection: first ? toggled([], current.binder, first) : [],
+  };
+}
+
+/** Adds or takes out a filled pocket while selecting. */
+export function toggleSelected(current: BinderState, address: SlotAddress): BinderState {
+  if (current.selection === null) return current;
+  const selection = toggled(current.selection, current.binder, address);
+  return selection === current.selection ? current : { ...current, selection };
+}
+
+export function stopSelecting(current: BinderState): BinderState {
+  return { ...current, selection: null };
+}
+
+/** Clears the selected filled pockets, announces it, and keeps selecting with nothing selected. */
+export function clearSelectedAt(current: BinderState): BinderState {
+  if (current.selection === null) return current;
+  const clearing = clearSlots(current.binder, current.selection);
+  if (clearing.kind === 'nothing-to-clear') return current;
+  return {
+    ...withCleared(current, clearing, clearedCopies),
+    selection: pruned(current.selection, clearing.binder),
   };
 }
