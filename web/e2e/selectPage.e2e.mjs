@@ -114,26 +114,28 @@ test('disables Select page 2 once page 2 is cleared', async (t) => {
   });
 });
 
-for (const viewport of viewports) {
-  const at = `${viewport.width}×${viewport.height}`;
+for (const pages of [40, 200]) {
+  for (const viewport of viewports) {
+    const at = `${viewport.width}×${viewport.height}`;
 
-  test(`keeps the resting desk head as tall as main's selection bar makes it at ${at}`, async (t) => {
-    await withBuiltApp(viewport, serveLostMillennium, async (page) => {
-      await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
-      const resting = await headHeight(page);
+    test(`keeps the resting desk head of a ${pages}-page binder as tall as a bar with no page buttons makes it at ${at}`, async (t) => {
+      await withBuiltApp(viewport, serveLostMillennium, async (page) => {
+        await openBinderOf(page, pages);
+        const resting = await headHeight(page);
 
-      await restoreMainBar(page);
+        await restoreBarWithoutPageButtons(page);
 
-      const main = await headHeight(page);
-      t.diagnostic(
-        `desk head ${resting}px at rest, ${main}px with main's selection bar, in this browser's fonts`,
-      );
-      assert.ok(
-        Math.abs(resting - main) <= 0.5,
-        `the page buttons add no row to the head: ${resting}px against ${main}px`,
-      );
+        const baseline = await headHeight(page);
+        t.diagnostic(
+          `${pages} pages: desk head ${resting}px at rest, ${baseline}px with a bar with no page buttons`,
+        );
+        assert.ok(
+          Math.abs(resting - baseline) <= 0.5,
+          `the page buttons add no row to the head: ${resting}px against ${baseline}px`,
+        );
+      });
     });
-  });
+  }
 }
 
 test('keeps the spread and the head one size while selecting pages on both spreads', async (t) => {
@@ -181,51 +183,174 @@ test('keeps the spread and the head one size while selecting pages on both sprea
   });
 });
 
-test('keeps Clear selected in place while turning from page 1 to pages 10–11', async (t) => {
+test('keeps Clear selected the same distance from the count while turning a 200-page binder from page 1 to pages 100–101', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
     await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
+    await resizeOpenBinder(page, 200);
     await page.getByRole('button', { name: 'Select', exact: true }).click();
-    const clear = selectionBar(page).getByRole('button', { name: 'Clear selected', exact: true });
     const lefts = {};
 
-    await nextFrames(page);
-    lefts.page1 = (await clear.boundingBox()).x;
-    await turnToPages2And3(page);
-    await nextFrames(page);
-    lefts.pages2And3 = (await clear.boundingBox()).x;
-    for (let turn = 0; turn < 4; turn++) {
-      await page.getByRole('button', { name: 'Next spread', exact: true }).click();
-    }
-    await page.getByRole('region', { name: 'Page 11', exact: true }).waitFor();
-    await nextFrames(page);
-    lefts.pages10And11 = (await clear.boundingBox()).x;
+    lefts.page1 = await clearFromCount(page);
+    await turnUntil(page, 3);
+    lefts.pages2And3 = await clearFromCount(page);
+    await turnUntil(page, 11);
+    lefts.pages10And11 = await clearFromCount(page);
+    await turnUntil(page, 101);
+    lefts.pages100And101 = await clearFromCount(page);
 
     t.diagnostic(
-      `Clear selected left edge: page 1 ${lefts.page1}px, pages 2–3 ${lefts.pages2And3}px, ` +
-        `pages 10–11 ${lefts.pages10And11}px`,
+      `Clear selected from the count: page 1 ${lefts.page1}px, pages 2–3 ${lefts.pages2And3}px, ` +
+        `pages 10–11 ${lefts.pages10And11}px, pages 100–101 ${lefts.pages100And101}px`,
     );
     assert.deepEqual(
       lefts,
-      { page1: lefts.page1, pages2And3: lefts.page1, pages10And11: lefts.page1 },
+      {
+        page1: lefts.page1,
+        pages2And3: lefts.page1,
+        pages10And11: lefts.page1,
+        pages100And101: lefts.page1,
+      },
       'the page buttons keep one width on every spread',
     );
   });
 });
 
-test('lays the selection bar out no wider than the desk tools it replaces at 1920×1080', async (t) => {
-  await withBuiltApp({ width: 1920, height: 1080 }, serveLostMillennium, async (page) => {
+/** How far Clear selected starts from the count's left edge; the spread-turn label beside the bar can move both. */
+async function clearFromCount(page) {
+  await nextFrames(page);
+  const count = await selectionBar(page).getByRole('status').boundingBox();
+  const clear = await selectionBar(page)
+    .getByRole('button', { name: 'Clear selected', exact: true })
+    .boundingBox();
+  return clear.x - count.x;
+}
+
+/** Presses Next spread until the spread shows page `last` on its right. */
+async function turnUntil(page, last) {
+  const right = page.getByRole('region', { name: `Page ${last}`, exact: true });
+  while (!(await right.isVisible())) {
+    await page.getByRole('button', { name: 'Next spread', exact: true }).click();
+  }
+}
+
+for (const pages of [40, 200]) {
+  test(`lays the selection bar of a ${pages}-page binder out no wider than the desk tools at 1920×1080`, async (t) => {
+    await withBuiltApp({ width: 1920, height: 1080 }, serveLostMillennium, async (page) => {
+      await openBinderOf(page, pages);
+
+      const tools = await controlsWidth(page, '.desk__tools');
+      const bar = await controlsWidth(page, '.selection-bar');
+
+      t.diagnostic(`${pages} pages: controls span ${tools}px in the tools and ${bar}px in the bar`);
+      assert.ok(bar <= tools, `the bar's ${bar}px fit in the tools' ${tools}px`);
+    });
+  });
+}
+
+test('puts Clear selected one gap after Page 1 on a phone', async (t) => {
+  await withBuiltApp({ width: 390, height: 844 }, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
     await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
-    const tools = await controlsWidth(page, '.desk__tools');
 
     await page.getByRole('button', { name: 'Select', exact: true }).click();
 
-    const bar = await controlsWidth(page, '.selection-bar');
-    t.diagnostic(`controls span ${tools}px in the tools and ${bar}px in the bar`);
-    assert.ok(bar <= tools, `the bar's ${bar}px fit in the tools' ${tools}px`);
+    await nextFrames(page);
+    const count = await selectionBar(page).getByRole('status').boundingBox();
+    const page1 = await selectPageButton(page, 1).boundingBox();
+    const clear = await selectionBar(page)
+      .getByRole('button', { name: 'Clear selected', exact: true })
+      .boundingBox();
+    const gaps = {
+      countToPage1: page1.x - (count.x + count.width),
+      page1ToClear: clear.x - (page1.x + page1.width),
+    };
+    t.diagnostic(
+      `gaps: count to Page 1 ${gaps.countToPage1}px, Page 1 to Clear ${gaps.page1ToClear}px`,
+    );
+    assert.deepEqual(
+      gaps,
+      { countToPage1: gaps.countToPage1, page1ToClear: gaps.countToPage1 },
+      'no hidden room sits between Page 1 and Clear',
+    );
   });
 });
+
+for (const [name, setUp, from, key, expected] of [
+  ['the next spread', async () => {}, 'Select page 1', 'ArrowRight', 'Select page 2'],
+  ['the previous spread', turnToPages2And3, 'Select page 2', 'ArrowLeft', 'Select page 1'],
+  ['a spread of empty pages', clearPage2AndTurnBack, 'Select page 1', 'ArrowRight', 'Done'],
+]) {
+  test(`keeps focus in the selection bar when ${key} turns from ${from} to ${name}`, async (t) => {
+    await withBuiltApp(laptop, serveLostMillennium, async (page) => {
+      await placeElevenRares(page);
+      await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
+      await page.getByRole('button', { name: 'Select', exact: true }).click();
+      await setUp(page);
+      await selectionBar(page).getByRole('button', { name: from, exact: true }).focus();
+
+      await page.keyboard.press(key);
+
+      await page
+        .getByRole('region', { name: key === 'ArrowRight' ? 'Page 3' : 'Page 1', exact: true })
+        .waitFor();
+      const focused = await focusedName(page);
+      t.diagnostic(`focus after ${key} from ${from}: ${focused}`);
+      assert.equal(focused, expected);
+    });
+  });
+}
+
+test('returns focus to Select page 1 after a turn and a cancelled Delete', async (t) => {
+  await withBuiltApp(laptop, serveLostMillennium, async (page) => {
+    await placeElevenRares(page);
+    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
+    await turnToPages2And3(page);
+    await selectPageButton(page, 2).click();
+    await page.keyboard.press('ArrowLeft');
+    await page.getByRole('region', { name: 'Page 1', exact: true }).waitFor();
+    await page.keyboard.press('Delete');
+    const confirmation = page.getByRole('dialog', { name: 'Clear page 2?' });
+    await confirmation.waitFor();
+
+    await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+    await confirmation.waitFor({ state: 'detached' });
+    const focused = await focusedName(page);
+    t.diagnostic(`focus after the cancel: ${focused}`);
+    assert.equal(focused, 'Select page 1');
+  });
+});
+
+/** From pages 2–3, clears page 2 with Select page 2 and turns back to page 1. */
+async function clearPage2AndTurnBack(page) {
+  await turnToPages2And3(page);
+  await selectPageButton(page, 2).click();
+  await clearSelected(page, 'Clear page 2?', 'Clear 2 copies');
+  await page.getByRole('button', { name: 'Previous spread', exact: true }).click();
+  await page.getByRole('region', { name: 'Page 1', exact: true }).waitFor();
+}
+
+/** Opens Binder 1, first giving it `pages` pages in Binder settings when that is not the 40 it starts with. */
+async function openBinderOf(page, pages) {
+  await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
+  if (pages !== 40) await resizeOpenBinder(page, pages);
+}
+
+/** Gives the open binder `pages` pages in Binder settings. */
+async function resizeOpenBinder(page, pages) {
+  await page.getByRole('button', { name: 'Binder settings', exact: true }).click();
+  const settings = page.getByRole('dialog', { name: 'Binder settings' });
+  await settings.getByRole('spinbutton', { name: 'Pages' }).fill(String(pages));
+  await settings.getByRole('button', { name: 'Save binder', exact: true }).click();
+  await settings.waitFor({ state: 'detached' });
+}
+
+const focusedName = (page) =>
+  page.evaluate(
+    () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent,
+  );
 
 /** How far the controls in `selector` reach, from the first one's left edge to the last one's right edge. */
 async function controlsWidth(page, selector) {
@@ -250,15 +375,29 @@ async function measureSelecting(page, number) {
 }
 
 /**
- * Puts the selection bar back as main (617ac44) drew it, in the fonts this browser has: no page buttons, a Clear
- * selected that shows its full name, and the tools' gap. The head then lays out as main's did.
+ * Lays the selection bar out with no page buttons, in the fonts this browser has: a Clear selected that shows its full
+ * name, and the tools' gap and button padding. Throws when a part it changes is missing, so a renamed class cannot
+ * leave the bar as it is and pass.
  */
-async function restoreMainBar(page) {
+async function restoreBarWithoutPageButtons(page) {
   await page.evaluate(() => {
-    const bar = document.querySelector('.selection-bar');
-    bar.querySelectorAll('.selection-bar__page').forEach((button) => button.remove());
-    bar.querySelector('[aria-label="Clear selected"]').textContent = 'Clear selected';
-    bar.style.gap = getComputedStyle(document.querySelector('.desk__tools')).gap;
+    const find = (root, selector) => {
+      const found = root.querySelector(selector);
+      if (!found) throw new Error(`No ${selector} to restore`);
+      return found;
+    };
+    const bar = find(document, '.selection-bar');
+    const tools = find(document, '.desk__tools');
+    const pageButtons = bar.querySelectorAll('.selection-bar__page');
+    if (pageButtons.length !== 2)
+      throw new Error(`Expected 2 page buttons, found ${pageButtons.length}`);
+    pageButtons.forEach((button) => button.remove());
+    find(bar, '[aria-label="Clear selected"]').textContent = 'Clear selected';
+    const toolsButton = getComputedStyle(find(tools, '.control--tonal'));
+    bar.style.gap = getComputedStyle(tools).gap;
+    bar.querySelectorAll('.control').forEach((control) => {
+      control.style.paddingInline = toolsButton.paddingInline;
+    });
   });
 }
 
