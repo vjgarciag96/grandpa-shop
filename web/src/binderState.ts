@@ -17,6 +17,7 @@ import {
   removeCopy,
   slotAt,
   type Binder,
+  type Clearing,
   type Copy,
   type SlotAddress,
 } from './binder';
@@ -142,15 +143,26 @@ export function removeAt(current: BinderState, from: SlotAddress, copy: Copy): B
 export function clearBinderAt(current: BinderState): BinderState {
   const clearing = clearBinder(current.binder);
   if (clearing.kind === 'nothing-to-clear') return current;
-  const { emptied } = clearing;
+  return withCleared(current, clearing, clearedBinder);
+}
+
+/**
+ * Takes the cleared binder and announces the clear: one copy as its Remove would be, more as `counted` words their
+ * count.
+ */
+function withCleared(
+  current: BinderState,
+  { binder, emptied }: Extract<Clearing, { kind: 'cleared' }>,
+  counted: (count: number) => string,
+): BinderState {
   return {
     ...current,
-    binder: clearing.binder,
+    binder,
     moveAnnouncement: announced(
       current.moveAnnouncement,
       emptied.length === 1
         ? removedPrinting(emptied[0].copy.printing.setCode, emptied[0].address)
-        : clearedBinder(emptied.length),
+        : counted(emptied.length),
     ),
   };
 }
@@ -181,16 +193,8 @@ export function clearSelectedAt(current: BinderState): BinderState {
   if (current.selection === null) return current;
   const clearing = clearSlots(current.binder, current.selection);
   if (clearing.kind === 'nothing-to-clear') return current;
-  const { emptied } = clearing;
   return {
-    ...current,
-    binder: clearing.binder,
+    ...withCleared(current, clearing, clearedCopies),
     selection: pruned(current.selection, clearing.binder),
-    moveAnnouncement: announced(
-      current.moveAnnouncement,
-      emptied.length === 1
-        ? removedPrinting(emptied[0].copy.printing.setCode, emptied[0].address)
-        : clearedCopies(emptied.length),
-    ),
   };
 }

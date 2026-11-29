@@ -129,11 +129,10 @@ export type Clearing =
 
 /** Empties every pocket of `binder`. The cleared copies are discarded, as with Remove. */
 export function clearBinder(binder: Binder): Clearing {
-  const emptied = binder.slots.flatMap((copy, index) =>
-    copy === null ? [] : [{ address: addressAt(binder.capacity, index), copy }],
+  return clearSlots(
+    binder,
+    binder.slots.map((_, index) => addressAt(binder.capacity, index)),
   );
-  if (emptied.length === 0) return { kind: 'nothing-to-clear' };
-  return { kind: 'cleared', binder: { ...binder, slots: emptySlots(binder.capacity) }, emptied };
 }
 
 /** Empties the filled slots among `addresses`. Empty and repeated addresses are ignored. */
