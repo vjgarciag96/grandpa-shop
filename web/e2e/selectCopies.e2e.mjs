@@ -152,8 +152,8 @@ test('clears 3 copies chosen with the keyboard alone', async (t) => {
     );
     assert.deepEqual(
       tabs,
-      { select: 1, slot1: 3, slot3: 2, page2Slot2: 13 },
-      'Tab skips the hidden desk tools while selecting',
+      { select: 1, slot1: 4, slot3: 2, page2Slot2: 14 },
+      'Tab skips the hidden desk tools and the disabled Select page 3 while selecting',
     );
     assert.equal(count, '3 selected');
     assert.equal(confirmFocused, 'Clear 3 copies', 'two Tabs reach the clear');
@@ -315,10 +315,11 @@ async function headHeight(page) {
 
 /**
  * Puts the desk tools back as main (e55bf1f) drew them, in the fonts this browser has: a text Back to shelf with its
- * chevron and label, and no Select. The head then lays out as main's did.
+ * chevron and label, no Select, and no selection bar. The head then lays out as main's did.
  */
 async function restoreMainTools(page) {
   await page.evaluate(() => {
+    document.querySelector('.selection-bar').remove();
     const back = document.querySelector('.desk__tools [aria-label="Back to shelf"]');
     back.className = 'control control--text';
     back.innerHTML = '<span class="chevron chevron--back" aria-hidden="true"></span>Back to shelf';
