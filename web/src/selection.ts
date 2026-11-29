@@ -1,4 +1,4 @@
-import { pageSlots, sameSlot, slotAt, type Binder, type SlotAddress } from './binder';
+import { pageSlots, sameSlot, slotAt, spreadPages, type Binder, type SlotAddress } from './binder';
 
 /** The filled pockets chosen to clear together, in the order they were chosen. Never saved. */
 export type Selection = readonly SlotAddress[];
@@ -53,14 +53,37 @@ export function withPage(selection: Selection, binder: Binder, page: number): Se
   return added.length === 0 ? selection : [...selection, ...added];
 }
 
-/** The page whose every copy, and no other copy, is selected; null when the selection is not one whole page. */
-export function pageScope(selection: Selection, binder: Binder): number | null {
+/** What a clear of the selection empties: every copy on one page and no other copy, or some copies. */
+export type ClearScope =
+  { readonly kind: 'page'; readonly page: number } | { readonly kind: 'copies' };
+
+/** Whether the selected filled pockets are exactly the copies on one page; an empty selection is copies. */
+export function clearScope(selection: Selection, binder: Binder): ClearScope {
+  const copies = { kind: 'copies' } as const;
   const selected = pruned(selection, binder);
-  if (selected.length === 0) return null;
+  if (selected.length === 0) return copies;
   const { page } = selected[0];
-  if (selected.some((address) => address.page !== page)) return null;
+  if (selected.some((address) => address.page !== page)) return copies;
   const onPage = filledOn(binder, page);
-  return onPage.every((address) => isSelected(selected, address)) ? page : null;
+  return onPage.every((address) => isSelected(selected, address)) ? { kind: 'page', page } : copies;
+}
+
+/** A page the open spread shows, and whether it holds a copy to select. */
+export type PageChoice = { readonly page: number; readonly hasCopies: boolean };
+
+/** The page choices of a spread: page 1 alone on the first, and the left and right pages on the others. */
+export type SpreadChoices = readonly [PageChoice] | readonly [PageChoice, PageChoice];
+
+/** The one or two pages spread `spread` shows, in order, each with whether it holds a copy. */
+export function spreadChoices(binder: Binder, spread: number): SpreadChoices {
+  const { left, right } = spreadPages(binder.capacity, spread);
+  const choice = (page: number): PageChoice => ({
+    page,
+    hasCopies: filledOn(binder, page).length > 0,
+  });
+  // Every spread shows at least one page, because a binder has at least one.
+  if (left === null) return [choice(right as number)];
+  return right === null ? [choice(left)] : [choice(left), choice(right)];
 }
 
 function filledOn(binder: Binder, page: number): SlotAddress[] {

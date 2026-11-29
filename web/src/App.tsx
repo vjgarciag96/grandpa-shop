@@ -2,6 +2,7 @@ import { pagesLabel, slotName, text } from './strings';
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,7 +15,8 @@ import { CataloguePanel } from './CataloguePanel';
 import { ClearConfirmation } from './ClearConfirmation';
 import { CopyDetail } from './CopyDetail';
 import { SelectionBar } from './SelectionBar';
-import { countSelected, pageScope, selectionPress } from './selection';
+import { keepFocusInBar } from './selectionBarFocus';
+import { clearScope, countSelected, selectionPress, spreadChoices } from './selection';
 import { loadShelf } from './savedShelf';
 import {
   addBinder,
@@ -34,7 +36,6 @@ import {
   firstSpreadPage,
   remove,
   resizeBinder,
-  pageSlots,
   slotAt,
   spreadPages,
   type Binder,
@@ -51,7 +52,7 @@ import { useMediaQuery, useMinimumViewportWidth } from './useMediaQuery';
 import { useDragToPocket } from './useDragToPocket';
 import { useFocusReturn } from './useFocusReturn';
 import { useShelfPersistence } from './useShelfPersistence';
-import { useSpreadTurns } from './useSpreadTurns';
+import { useSpreadTurns, type Turn } from './useSpreadTurns';
 import { VersionDialog } from './VersionDialog';
 
 import {
@@ -271,12 +272,27 @@ function BinderWorkspace({
     reducedMotion || stacked,
   );
   const { left, right } = spreadPages(binder.capacity, spread);
-  const spreadChoices = [left, right].flatMap((page) =>
-    page === null
-      ? []
-      : [{ page, hasCopies: pageSlots(binder, page).some((copy) => copy !== null) }],
+  const focusInBarBeforeTurn = useRef(false);
+  /** Turns the spread; focus that was in the selection bar stays there, though the page buttons change. */
+  const turnSpread = useCallback(
+    (direction: Turn['direction']) => {
+      focusInBarBeforeTurn.current =
+        selectionBar.current?.contains(document.activeElement) ?? false;
+      go(direction);
+    },
+    [go],
   );
-  const selectedPage = selection === null ? null : pageScope(selection, binder);
+
+  useLayoutEffect(() => {
+    if (!focusInBarBeforeTurn.current) return;
+    focusInBarBeforeTurn.current = false;
+    if (selectionBar.current && doneButton.current) {
+      keepFocusInBar(selectionBar.current, doneButton.current);
+    }
+  }, [spread]);
+
+  const pageChoices = spreadChoices(binder, spread);
+  const scope = selection === null ? null : clearScope(selection, binder);
 
   const setAim = useCallback(
     (aim: Aim | null) => setBinderState((current) => ({ ...current, aim })),
@@ -340,8 +356,8 @@ function BinderWorkspace({
         event.preventDefault();
         askToClear(document.activeElement);
       }
-      if (event.key === 'ArrowRight') go('forward');
-      if (event.key === 'ArrowLeft') go('back');
+      if (event.key === 'ArrowRight') turnSpread('forward');
+      if (event.key === 'ArrowLeft') turnSpread('back');
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
@@ -349,7 +365,7 @@ function BinderWorkspace({
     workspaceInert,
     selecting,
     selectedCount,
-    go,
+    turnSpread,
     setAim,
     silenceCatalogue,
     endSelecting,
@@ -528,8 +544,7 @@ function BinderWorkspace({
                 idle={!selecting}
                 className={selecting ? 'desk__swap-item' : 'desk__swap-item desk__swap-item--idle'}
                 count={selectedCount}
-                pages={spreadChoices}
-                lastPage={binder.capacity.pages}
+                pages={pageChoices}
                 barRef={selectionBar}
                 doneRef={doneButton}
                 onSelectPage={(page) => setBinderState((current) => selectPage(current, page))}
@@ -543,7 +558,7 @@ function BinderWorkspace({
                 className="control control--icon control--tonal"
                 aria-label={text.binder.previousSpread}
                 disabled={!canGoBack}
-                onClick={() => go('back')}
+                onClick={() => turnSpread('back')}
               >
                 <span className="chevron chevron--back" aria-hidden="true" />
               </button>
@@ -555,7 +570,7 @@ function BinderWorkspace({
                 className="control control--icon control--tonal"
                 aria-label={text.binder.nextSpread}
                 disabled={!canGoForward}
-                onClick={() => go('forward')}
+                onClick={() => turnSpread('forward')}
               >
                 <span className="chevron" aria-hidden="true" />
               </button>
@@ -580,7 +595,7 @@ function BinderWorkspace({
               catalogue={catalogue}
               onSlot={onSlot}
               onCopyPress={(from, copy, event) => startDrag({ kind: 'copy', from, copy }, event)}
-              onSwipe={go}
+              onSwipe={turnSpread}
             />
           </div>
         </div>
@@ -649,9 +664,9 @@ function BinderWorkspace({
       {confirming && (
         <ClearConfirmation
           title={
-            selectedPage === null
-              ? text.clear.copiesTitle(selectedCount)
-              : text.clear.pageTitle(selectedPage)
+            scope?.kind === 'page'
+              ? text.clear.pageTitle(scope.page)
+              : text.clear.copiesTitle(selectedCount)
           }
           count={selectedCount}
           onConfirm={clearSelected}

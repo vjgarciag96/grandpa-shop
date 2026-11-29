@@ -1,8 +1,7 @@
 import type { Ref } from 'react';
+import { MAX_BINDER_PAGES } from './binder';
+import type { PageChoice, SpreadChoices } from './selection';
 import { text } from './strings';
-
-/** A page the open spread shows, and whether it holds a copy to select. */
-export type PageChoice = { readonly page: number; readonly hasCopies: boolean };
 
 type Props = {
   /** Whether the desk is not selecting: the bar then keeps its room in the head but is hidden and out of reach. */
@@ -11,9 +10,7 @@ type Props = {
   className: string;
   count: number;
   /** The one or two pages of the open spread. */
-  pages: readonly PageChoice[];
-  /** The binder's last page, whose label is the widest a page button can show. */
-  lastPage: number;
+  pages: SpreadChoices;
   barRef: Ref<HTMLDivElement>;
   doneRef: Ref<HTMLButtonElement>;
   onSelectPage: (page: number) => void;
@@ -29,8 +26,7 @@ export function SelectionBar({
   idle,
   className,
   count,
-  pages,
-  lastPage,
+  pages: [first, second],
   barRef,
   doneRef,
   onSelectPage,
@@ -38,7 +34,6 @@ export function SelectionBar({
   onDone,
 }: Props) {
   const words = text.selection;
-  const [first, second] = pages;
 
   return (
     <div
@@ -53,16 +48,16 @@ export function SelectionBar({
       <span className="selection-bar__count" role="status">
         {words.selected(count)}
       </span>
-      <PageButton choice={first} lastPage={lastPage} onSelectPage={onSelectPage} />
+      <PageButton key={first.page} choice={first} onSelectPage={onSelectPage} />
       {/* A one-page spread keeps the second button's room, so turning never resizes the bar. */}
       {second ? (
-        <PageButton choice={second} lastPage={lastPage} onSelectPage={onSelectPage} />
+        <PageButton key={second.page} choice={second} onSelectPage={onSelectPage} />
       ) : (
         <span
           className="control control--tonal selection-bar__page selection-bar__room"
           aria-hidden="true"
         >
-          <PageLabel page={lastPage} lastPage={lastPage} />
+          <PageLabel page={MAX_BINDER_PAGES} />
         </span>
       )}
       <button
@@ -85,11 +80,9 @@ export function SelectionBar({
 
 function PageButton({
   choice: { page, hasCopies },
-  lastPage,
   onSelectPage,
 }: {
   choice: PageChoice;
-  lastPage: number;
   onSelectPage: (page: number) => void;
 }) {
   return (
@@ -101,18 +94,18 @@ function PageButton({
       disabled={!hasCopies}
       onClick={() => onSelectPage(page)}
     >
-      <PageLabel page={page} lastPage={lastPage} />
+      <PageLabel page={page} />
     </button>
   );
 }
 
-/** "Page 2", as wide as the last page's label, so the button keeps one width on every spread. */
-function PageLabel({ page, lastPage }: { page: number; lastPage: number }) {
+/** "Page 2", as wide as the widest page label any binder can show, so the bar keeps one width in every binder. */
+function PageLabel({ page }: { page: number }) {
   return (
     <span className="selection-bar__page-label">
       <span>{text.selection.pageShown(page)}</span>
       <span className="selection-bar__room" aria-hidden="true">
-        {text.selection.pageShown(lastPage)}
+        {text.selection.pageShown(MAX_BINDER_PAGES)}
       </span>
     </span>
   );

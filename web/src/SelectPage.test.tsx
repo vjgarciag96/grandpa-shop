@@ -32,6 +32,9 @@ const announcement = () => document.querySelector('.binder__announcement')?.text
 
 const confirmation = (title: string) => screen.getByRole('dialog', { name: title });
 
+/** The open dialog's title, which names it. */
+const dialogTitle = () => screen.getByRole('dialog').getAttribute('aria-label');
+
 const turnToPages2And3 = (user: User) =>
   user.click(screen.getByRole('button', { name: 'Next spread' }));
 
@@ -39,12 +42,12 @@ async function startSelecting(user: User) {
   await user.click(screen.getByRole('button', { name: 'Select' }));
 }
 
-/** Selects every copy on `page`, asks to clear the selection, and confirms the clear of `count` copies. */
-async function clearPage(user: User, page: number, count: string) {
+/** Selects every copy on `page`, asks to clear the selection, and confirms with the button named `confirmLabel`. */
+async function clearPage(user: User, page: number, confirmLabel: string) {
   await user.click(selectPageButton(page));
   await user.click(within(bar()).getByRole('button', { name: 'Clear selected' }));
   await user.click(
-    within(confirmation(`Clear page ${page}?`)).getByRole('button', { name: `Clear ${count}` }),
+    within(confirmation(`Clear page ${page}?`)).getByRole('button', { name: confirmLabel }),
   );
 }
 
@@ -154,7 +157,7 @@ describe('asking to clear page 1', () => {
 
     await user.keyboard('{Delete}');
 
-    expect(confirmation('Clear 10 copies?')).toBeTruthy();
+    expect(dialogTitle()).toBe('Clear 10 copies?');
   });
 
   it('counts the copies when one copy of page 1 is taken out', async () => {
@@ -166,7 +169,7 @@ describe('asking to clear page 1', () => {
 
     await user.keyboard('{Delete}');
 
-    expect(confirmation('Clear 8 copies?')).toBeTruthy();
+    expect(dialogTitle()).toBe('Clear 8 copies?');
   });
 });
 
@@ -176,7 +179,7 @@ describe('clearing page 1', () => {
     const { user } = openApp();
     await startSelecting(user);
 
-    await clearPage(user, 1, '9 copies');
+    await clearPage(user, 1, 'Clear 9 copies');
 
     expect(copiesOn(1)).toBe(0);
   });
@@ -185,7 +188,7 @@ describe('clearing page 1', () => {
     saveElevenCopies();
     const { user } = openApp();
     await startSelecting(user);
-    await clearPage(user, 1, '9 copies');
+    await clearPage(user, 1, 'Clear 9 copies');
 
     await turnToPages2And3(user);
 
@@ -197,7 +200,7 @@ describe('clearing page 1', () => {
     const { user } = openApp();
     await startSelecting(user);
 
-    await clearPage(user, 1, '9 copies');
+    await clearPage(user, 1, 'Clear 9 copies');
 
     expect(announcement()).toBe('Cleared 9 copies from page 1.');
   });
@@ -207,7 +210,7 @@ describe('clearing page 1', () => {
     const { user } = openApp();
     await startSelecting(user);
 
-    await clearPage(user, 1, '9 copies');
+    await clearPage(user, 1, 'Clear 9 copies');
 
     expect(selectPageButton(1).disabled).toBe(true);
   });
@@ -230,7 +233,7 @@ describe('clearing page 1', () => {
     saveElevenCopies();
     const first = openApp();
     await startSelecting(first.user);
-    await clearPage(first.user, 1, '9 copies');
+    await clearPage(first.user, 1, 'Clear 9 copies');
     first.close();
 
     const { user } = openApp();
@@ -248,7 +251,7 @@ describe('clearing page 2', () => {
     await startSelecting(user);
     await turnToPages2And3(user);
 
-    await clearPage(user, 2, '2 copies');
+    await clearPage(user, 2, 'Clear 2 copies');
 
     expect(selectPageButton(2).disabled).toBe(true);
   });
@@ -259,7 +262,7 @@ describe('clearing page 2', () => {
     await startSelecting(user);
     await turnToPages2And3(user);
 
-    await clearPage(user, 2, '1 copy');
+    await clearPage(user, 2, 'Clear 1 copy');
 
     expect(announcement()).toBe('Removed LOB-EN119 from page 2, slot 1.');
   });
@@ -306,7 +309,7 @@ describe('in a binder of 2 × 2 pockets', () => {
     saveSmallBinder();
     const { user } = openApp();
     await startSelecting(user);
-    await clearPage(user, 1, '4 copies');
+    await clearPage(user, 1, 'Clear 4 copies');
 
     const cleared = announcement();
     await turnToPages2And3(user);

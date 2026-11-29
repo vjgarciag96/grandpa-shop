@@ -24,7 +24,7 @@ import {
 } from './binder';
 import { announced, silence, silenced, type Announcement } from './announcement';
 import type { Card, Printing, SetPrinting } from './catalogue';
-import { pageScope, pruned, toggled, withPage, type Selection } from './selection';
+import { clearScope, pruned, toggled, withPage, type Selection } from './selection';
 
 export type BinderInteraction = {
   aim: Aim | null;
@@ -197,15 +197,17 @@ export function selectPage(current: BinderState, page: number): BinderState {
 }
 
 /**
- * Clears the selected filled pockets, announces it, and keeps selecting with nothing selected. A selection of exactly
- * one page's copies is announced as that page.
+ * Clears the selected filled pockets, announces it, and keeps selecting with nothing selected. Exactly one page's copies
+ * are announced as that page, other copies by their count, and a single copy, whatever the scope, as its Remove would be.
  */
 export function clearSelectedAt(current: BinderState): BinderState {
   if (current.selection === null) return current;
   const clearing = clearSlots(current.binder, current.selection);
   if (clearing.kind === 'nothing-to-clear') return current;
-  const page = pageScope(current.selection, current.binder);
-  const counted = page === null ? clearedCopies : (count: number) => clearedPage(count, page);
+  const scope = clearScope(current.selection, current.binder);
+  // withCleared words one emptied copy as its Remove; `counted` words two or more.
+  const counted =
+    scope.kind === 'page' ? (count: number) => clearedPage(count, scope.page) : clearedCopies;
   return {
     ...withCleared(current, clearing, counted),
     selection: pruned(current.selection, clearing.binder),
