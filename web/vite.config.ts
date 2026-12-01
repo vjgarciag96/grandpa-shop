@@ -1,9 +1,9 @@
 import react from '@vitejs/plugin-react';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
-import tokens from '../design/tokens.json';
+import tokens from '../design/tokens.json' with { type: 'json' };
 import type { BuildRecord } from './src/build';
-import { tokenStyleSheet } from './src/tokenStyleSheet';
+import { tokenStyleSheet } from './src/tokenStyleSheet.ts';
 
 export default defineConfig(({ command, mode }) => {
   // Read from the environment only, never from a .env file. One record feeds both the bundle and version.json, so
@@ -55,8 +55,10 @@ function versionFile(record: BuildRecord): Plugin {
 function tokenStyle(): Plugin {
   return {
     name: 'token-style',
-    transformIndexHtml() {
-      return [{ tag: 'style', children: tokenStyleSheet(tokens), injectTo: 'head-prepend' }];
+    // Before Vite adds the built script and stylesheet, and after the charset, which must stay in the first 1024 bytes.
+    transformIndexHtml: {
+      order: 'pre',
+      handler: () => [{ tag: 'style', children: tokenStyleSheet(tokens), injectTo: 'head' }],
     },
   };
 }
