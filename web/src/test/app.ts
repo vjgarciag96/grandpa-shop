@@ -26,6 +26,12 @@ export function openFirstBinder() {
   fireEvent.click(screen.getByRole('button', { name: 'Binder 1' }));
 }
 
+/** The binder shelf's list, or null while a binder is open. */
+export const shelfList = () => screen.queryByRole('list', { name: 'Binder shelf' });
+
+/** The binder pages shown on screen, empty on the shelf. */
+export const shownPages = () => screen.queryAllByRole('region', { name: /^Page \d+$/ });
+
 export type User = ReturnType<typeof userEvent.setup>;
 
 const addCards = (user: User) => user.click(screen.getByRole('button', { name: 'Add cards' }));

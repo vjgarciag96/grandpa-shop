@@ -54,7 +54,6 @@ import { useDragToPocket } from './useDragToPocket';
 import { useFocusReturn } from './useFocusReturn';
 import { useShelfPersistence } from './useShelfPersistence';
 import { useSpreadTurns, type Turn } from './useSpreadTurns';
-import { VersionDialog } from './VersionDialog';
 
 import {
   binderInteraction,
@@ -209,7 +208,6 @@ export default function App({
         state={{ binder, ...interaction }}
         setBinderState={updateBinder}
         catalogue={catalogue}
-        deployment={deployment}
         modalOpen={settingsOpen}
         nameHeading={nameHeading}
         settingsButton={settingsButton}
@@ -237,7 +235,6 @@ type WorkspaceProps = {
   state: BinderState;
   setBinderState: (update: (state: BinderState) => BinderState) => void;
   catalogue: Catalogue;
-  deployment: Deployment;
   modalOpen: boolean;
   nameHeading: Ref<HTMLHeadingElement>;
   settingsButton: Ref<HTMLButtonElement>;
@@ -250,7 +247,6 @@ function BinderWorkspace({
   state: { binder, aim, moveAnnouncement, announcement, selection },
   setBinderState,
   catalogue,
-  deployment,
   modalOpen,
   nameHeading,
   settingsButton,
@@ -260,11 +256,8 @@ function BinderWorkspace({
   const [detail, setDetail] = useState<SlotAddress | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelFocus, setPanelFocus] = useState(0);
-  const [versionOpen, setVersionOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const closeDetail = useCallback(() => setDetail(null), []);
-  const openVersion = useCallback(() => setVersionOpen(true), []);
-  const closeVersion = useCallback(() => setVersionOpen(false), []);
   const addCards = useRef<HTMLButtonElement>(null);
   const selectButton = useRef<HTMLButtonElement>(null);
   const selectionBar = useRef<HTMLDivElement>(null);
@@ -318,7 +311,7 @@ function BinderWorkspace({
     [setBinderState],
   );
 
-  const workspaceInert = detail !== null || modalOpen || versionOpen || confirming;
+  const workspaceInert = detail !== null || modalOpen || confirming;
   const returnFocus = useFocusReturn(workspaceInert);
 
   const startSelectingFromTools = () => {
@@ -496,7 +489,7 @@ function BinderWorkspace({
     <main className={`desk${deskLayout}`}>
       <div className="desk__main" inert={workspaceInert}>
         <header className="app-head">
-          <AppTitle onVersion={openVersion}>
+          <AppTitle onHome={onBack}>
             <h2 ref={nameHeading} className="desk__binder-name" tabIndex={-1}>
               {name}
             </h2>
@@ -683,7 +676,6 @@ function BinderWorkspace({
           onClose={cancelClear}
         />
       )}
-      {versionOpen && <VersionDialog deployment={deployment} onClose={closeVersion} />}
     </main>
   );
 }
