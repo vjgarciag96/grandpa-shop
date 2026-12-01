@@ -6,37 +6,67 @@ import { tokenStyleSheet } from './tokenStyleSheet';
 const sheet = tokenStyleSheet(tokens);
 const [lightRules, darkRules] = sheet.split('@media (prefers-color-scheme: dark)');
 
+/** The `name: value` declarations in `rules`, in order. */
+function declarations(rules: string): [string, string][] {
+  return [...rules.matchAll(/([\w-]+): ([^;]+);/g)].map(([, name, value]) => [name, value]);
+}
+
+const colours = (rules: string) =>
+  declarations(rules).filter(([name]) => name.startsWith('--color-'));
+const others = (rules: string) =>
+  declarations(rules).filter(([name]) => !name.startsWith('--color-'));
+
+/** `surfaceBright` → `--color-surface-bright`, each with its value. */
+const expectedColours = (scheme: Record<string, string>) =>
+  Object.entries(scheme).map(([role, value]) => [
+    `--color-${role.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`,
+    value,
+  ]);
+
 describe('the token style sheet', () => {
-  it('lets native controls follow the light or dark scheme', () => {
-    expect(lightRules).toContain('color-scheme: light dark;');
+  it('sets every light colour on the root with its own value, named after its role', () => {
+    expect(colours(lightRules)).toEqual(expectedColours(tokens.color.light));
   });
 
-  it('sets each light colour on the root, named after its role', () => {
-    expect(lightRules).toContain(`--color-primary: ${tokens.color.light.primary};`);
-    expect(lightRules).toContain(`--color-surface-bright: ${tokens.color.light.surfaceBright};`);
-    expect(lightRules).toContain(
-      `--color-on-selected-container: ${tokens.color.light.onSelectedContainer};`,
-    );
+  it('sets every dark colour with its own value only when the OS asks for dark', () => {
+    expect(darkRules.trimStart()).toMatch(/^\{ :root \{/);
+    expect(colours(darkRules)).toEqual(expectedColours(tokens.color.dark));
   });
 
-  it('sets each dark colour on the root only when the OS asks for dark', () => {
-    expect(darkRules).toContain(`--color-primary: ${tokens.color.dark.primary};`);
-    expect(darkRules).toContain(`--color-binder-page: ${tokens.color.dark.binderPage};`);
-    expect(lightRules).not.toContain(tokens.color.dark.binderPage);
+  it('sets the colour scheme, type, shape, layout, and motion tokens on the root, with their units', () => {
+    expect(others(lightRules)).toEqual([
+      ['color-scheme', 'light dark'],
+      ['--font-body', "system-ui, -apple-system, 'Segoe UI', sans-serif"],
+      ['--type-headline', '32px'],
+      ['--type-title-large', '24px'],
+      ['--type-title', '20px'],
+      ['--type-body', '16px'],
+      ['--type-body-small', '14px'],
+      ['--type-label-small', '12px'],
+      ['--space-slot', '8px'],
+      ['--radius-card', '8px'],
+      ['--radius-surface', '16px'],
+      ['--radius-dialog', '28px'],
+      ['--target-size', '48px'],
+      ['--pocket-aspect', '59 / 86'],
+      ['--pocket-gap', '10px'],
+      ['--page-padding', '12px'],
+      ['--board-padding', '18px'],
+      ['--spine', '36px'],
+      ['--shelf-spine-width', '56px'],
+      ['--shelf-spine-height', '192px'],
+      ['--empty-slot-stroke', '1px'],
+      ['--aim-stroke', '2px'],
+      ['--panel-width', '360px'],
+      ['--sheet-height', '50dvh'],
+      ['--drag-ghost-opacity', '0.85'],
+      ['--drag-ghost-removing-opacity', '0.5'],
+      ['--page-flip', '480ms'],
+      ['--easing', 'cubic-bezier(0.2, 0.8, 0.2, 1)'],
+    ]);
   });
 
-  it('names every colour role in each scheme', () => {
-    const roles = Object.keys(tokens.color.light).length;
-
-    expect(lightRules.match(/--color-/g)).toHaveLength(roles);
-    expect(darkRules.match(/--color-/g)).toHaveLength(roles);
-  });
-
-  it('keeps the type, shape, layout, and motion tokens out of the dark rules', () => {
-    expect(lightRules).toContain(`--font-body: ${tokens.typography.body};`);
-    expect(lightRules).toContain(`--space-slot: ${tokens.space.slot}px;`);
-    expect(lightRules).toContain(`--sheet-height: ${tokens.layout.sheetHeightPercent}dvh;`);
-    expect(lightRules).toContain(`--page-flip: ${tokens.motion.pageFlipMs}ms;`);
-    expect(darkRules).not.toContain('--space-slot');
+  it('sets nothing but colours in the dark rules', () => {
+    expect(others(darkRules)).toEqual([]);
   });
 });

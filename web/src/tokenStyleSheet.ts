@@ -1,6 +1,6 @@
 import type tokenFile from '../../design/tokens.json';
 
-export type Tokens = typeof tokenFile;
+type Tokens = typeof tokenFile;
 
 type Colours = Tokens['color']['light'];
 
