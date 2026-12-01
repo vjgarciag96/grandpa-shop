@@ -13,6 +13,9 @@ function computed(hex) {
   return `rgb(${red}, ${green}, ${blue})`;
 }
 
+/** The page colour of each scheme, pinned here so a wrong value in tokens.json is caught. */
+const pageColour = { light: 'rgb(252, 248, 240)', dark: 'rgb(37, 32, 26)' };
+
 const background = (locator) =>
   locator.evaluate((element) => getComputedStyle(element).backgroundColor);
 
@@ -34,6 +37,7 @@ for (const colorScheme of ['light', 'dark']) {
             .getByRole('button', { name: 'Save binder', exact: true }),
         );
 
+        assert.equal(body, pageColour[colorScheme], `the ${colorScheme} page is the pinned colour`);
         assert.deepEqual(
           { body, binderPage, save },
           {
@@ -84,6 +88,11 @@ for (const colorScheme of ['light', 'dark']) {
       serveLostMillennium,
       async (page) => {
         await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
+        const previous = page.getByRole('button', { name: 'Previous spread', exact: true });
+        const tonal = {
+          disabled: await background(previous),
+          enabled: await background(page.getByRole('button', { name: 'Next spread', exact: true })),
+        };
         const select = page.getByRole('button', { name: 'Select', exact: true });
         const pill = await select.evaluate((element) => ({
           disabled: element.disabled,
@@ -97,6 +106,12 @@ for (const colorScheme of ['light', 'dark']) {
 
         assert.equal(await move.isDisabled(), true, 'an empty binder has no empty pages to move');
         assert.equal(await background(move), 'rgba(0, 0, 0, 0)', 'a text action gains no fill');
+        assert.equal(await previous.isDisabled(), true, 'page 1 has no spread before it');
+        assert.deepEqual(tonal, {
+          disabled: computed(colours.disabledContainer),
+          enabled: computed(colours.neutralContainer),
+        });
+        assert.notEqual(tonal.disabled, tonal.enabled, 'a disabled tonal action looks disabled');
         assert.equal(pill.disabled, true, 'an empty binder has no copies to select');
         assert.ok(
           pill.radius >= pill.height / 2,

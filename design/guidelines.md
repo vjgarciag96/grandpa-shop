@@ -12,6 +12,7 @@ Blue-Eyes-inspired sapphire marks the main action and selection, on parchment su
 | `primaryContainer`, `onPrimaryContainer` | A held printing, an empty pocket a drag would drop into, the Last opened mark, the app mark, and their content. |
 | `selectedContainer`, `onSelectedContainer` | A selected filter toggle and its label and check. Nothing else. |
 | `neutralContainer`, `onNeutralContainer` | Tonal controls and their labels; an empty pocket's plus circle; the placeholder behind a card image; a set or card summary. |
+| `disabledContainer` | The muted fill of a disabled filled, tonal, or selected control. Its label is `onSurface` at 54%. |
 | `error`, `onError` | Danger text, a danger fill and its label, error messages, and a filed copy about to leave the binder by drag. |
 | `surface` | The page behind the desk and the shelf. |
 | `surfaceContainer` | The catalogue panel, dialogs, and the track of the spread-turn controls. |
@@ -24,13 +25,13 @@ Blue-Eyes-inspired sapphire marks the main action and selection, on parchment su
 | `shelfBoard` | The boards of the shelf the binders stand on. It carries no text. |
 | `foil` | A decorative rarity mark beside its text label. |
 
-`contrast` in [tokens.json](tokens.json) lists the pairs that meet a floor in both schemes, and a Node test checks them:
+`contrast` in [tokens.json](tokens.json) lists the pairs that meet a floor in both schemes, and a Node test checks them against floors it pins itself:
 
-- text on its background: at least `contrast.floors.text` (4.5:1);
-- an outline, the focus ring, or the selection ring against the surface next to it: at least `contrast.floors.outline` (3:1);
-- neighbouring surfaces, such as the page and a panel or a panel and a row: at least `contrast.floors.surface` (1.15:1).
+- `contrast.text`, text on its background: at least 4.5:1;
+- `contrast.outline`, an outline, the focus ring, or the selection ring against the surface next to it: at least 3:1;
+- `contrast.surface`, neighbouring surfaces, such as the page and a panel, a panel and a row, or a disabled fill and an enabled one: at least 1.15:1.
 
-A new role goes in a pair, or in `contrast.decorative` when it carries no meaning.
+A new role goes in a pair. Only `foil` and `outlineVariant` carry no meaning and stay out of every pair.
 
 ## Dark
 
@@ -79,15 +80,15 @@ Use pill shapes for filled and tonal actions, circles for icon controls, and `la
 
 | Variant | Colours | Disabled | Where |
 | --- | --- | --- | --- |
-| Filled | `primary`, `onPrimary` label | `onSurface` fill at 12%, label at 54% | Save binder, Create binder, a move's confirm, such as Move 2 pages |
+| Filled | `primary`, `onPrimary` label | `disabledContainer` fill, label at 54% | Save binder, Create binder, a move's confirm, such as Move 2 pages |
 | Tonal | `neutralContainer`, `onNeutralContainer` label | as filled | Binder settings, Add cards, Select, Place all N, Replace, Try again, Reload, the selection bar's page buttons and Clear |
 | Text | no fill, `primary` label | no fill, label at 54% | Cancel, Done, Back to results, Move empty pages to the back, a filter's Clear, and Back to shelf as an icon |
 | Icon | no fill, `onSurfaceVariant` glyph, a circle | no fill, glyph at 54% | Close, clear search |
 | Icon and tonal | as tonal, a circle | as filled | Previous spread, Next spread |
 | Danger | no fill, `error` label | no fill, label at 54% | Clear binder, Remove from slot, a clear's confirm |
-| Filter toggle | no fill, `outline` edge, `onSurfaceVariant` label; pressed: `selectedContainer`, `onSelectedContainer` label, leading check, no edge | edge `onSurface` at 12%, label at 54% | Rarity and Print run toggles |
+| Filter toggle | no fill, `outline` edge, `onSurfaceVariant` label; pressed: `selectedContainer`, `onSelectedContainer` label, leading check, no edge | edge `onSurface` at 12%, label at 54%; pressed: `disabledContainer` fill | Rarity and Print run toggles |
 
-A disabled control keeps its shape and only mutes its colours: a text action stays a text action with no fill, and a pill stays a pill. Hover and press mix 8% and 12% of the control's label colour into its fill.
+A disabled control keeps its shape and only mutes its colours: a text action stays a text action with no fill, and a pill stays a pill. Each variant names its own disabled fill and edge. Hover and press mix 8% and 12% of the control's label colour into its fill.
 
 Dialogs use `radius.dialogPx` and `surfaceContainer`. At short heights, compact the controls and allow the dialog itself to scroll if they need more room.
 
