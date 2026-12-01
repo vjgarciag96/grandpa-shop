@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import App from './App';
 import type { Deployment } from './deployment';
-import { openFirstBinder } from './test/app';
+import { openFirstBinder, shelfList, shownPages } from './test/app';
 import { fakeCatalogue } from './test/fakeCatalogue';
 import {
   BUILT_AT,
@@ -46,20 +46,6 @@ function openVersionDialog(deployment: Deployment) {
   return within(versionDialog());
 }
 
-/** Opens Binder 1, aims at its first pocket, and opens the version dialog over it. */
-function openVersionDialogOverAimedBinder() {
-  showShelf(fakeDeployment({ answer: latest }).deployment);
-  openFirstBinder();
-  fireEvent.click(pocket('Page 1, slot 1, empty'));
-  tapMarkAt(tenQuickTaps);
-}
-
-const pocket = (name: string) => screen.getByRole('button', { name, hidden: true });
-const shownPages = () =>
-  screen
-    .getAllByRole('region', { name: /^Page \d+$/, hidden: true })
-    .map((page) => page.getAttribute('aria-label'));
-
 describe('opening the version dialog from the logo mark', () => {
   it('opens nothing after 9 quick taps on the shelf', () => {
     showShelf(fakeDeployment({ answer: latest }).deployment);
@@ -94,13 +80,26 @@ describe('opening the version dialog from the logo mark', () => {
     versionDialog();
   });
 
-  it('opens the version dialog on the 10th quick tap at the head of an open binder', () => {
+  it('goes to the shelf and opens no dialog after 10 quick taps on the mark in an open binder', () => {
     showShelf(fakeDeployment({ answer: latest }).deployment);
     openFirstBinder();
 
     tapMarkAt(tenQuickTaps);
 
-    versionDialog();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(shelfList()).not.toBeNull();
+    expect(shownPages()).toEqual([]);
+  });
+
+  it('goes to the shelf and opens no dialog after 10 quick taps on the app name in an open binder', () => {
+    showShelf(fakeDeployment({ answer: latest }).deployment);
+    openFirstBinder();
+
+    clickAt(() => screen.getByText('Grandpa Shop'), tenQuickTaps);
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(shelfList()).not.toBeNull();
+    expect(shownPages()).toEqual([]);
   });
 
   it('opens nothing after 10 quick taps on the app name', () => {
@@ -125,40 +124,6 @@ describe('opening the version dialog from the logo mark', () => {
     const newBinder = screen.getByRole('button', { name: 'New binder', hidden: true });
 
     expect(newBinder.closest('[inert]')).not.toBeNull();
-  });
-});
-
-describe('the version dialog over an open binder', () => {
-  it('leaves the binder behind it inert', () => {
-    openVersionDialogOverAimedBinder();
-
-    const settings = screen.getByRole('button', { name: 'Binder settings', hidden: true });
-
-    expect(settings.closest('[inert]')).not.toBeNull();
-  });
-
-  it('keeps the spread from turning with the right arrow key', () => {
-    openVersionDialogOverAimedBinder();
-
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
-
-    expect(shownPages()).toEqual(['Page 1']);
-  });
-
-  it('closes on Escape', () => {
-    openVersionDialogOverAimedBinder();
-
-    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
-
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('keeps the aimed pocket aimed when Escape closes it', () => {
-    openVersionDialogOverAimedBinder();
-
-    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
-
-    expect(pocket('Page 1, slot 1, empty').classList.contains('slot--aimed')).toBe(true);
   });
 });
 

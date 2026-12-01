@@ -71,18 +71,23 @@ test("says it couldn't check when version.json answers 500", async () => {
   });
 });
 
-test('keeps an open binder still behind the version dialog and closes on Escape', async () => {
+test('ten taps on the logo in an open binder show the shelf with no dialog', async (t) => {
   await withBuiltApp(desktop, serveVersion(), async (page) => {
     await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
-    const position = page.locator('.binder__position');
-    await position.filter({ hasText: /^Page 1$/ }).waitFor();
-    const dialog = await openVersionDialog(page);
+    await page
+      .locator('.binder__position')
+      .filter({ hasText: /^Page 1$/ })
+      .waitFor();
+    const mark = page.locator('.app-mark');
 
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('Escape');
+    for (let tap = 0; tap < 10; tap++) await mark.click();
 
-    await dialog.waitFor({ state: 'detached' });
-    assert.equal(await position.textContent(), 'Page 1', 'the binder stays on page 1');
+    await page.getByRole('list', { name: 'Binder shelf' }).waitFor();
+    const dialogs = await page.getByRole('dialog').count();
+    const positions = await page.locator('.binder__position').count();
+    t.diagnostic(`dialogs open: ${dialogs}; .binder__position count: ${positions}`);
+    assert.equal(dialogs, 0, 'no dialog opens');
+    assert.equal(positions, 0, 'no binder spread is on the page');
   });
 });
 

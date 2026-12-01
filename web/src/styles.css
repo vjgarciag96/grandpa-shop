@@ -230,6 +230,21 @@ body {
   line-height: 1.2;
 }
 
+/* The name in an open binder goes home, but keeps the look of the title. */
+.app-home {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.app-mark--home {
+  cursor: pointer;
+}
+
 .desk__binder-name {
   margin: calc(var(--space-slot) * 0.5) 0 0;
   color: var(--color-on-surface-variant);
