@@ -7,7 +7,7 @@ function luminance(hex: string): number {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-/** The WCAG 2 contrast ratio of two #RRGGBB colours, from 1 to 21, whichever is lighter. */
+/** The WCAG 2 contrast ratio of two #RRGGBB colours, from 1 to 21. The order of the two does not matter. */
 export function contrastRatio(a: string, b: string): number {
   const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (lighter + 0.05) / (darker + 0.05);
