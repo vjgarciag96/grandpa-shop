@@ -71,6 +71,7 @@ import {
   clearBinderAt,
   moveEmptyPagesBackAt,
   clearSelectedAt,
+  selectAll,
   selectPage,
   moveAt,
   placeAt,
@@ -368,6 +369,10 @@ function BinderWorkspace({
         event.preventDefault();
         askToClear(document.activeElement);
       }
+      if (selecting && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+        event.preventDefault();
+        setBinderState(selectAll);
+      }
       if (event.key === 'ArrowRight') turnSpread('forward');
       if (event.key === 'ArrowLeft') turnSpread('back');
     };
@@ -382,6 +387,7 @@ function BinderWorkspace({
     silenceCatalogue,
     endSelecting,
     askToClear,
+    setBinderState,
   ]);
 
   const announce = (text: string) =>
@@ -599,6 +605,8 @@ function BinderWorkspace({
                 pages={pageChoices}
                 barRef={selectionBar}
                 doneRef={doneButton}
+                hasCopies={copyCount(binder) > 0}
+                onSelectAll={() => setBinderState(selectAll)}
                 onSelectPage={(page) => setBinderState((current) => selectPage(current, page))}
                 onClear={askToClear}
                 onDone={endSelecting}
