@@ -205,31 +205,43 @@ const spreads = [
   ['pages 100–101', 101],
 ];
 
-for (const width of narrowWidths) {
-  for (const [name, last] of spreads) {
-    test(`keeps the selecting head inside a ${width}px phone, at its resting height, on ${name} of a 200-page binder`, async (t) => {
-      await withBuiltApp({ width, height: 844 }, serveLostMillennium, async (page) => {
-        await openWithElevenCopies(page);
-        await resizeOpenBinder(page, 200);
-        await turnUntil(page, last);
-        const resting = await headHeight(page);
+/** Verdana where it is installed and DejaVu Sans on Linux: wider than the macOS system font, as CI's fonts are. */
+const wideFont = "'Verdana', 'DejaVu Sans', sans-serif";
 
-        await page.getByRole('button', { name: 'Select', exact: true }).click();
+const sweep = [
+  ...narrowWidths.flatMap((width) => spreads.map((spread) => ({ width, spread }))),
+  ...spreads.slice(1).map((spread) => ({ width: 320, spread, font: wideFont })),
+];
 
-        await selectionBar(page).waitFor();
-        const selecting = await headHeight(page);
-        const clashes = await headClashes(page);
-        t.diagnostic(
-          `head ${resting}px at rest, ${selecting}px selecting; clashes: ${JSON.stringify(clashes)}`,
-        );
-        assert.deepEqual(
-          { clashes, selecting },
-          { clashes: [], selecting: resting },
-          'every visible control sits whole in the head and the viewport, clear of the others, with no sideways scroll, and the head keeps its height',
-        );
-      });
+for (const {
+  width,
+  spread: [name, last],
+  font,
+} of sweep) {
+  const inFont = font ? ' in a wide font' : '';
+  test(`keeps the selecting head inside a ${width}px phone${inFont}, at its resting height, on ${name} of a 200-page binder`, async (t) => {
+    await withBuiltApp({ width, height: 844 }, serveLostMillennium, async (page) => {
+      if (font) await page.addStyleTag({ content: `:root { --font-body: ${font} !important; }` });
+      await openWithElevenCopies(page);
+      await resizeOpenBinder(page, 200);
+      await turnUntil(page, last);
+      const resting = await headHeight(page);
+
+      await page.getByRole('button', { name: 'Select', exact: true }).click();
+
+      await selectionBar(page).waitFor();
+      const selecting = await headHeight(page);
+      const clashes = await headClashes(page);
+      t.diagnostic(
+        `head ${resting}px at rest, ${selecting}px selecting; clashes: ${JSON.stringify(clashes)}`,
+      );
+      assert.deepEqual(
+        { clashes, selecting },
+        { clashes: [], selecting: resting },
+        'every visible control sits whole in the head and the viewport, clear of the others, with no sideways scroll, and the head keeps its height',
+      );
     });
-  }
+  });
 }
 
 for (const width of [320, 768, 1024]) {

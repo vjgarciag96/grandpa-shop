@@ -442,6 +442,14 @@ body {
     row-gap: var(--space-slot);
   }
 
+  /*
+   * Tighter buttons, so the count and both page buttons fit on the first row in a wide font, and what wraps onto the
+   * second row stays clear of the turn controls at its end.
+   */
+  .desk__bar .control {
+    padding-inline: var(--space-slot);
+  }
+
   .desk__head--selecting .desk__brand {
     visibility: hidden;
   }
