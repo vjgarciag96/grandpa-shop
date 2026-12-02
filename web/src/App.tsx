@@ -60,6 +60,7 @@ import { useSpreadTurns, type Turn } from './useSpreadTurns';
 import {
   canUndo,
   initialDesk,
+  isSelectAllKey,
   isUndoKey,
   resetWorkspace,
   undoneDesk,
@@ -369,7 +370,7 @@ function BinderWorkspace({
         event.preventDefault();
         askToClear(document.activeElement);
       }
-      if (selecting && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      if (selecting && isSelectAllKey(event)) {
         event.preventDefault();
         setBinderState(selectAll);
       }

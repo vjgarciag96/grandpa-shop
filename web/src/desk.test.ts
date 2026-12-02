@@ -14,6 +14,7 @@ import type { SetPrinting } from './catalogue';
 import {
   canUndo,
   initialDesk,
+  isSelectAllKey,
   isUndoKey,
   resetWorkspace,
   undoneDesk,
@@ -253,5 +254,29 @@ describe('the undo key', () => {
 
   it('is not a plain z', () => {
     expect(isUndoKey(press)).toBe(false);
+  });
+});
+
+describe('the select all key', () => {
+  const press = { key: 'a', ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
+
+  it('is Ctrl+A', () => {
+    expect(isSelectAllKey({ ...press, ctrlKey: true })).toBe(true);
+  });
+
+  it('is Cmd+A with Caps Lock on', () => {
+    expect(isSelectAllKey({ ...press, key: 'A', metaKey: true })).toBe(true);
+  });
+
+  it('is not Ctrl+Shift+A', () => {
+    expect(isSelectAllKey({ ...press, key: 'A', ctrlKey: true, shiftKey: true })).toBe(false);
+  });
+
+  it('is not Ctrl+Alt+A', () => {
+    expect(isSelectAllKey({ ...press, ctrlKey: true, altKey: true })).toBe(false);
+  });
+
+  it('is not Ctrl+Z', () => {
+    expect(isSelectAllKey({ ...press, key: 'z', ctrlKey: true })).toBe(false);
   });
 });
