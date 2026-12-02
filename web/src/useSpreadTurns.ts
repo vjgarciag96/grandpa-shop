@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { spreadCount, type BinderCapacity } from './binder';
+import { spreadCount, type BinderCapacity, type TurnDirection } from './binder';
 import { PAGE_FLIP_MS } from './tokens';
 
-export type Turn = { from: number; direction: 'forward' | 'back' };
+export type Turn = { from: number; direction: TurnDirection };
 
 /**
  * Which spread is open and which sheet is in motion. Cutting cancels any in-flight turn.
