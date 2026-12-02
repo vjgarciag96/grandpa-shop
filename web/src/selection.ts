@@ -53,6 +53,15 @@ export function withPage(selection: Selection, binder: Binder, page: number): Se
   return added.length === 0 ? selection : [...selection, ...added];
 }
 
+/** Adds every filled pocket of the binder that is not yet selected, in binder order; never takes one out. */
+export function withAll(selection: Selection, binder: Binder): Selection {
+  const pages = Array.from({ length: binder.capacity.pages }, (_, index) => index + 1);
+  const added = pages
+    .flatMap((page) => filledOn(binder, page))
+    .filter((address) => !isSelected(selection, address));
+  return added.length === 0 ? selection : [...selection, ...added];
+}
+
 /** What a clear of the selection empties: every copy on one page and no other copy, or some copies. */
 export type ClearScope =
   { readonly kind: 'page'; readonly page: number } | { readonly kind: 'copies' };

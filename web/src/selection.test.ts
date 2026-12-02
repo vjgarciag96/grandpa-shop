@@ -9,6 +9,7 @@ import {
   selectionPress,
   spreadChoices,
   toggled,
+  withAll,
   withPage,
   type Selection,
 } from './selection';
@@ -151,6 +152,46 @@ describe('withPage', () => {
     const before: Selection = [page1Slot1];
 
     const selection = withPage(before, threeCopiesOverThreePages(), 3);
+
+    expect(selection).toBe(before);
+  });
+});
+
+const page1Slot5 = { page: 1, position: 4 };
+const page2Slot1 = { page: 2, position: 0 };
+const page3Slot9 = { page: 3, position: 8 };
+
+/** A 3×3 binder of three pages holding copies in page 1 slots 2 and 5, page 2 slot 1, and page 3 slot 9. */
+const fourCopiesOverThreePages = () =>
+  place(
+    place(
+      place(place(emptyBinder({ grid: 3, pages: 3 }), page1Slot2, magician), page1Slot5, pot),
+      page2Slot1,
+      magician,
+    ),
+    page3Slot9,
+    pot,
+  );
+
+describe('withAll', () => {
+  it('adds every filled pocket of the binder after those selected, in binder order', () => {
+    const selection = withAll([page2Slot1], fourCopiesOverThreePages());
+
+    expect(selection).toEqual([page2Slot1, page1Slot2, page1Slot5, page3Slot9]);
+  });
+
+  it('returns the same selection when every copy is already selected', () => {
+    const before: Selection = [page3Slot9, page1Slot2, page2Slot1, page1Slot5];
+
+    const selection = withAll(before, fourCopiesOverThreePages());
+
+    expect(selection).toBe(before);
+  });
+
+  it('returns the same empty selection for an empty binder', () => {
+    const before: Selection = [];
+
+    const selection = withAll(before, emptyBinder({ grid: 3, pages: 3 }));
 
     expect(selection).toBe(before);
   });
