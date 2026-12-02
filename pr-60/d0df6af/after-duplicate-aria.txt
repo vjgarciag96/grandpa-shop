@@ -1,0 +1,7 @@
+- dialog "Duplicate Binder 1":
+  - banner:
+    - heading "Duplicate Binder 1" [level=2]
+    - button "Close"
+  - text: Binder name
+  - textbox "Binder name": Binder 1 (2)
+  - button "Duplicate binder"
