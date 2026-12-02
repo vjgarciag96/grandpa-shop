@@ -11,7 +11,7 @@ Blue-Eyes-inspired sapphire marks the main action and selection, on parchment su
 | `primary`, `onPrimary` | A filled action and its label; text actions; the focus ring; the aim outline; a selected pocket's ring and its check badge. |
 | `primaryContainer`, `onPrimaryContainer` | A held printing, an empty pocket a drag would drop into, the selection bar, the Last opened mark, the app mark, and their content. |
 | `selectedContainer`, `onSelectedContainer` | A selected filter toggle and its label and check. Nothing else. |
-| `neutralContainer`, `onNeutralContainer` | Tonal controls and their labels; an empty pocket's plus circle; the placeholder behind a card image; a set or card summary. |
+| `neutralContainer`, `onNeutralContainer` | Tonal controls and their labels; an empty pocket's plus circle; the placeholder behind a card image. |
 | `disabledContainer` | The muted fill of a disabled filled, tonal, or selected control. Its label is `onSurface` at 54%. |
 | `error`, `onError` | Danger text, a danger fill and its label, error messages, and a filed copy about to leave the binder by drag. |
 | `surface` | The page behind the desk and the shelf. |
@@ -98,18 +98,18 @@ While selecting, the selection bar takes the place of Back to shelf, the binder 
 
 ## Components
 
-Use pill shapes for filled, tonal, and outlined actions, circles for icon controls, and `layout.minTargetPx` for their touch targets. Use the filled action for the main action of a dialog, tonal actions for secondary choices, outlined actions for choices on a tinted bar, and text actions for back or remove. Search uses a full-radius surface with a leading search symbol and a trailing clear button when there is text. Card and printing rows place the identifying label above or beside the supporting information.
+Use pill shapes for filled, tonal, and outlined actions, circles for icon controls, and `layout.minTargetPx` for their touch targets. Use the filled action for the main action of a dialog, tonal actions for secondary choices, outlined actions for choices on a tinted bar, and text actions for back or remove. A back action leads with the one back arrow, a shaft with a chevron head, never a "←" glyph; the spread-turn controls use a chevron alone. Search uses a full-radius surface with a leading search symbol and a trailing clear button when there is text. Card and printing rows place the identifying label above or beside the supporting information.
 
 | Variant | Colours | Disabled | Where |
 | --- | --- | --- | --- |
 | Filled | `primary`, `onPrimary` label | `disabledContainer` fill, label at 54% | Add cards, Save binder, Create binder, a move's confirm, such as Move 2 pages |
-| Tonal | `neutralContainer`, `onNeutralContainer` label | as filled | Select, Place all N, Replace, Try again, Reload |
-| Outlined | no fill, `outline` edge `layout.emptySlotStrokePx` wide, `primary` label; `onPrimaryContainer` on the selection bar | edge `onSurface` at 12%, label at 54% | The selection bar's page buttons and Clear |
+| Tonal | `neutralContainer`, `onNeutralContainer` label | as filled | Select, Replace, Try again, Reload |
+| Outlined | no fill, `outline` edge `layout.emptySlotStrokePx` wide, `primary` label; `onPrimaryContainer` on the selection bar | edge `onSurface` at 12%, label at 54% | The selection bar's page buttons and Clear, Place all N |
 | Text | no fill, `primary` label; `onPrimaryContainer` on the selection bar | no fill, label at 54% | Cancel, Done, Back to results, Move empty pages to the back, a filter's Clear |
 | Icon | no fill, `onSurfaceVariant` glyph, a circle | no fill, glyph at 54% | Close, clear search, Back to shelf, Binder settings |
 | Icon and tonal | as tonal, a circle | as filled | Previous spread, Next spread |
 | Danger | no fill, `error` label | no fill, label at 54% | Clear binder, Remove from slot, a clear's confirm |
-| Filter toggle | no fill, `outline` edge, `onSurfaceVariant` label; pressed: `selectedContainer`, `onSelectedContainer` label, leading check, no edge | edge `onSurface` at 12%, label at 54%; pressed: `disabledContainer` fill | Rarity and Print run toggles |
+| Filter toggle | no fill, `outline` edge, `onSurfaceVariant` label; pressed: `selectedContainer`, `onSelectedContainer` label, leading check `space.slot` × 0.75 clear of the label, no edge | edge `onSurface` at 12%, label at 54%; pressed: `disabledContainer` fill | Rarity and Print run toggles |
 
 A disabled control keeps its shape and only mutes its colours: a text action stays a text action with no fill, and a pill stays a pill. Each variant names its own disabled fill and edge. Hover and press mix 8% and 12% of the control's label colour into its fill.
 
@@ -131,12 +131,14 @@ Cards are added from a catalogue panel, not from a dialog per pocket. The panel 
   - with a target: "Adding to page 1, slot 3", or "Replacing Dark Magician" when the target is a filled pocket being replaced;
   - with nothing targeted or held: "Add cards", with the hint "Pick up a printing, then choose an empty slot";
   - while holding: "Holding TLM-EN001", with the hint "Choose an empty slot".
-- Search sits under the head, and results scroll beneath it. Matching sets come first, under a "Sets" label, then matching cards under "Cards".
-- A set row shows the set name above its prefix and printing count, such as "TLM · 85 printings". Opening it shows the set's printings in set-code order under a head with a back action, the set name, and the count.
+- The panel stands out from the page as `surfaceContainer` on `surface`; the bottom sheet adds a shadow above it.
+- Under the head, one announcement line says what the last placement did, such as "Placed 11 printings from page 1, slot 1 to page 2, slot 2." It is always one line tall, empty or not, so the list under it never moves; a longer message ends in an ellipsis on screen and is still announced in full.
+- Search sits under the announcement, and results scroll beneath it. A count names only what was found, such as "1 card found", "2 sets found", or "1 set and 2 cards found", never "0 sets". Matching sets come first, under a "Sets" label, then matching cards under "Cards".
+- A set row shows the set name above its prefix and printing count, such as "TLM · 85 printings". Opening it shows the set's printings in set-code order. Above them, at the top of the same scroll area, sit Back to results and a plain-text summary: the set name in title-large and "TLM · 85 printings" under it in `onSurfaceVariant`, with no fill. Both scroll away with the printings, so in the bottom sheet the list gets the whole scroll area. The panel head, the announcement, and search stay put.
 - An opened set with two or more rarities shows a "Rarity" group of toggle buttons above its printings, one per rarity with its count, Common, Rare, Super Rare, Ultra Rare, and Secret Rare first, then the rest alphabetically. An unselected toggle has an `outline` edge and no fill. A selected toggle is `selectedContainer` with a leading check, so it never looks like a tonal action; `primaryContainer` stays for a held printing. While any is selected, a text "Clear" action sits beside the label.
-- An opened set with two or more print runs shows a "Print run" group under the Rarity group, alike in look and behaviour, one toggle per print run in set-code order, such as "LOB- 126", "LOB-E 103", and "LOB-EN 129". Each group counts what the other group leaves, and a toggle with nothing left stays, showing 0. While a rarity or print run is chosen, "11 of 85 printings" shows under the groups, above the list.
-- A card row opens to that card's printings inside the panel, under a head with a back action and the card's name.
-- A printing row shows the card's thumbnail, the set code above the rarity, and the card name in a set, or the set name in a card.
+- An opened set with two or more print runs shows a "Print run" group under the Rarity group, alike in look and behaviour, one toggle per print run in set-code order, such as "LOB- 126", "LOB-E 103", and "LOB-EN 129". Each group counts what the other group leaves, and a toggle with nothing left stays, showing 0. While a rarity or print run is chosen, "11 of 85 printings" shows under the groups. Under the count, a full-width outlined "Place all N" files the N listed printings; it is never filled or tonal, so it never reads as a selected toggle.
+- A card row opens to that card's printings inside the panel, under the same Back to results and plain-text summary: the card's name over its type.
+- A printing row shows the card's thumbnail, then its name in bold: the card's name in a set, or the set's name in a card. Under it, one line gives the set code and rarity, such as "TLM-EN001 · Common". Its accessible name starts with that first line.
 
 ### Picking up and placing
 
