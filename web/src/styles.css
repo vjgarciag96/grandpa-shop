@@ -134,7 +134,7 @@ body {
   transform: rotate(45deg);
 }
 
-.chevron--back {
+.chevron--previous {
   transform: rotate(225deg);
 }
 
@@ -1480,8 +1480,7 @@ html:has(.dialog-backdrop) {
   padding: 0;
 }
 
-.catalogue__card,
-.catalogue__card-summary {
+.catalogue__card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -1528,16 +1527,9 @@ html:has(.dialog-backdrop) {
   overflow-wrap: anywhere;
 }
 
-.catalogue__card-label strong,
-.catalogue__card-label h3 {
-  margin: 0;
+.catalogue__card-label strong {
   font-weight: 600;
   line-height: 1.25;
-}
-
-.catalogue__card-label h3 {
-  font-size: var(--type-title);
-  font-weight: 500;
 }
 
 .catalogue__card-label > span,
@@ -1547,10 +1539,12 @@ html:has(.dialog-backdrop) {
   line-height: 1.35;
 }
 
-.catalogue__controls--printings {
+/* Back to results over the opened card or set's name, at the top of its scroll area so it scrolls away. */
+.catalogue__opened {
   display: grid;
   justify-items: start;
-  gap: calc(var(--space-slot) / 2);
+  gap: calc(var(--space-slot) * 0.5);
+  margin-bottom: calc(var(--space-slot) * 1.5);
 }
 
 .catalogue__back {
@@ -1559,11 +1553,24 @@ html:has(.dialog-backdrop) {
   text-align: left;
 }
 
-.catalogue__card-summary {
-  grid-template-columns: auto minmax(0, 1fr);
-  height: auto;
-  color: var(--color-on-neutral-container);
-  background: var(--color-neutral-container);
+.catalogue__summary {
+  display: grid;
+  gap: calc(var(--space-slot) * 0.25);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.catalogue__summary h3 {
+  margin: 0;
+  font-size: var(--type-title-large);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.catalogue__summary p {
+  margin: 0;
+  color: var(--color-on-surface-variant);
+  font-size: var(--type-body-small);
 }
 
 .catalogue__printings {
@@ -1697,15 +1704,11 @@ html:has(.dialog-backdrop) {
 }
 
 .catalogue__place-all {
-  display: flex;
-  margin-bottom: var(--space-slot);
+  display: grid;
+  margin-bottom: calc(var(--space-slot) * 1.5);
 }
 
 .catalogue__card--set {
   grid-template-columns: minmax(0, 1fr) auto;
   min-height: var(--target-size);
-}
-
-.catalogue__card-summary--set {
-  grid-template-columns: minmax(0, 1fr);
 }

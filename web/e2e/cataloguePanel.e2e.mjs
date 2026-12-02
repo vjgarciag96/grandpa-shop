@@ -32,6 +32,39 @@ function shownHeight(inner, outer) {
   return Math.max(0, bottom - top);
 }
 
+test('scrolls Back to results and the set summary away with the printings in the 390×844 sheet', async (t) => {
+  await withBuiltApp(phone, serveLostMillennium, async (page) => {
+    const panel = await openLostMillennium(page);
+    const scroll = panel.locator('.catalogue__scroll');
+    const back = panel.getByRole('button', { name: 'Back to results', exact: true });
+    const summary = panel.getByRole('heading', { name: 'The Lost Millennium', exact: true });
+    const list = panel.getByRole('list', { name: 'Printings' });
+    const area = await box(scroll);
+    const listBefore = shownHeight(await box(list), area);
+
+    await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+    await page.mouse.wheel(0, 600);
+    await page.waitForFunction((element) => element.scrollTop > 0, await scroll.elementHandle());
+
+    const listAfter = shownHeight(await box(list), await box(scroll));
+    const [backAfter, summaryAfter] = [await box(back), await box(summary)];
+    t.diagnostic(
+      `list area shown: ${listBefore}px before scrolling, ${listAfter}px after, ` +
+        `in a ${area.height}px scroll area; Back to results ends at ${backAfter.y + backAfter.height}px, ` +
+        `the summary at ${summaryAfter.y + summaryAfter.height}px, the scroll area starts at ${area.y}px`,
+    );
+    assert.ok(
+      backAfter.y + backAfter.height <= area.y,
+      'Back to results has scrolled above the scroll area',
+    );
+    assert.ok(
+      summaryAfter.y + summaryAfter.height <= area.y,
+      'the set summary has scrolled above the scroll area',
+    );
+    assert.equal(listAfter, area.height, 'the printings fill the whole scroll area');
+  });
+});
+
 test('keeps the announcement line one height when "Placed 11 printings…" arrives in the 390×844 sheet', async (t) => {
   await withBuiltApp(phone, serveLostMillennium, async (page) => {
     const panel = await openLostMillennium(page);
@@ -52,3 +85,43 @@ test('keeps the announcement line one height when "Placed 11 printings…" arriv
     assert.equal(after.height, before.height, 'the announcement line keeps its height');
   });
 });
+
+for (const [colorScheme, colours] of Object.entries(schemes)) {
+  test(`paints a pressed rarity toggle selectedContainer and Place all as an outlined action in ${colorScheme}`, async (t) => {
+    await withBuiltApp(
+      laptop,
+      serveLostMillennium,
+      async (page) => {
+        const panel = await openLostMillennium(page);
+        const common = panel
+          .getByRole('group', { name: 'Rarity' })
+          .getByRole('button', { name: 'Common 35', exact: true });
+        await common.click();
+        await page.mouse.move(0, 0);
+
+        const look = (locator) =>
+          locator.evaluate((element) => ({
+            background: getComputedStyle(element).backgroundColor,
+            edge: getComputedStyle(element).boxShadow,
+          }));
+        const toggle = await look(common);
+        const placeAll = await look(
+          panel.getByRole('button', { name: 'Place all 35', exact: true }),
+        );
+
+        t.diagnostic(`toggle ${JSON.stringify(toggle)}, Place all ${JSON.stringify(placeAll)}`);
+        assert.equal(
+          toggle.background,
+          colours.selectedContainer,
+          'the toggle is selectedContainer',
+        );
+        assert.deepEqual(
+          placeAll,
+          { background: 'rgba(0, 0, 0, 0)', edge: colours.outlineEdge },
+          'Place all has no fill and an outline edge',
+        );
+      },
+      { colorScheme },
+    );
+  });
+}

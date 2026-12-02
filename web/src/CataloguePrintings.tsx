@@ -38,33 +38,22 @@ export function PrintingList({
   ];
 
   return (
-    <>
-      <div className="catalogue__controls catalogue__controls--printings">
-        <BackToResults backButton={backButton} onBack={onBack} />
-        <div className="catalogue__card-summary">
-          <img className="catalogue__thumb" src={catalogue.imageUrl(card.passcode)} alt="" />
-          <div className="catalogue__card-label">
-            <h3>{card.name}</h3>
-            <span>{card.type}</span>
-          </div>
-        </div>
-      </div>
-      <div className="catalogue__scroll">
-        <ul className="catalogue__printings" aria-label={text.catalogue.printings}>
-          {printings.map((printing) => (
-            <PrintingRow
-              key={`${printing.setCode} ${printing.rarity} ${printing.setName}`}
-              entry={{ card, printing }}
-              title={printing.setName}
-              catalogue={catalogue}
-              aim={aim}
-              onPrintingPress={onPrintingPress}
-              onChoose={onChoose}
-            />
-          ))}
-        </ul>
-      </div>
-    </>
+    <div className="catalogue__scroll">
+      <OpenedSummary backButton={backButton} onBack={onBack} name={card.name} detail={card.type} />
+      <ul className="catalogue__printings" aria-label={text.catalogue.printings}>
+        {printings.map((printing) => (
+          <PrintingRow
+            key={`${printing.setCode} ${printing.rarity} ${printing.setName}`}
+            entry={{ card, printing }}
+            title={printing.setName}
+            catalogue={catalogue}
+            aim={aim}
+            onPrintingPress={onPrintingPress}
+            onChoose={onChoose}
+          />
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -123,70 +112,63 @@ export function SetPrintingList({
   };
 
   return (
-    <>
-      <div className="catalogue__controls catalogue__controls--printings">
-        <BackToResults backButton={backButton} onBack={onBack} />
-        <div className="catalogue__card-summary catalogue__card-summary--set">
-          <div className="catalogue__card-label">
-            <h3>{set.name}</h3>
-            <span>
-              {set.prefix} · {text.catalogue.printingCount(set.printings)}
-            </span>
-          </div>
+    <div className="catalogue__scroll">
+      <OpenedSummary
+        backButton={backButton}
+        onBack={onBack}
+        name={set.name}
+        detail={text.catalogue.setDetail(set.prefix, set.printings)}
+      />
+      {result === null && (
+        <div className="catalogue__message" role="status">
+          <strong>{text.catalogue.openingSet}</strong>
         </div>
-      </div>
-      <div className="catalogue__scroll">
-        {result === null && (
-          <div className="catalogue__message" role="status">
-            <strong>{text.catalogue.openingSet}</strong>
-          </div>
-        )}
-        {result === 'failed' && (
-          <RetryMessage
-            message={text.catalogue.setFailed}
-            onRetry={() => {
-              backButton.current?.focus();
-              retry();
-            }}
+      )}
+      {result === 'failed' && (
+        <RetryMessage
+          message={text.catalogue.setFailed}
+          onRetry={() => {
+            backButton.current?.focus();
+            retry();
+          }}
+        />
+      )}
+      {printings && (
+        <>
+          <SetFilters
+            rarities={rarities}
+            printRuns={printRuns}
+            selection={selection}
+            shown={listed.length}
+            total={printings.length}
+            onChange={setSelection}
           />
-        )}
-        {printings && (
-          <>
-            <SetFilters
-              rarities={rarities}
-              printRuns={printRuns}
-              selection={selection}
-              shown={listed.length}
-              total={printings.length}
-              onChange={setSelection}
-            />
-            <div className="catalogue__place-all">
-              <button
-                type="button"
-                className="control control--tonal"
-                aria-disabled={nothingToPlace}
-                onClick={placeAll}
-              >
-                {text.catalogue.placeAll(listed.length)}
-              </button>
-            </div>
-            <ul className="catalogue__printings" aria-label={text.catalogue.printings}>
-              {listed.map((entry) => (
-                <PrintingRow
-                  key={`${entry.card.passcode} ${entry.printing.setCode} ${entry.printing.rarity}`}
-                  entry={entry}
-                  title={entry.card.name}
-                  catalogue={catalogue}
-                  aim={aim}
-                  onPrintingPress={onPrintingPress}
-                  onChoose={onChoose}
-                />
-              ))}
-            </ul>
-          </>
-        )}
-      </div>
-    </>
+          <div className="catalogue__place-all">
+            <button
+              type="button"
+              className="control control--outlined"
+              aria-disabled={nothingToPlace}
+              onClick={placeAll}
+            >
+              {text.catalogue.placeAll(listed.length)}
+            </button>
+          </div>
+          <ul className="catalogue__printings" aria-label={text.catalogue.printings}>
+            {listed.map((entry) => (
+              <PrintingRow
+                key={`${entry.card.passcode} ${entry.printing.setCode} ${entry.printing.rarity}`}
+                entry={entry}
+                title={entry.card.name}
+                catalogue={catalogue}
+                aim={aim}
+                onPrintingPress={onPrintingPress}
+                onChoose={onChoose}
+              />
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -199,8 +181,29 @@ function BackToResults({ backButton, onBack }: Pick<ChooseProps, 'backButton' | 
       onClick={onBack}
       autoFocus
     >
-      <span aria-hidden="true">←</span> {text.catalogue.backToResults}
+      <span className="back-arrow" aria-hidden="true" /> {text.catalogue.backToResults}
     </button>
+  );
+}
+
+/**
+ * The top of an opened card or set, inside its scroll area so that it scrolls away with the printings: Back to results
+ * over the [name] and a [detail] line.
+ */
+function OpenedSummary({
+  backButton,
+  onBack,
+  name,
+  detail,
+}: Pick<ChooseProps, 'backButton' | 'onBack'> & { name: string; detail: string }) {
+  return (
+    <div className="catalogue__opened">
+      <BackToResults backButton={backButton} onBack={onBack} />
+      <div className="catalogue__summary">
+        <h3>{name}</h3>
+        <p>{detail}</p>
+      </div>
+    </div>
   );
 }
 

@@ -95,9 +95,7 @@ export function CatalogueResults({
                   >
                     <span className="catalogue__card-label">
                       <strong>{set.name}</strong>
-                      <span>
-                        {set.prefix} · {text.catalogue.printingCount(set.printings)}
-                      </span>
+                      <span>{text.catalogue.setDetail(set.prefix, set.printings)}</span>
                     </span>
                     <span className="chevron" aria-hidden="true" />
                   </button>

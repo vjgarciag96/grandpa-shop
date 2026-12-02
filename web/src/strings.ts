@@ -241,6 +241,8 @@ export const text = {
     setCount: (count: number) => countOf(count, 'set'),
     cardCount: (count: number) => countOf(count, 'card'),
     printingCount: (count: number) => countOf(count, 'printing'),
+    setDetail: (prefix: string, printings: number) =>
+      `${prefix} · ${countOf(printings, 'printing')}`,
     filters: 'Filters',
     rarity: 'Rarity',
     printRun: 'Print run',
