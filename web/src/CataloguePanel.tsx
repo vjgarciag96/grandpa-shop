@@ -73,7 +73,8 @@ export function CataloguePanel({
   }, [opened]);
 
   useLayoutEffect(() => {
-    (searchInput.current ?? backButton.current)?.focus();
+    // Back to results heads the printings' scroll area, so scrolling to it would send the list back to the top.
+    (searchInput.current ?? backButton.current)?.focus({ preventScroll: true });
   }, [focusRequest]);
 
   function updateQuery(value: string) {

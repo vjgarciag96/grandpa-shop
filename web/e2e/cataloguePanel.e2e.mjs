@@ -173,6 +173,48 @@ test("scrolls Back to results and the card's summary away with its printings in 
   });
 });
 
+for (const viewport of [laptop, phone]) {
+  test(`keeps a set's printings where they were scrolled when an empty pocket is aimed at, at ${viewport.width} px`, async (t) => {
+    await withBuiltApp(viewport, serveLostMillennium, async (page) => {
+      const panel = await openLostMillennium(page);
+      const scrolled = await scrollPrintings(panel, 900);
+
+      await page.getByRole('button', { name: 'Page 1, slot 1, empty', exact: true }).click();
+
+      await panel.getByRole('heading', { name: 'Adding to page 1, slot 1', exact: true }).waitFor();
+      const after = await printingsScroll(panel).evaluate((element) => element.scrollTop);
+      t.diagnostic(`scrollTop ${scrolled}px before aiming, ${after}px after`);
+      assert.equal(after, scrolled, 'the printings stay where they were scrolled');
+      assert.equal(
+        await panel
+          .getByRole('button', { name: 'Back to results', exact: true })
+          .evaluate((element) => element === document.activeElement),
+        true,
+        'focus moves to Back to results',
+      );
+    });
+  });
+
+  test(`keeps a set's printings where they were scrolled when Replace is chosen from a copy's detail, at ${viewport.width} px`, async (t) => {
+    await withBuiltApp(viewport, serveLostMillennium, async (page) => {
+      const panel = await openLostMillennium(page);
+      await chooseSuperAndUltra(panel);
+      await panel.getByRole('button', { name: 'Place all 11', exact: true }).click();
+      await pocketNamed(page, 1, 9, 'Card TLM-EN058').waitFor();
+      const scrolled = await scrollPrintings(panel, 300);
+      await pocketNamed(page, 1, 1, 'Card TLM-EN050').click();
+
+      await page.getByRole('dialog').getByRole('button', { name: 'Replace', exact: true }).click();
+
+      await panel.getByRole('heading', { name: 'Replacing Card TLM-EN050', exact: true }).waitFor();
+      const after = await printingsScroll(panel).evaluate((element) => element.scrollTop);
+      t.diagnostic(`scrollTop ${scrolled}px before Replace, ${after}px after`);
+      assert.ok(scrolled > 0, `the printings were scrolled, to ${scrolled}px`);
+      assert.equal(after, scrolled, 'the printings stay where they were scrolled');
+    });
+  });
+}
+
 for (const viewport of [laptop, phone, narrowWide]) {
   const label = `${viewport.width} px${viewport.font ? ' with Verdana' : ''}`;
 
