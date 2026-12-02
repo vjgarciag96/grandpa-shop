@@ -1,6 +1,7 @@
 import { text } from './strings';
 import { MIN_QUERY_LENGTH, type Card, type CardSet, type Catalogue } from './catalogue';
 import { RetryMessage, SearchIcon } from './CatalogueStatus';
+import { resultCount } from './resultCount';
 
 /** What the panel shows in place of the search: one card's printings, or one set's. */
 export type Opened =
@@ -49,10 +50,7 @@ export function CatalogueResults({
   const setsFailed = answer.sets === 'failed';
   const cardsPending = answer.cards === 'pending';
   const setsPending = answer.sets === 'pending';
-  const counts = [
-    ...(sets ? [text.catalogue.setCount(sets.length)] : []),
-    ...(cards ? [text.catalogue.cardCount(cards.length)] : []),
-  ];
+  const count = resultCount({ sets: sets?.length, cards: cards?.length });
   return (
     <>
       {(cardsFailed || setsFailed) && (
@@ -76,9 +74,9 @@ export function CatalogueResults({
               : text.catalogue.setsPending}
         </p>
       )}
-      {counts.length > 0 && (
+      {count && (
         <p className="catalogue__result-count" role="status">
-          {text.catalogue.found(counts)}
+          {count}
         </p>
       )}
       {sets && sets.length > 0 && (
