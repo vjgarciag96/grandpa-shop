@@ -120,6 +120,16 @@ export function removedPrinting(setCode: string, from: SlotAddress): string {
   return `Removed ${setCode} from ${slotNameInSentence(from)}.`;
 }
 
+/** "Undid: Placed TLM-EN001 in page 1, slot 1." */
+export function undid(message: string): string {
+  return `Undid: ${message}`;
+}
+
+/** "Changed TLM-EN001 in page 1, slot 1 to Lightly Played." */
+export function changedCondition(setCode: string, address: SlotAddress, condition: string): string {
+  return `Changed ${setCode} in ${slotNameInSentence(address)} to ${condition}.`;
+}
+
 /** "Cleared 11 copies from the binder." */
 export function clearedBinder(count: number): string {
   return `Cleared ${copies(count)} from the binder.`;
@@ -157,6 +167,7 @@ export const text = {
     turns: 'Turn the binder',
     previousSpread: 'Previous spread',
     nextSpread: 'Next spread',
+    undo: 'Undo',
     filledPocket: (address: SlotAddress) => `${slotName(address)} is filled.`,
     page: (page: number) => `Page ${page}`,
   },
@@ -191,8 +202,7 @@ export const text = {
   clear: {
     binder: 'Clear binder',
     binderTitle: (name: string) => `Clear ${name}?`,
-    leave: (count: number) =>
-      `${copies(count)} ${count === 1 ? 'leaves' : 'leave'} the binder. This can't be undone.`,
+    leave: (count: number) => `${copies(count)} ${count === 1 ? 'leaves' : 'leave'} the binder.`,
     copiesTitle: (count: number) => `Clear ${copies(count)}?`,
     pageTitle: (page: number) => `Clear page ${page}?`,
     confirm: (count: number) => `Clear ${copies(count)}`,
@@ -210,8 +220,8 @@ export const text = {
     title: (moved: number) => `Move ${countOf(moved, 'empty page')} to the back?`,
     body: (filled: number) =>
       filled === 1
-        ? "The page with copies becomes page 1. This can't be undone."
-        : `The ${filled} pages with copies become pages 1–${filled}, in the same order. This can't be undone.`,
+        ? 'The page with copies becomes page 1.'
+        : `The ${filled} pages with copies become pages 1–${filled}, in the same order.`,
     confirm: (moved: number) => `Move ${countOf(moved, 'page')}`,
   },
   selection: {

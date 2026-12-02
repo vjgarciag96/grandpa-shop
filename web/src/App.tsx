@@ -34,11 +34,9 @@ import { ShelfView } from './ShelfView';
 import { HomeBrand } from './HomeBrand';
 import { BinderSettingsDialog } from './BinderSettingsDialog';
 import {
-  changeCondition,
   copyCount,
   moveEmptyPagesBack,
   firstSpreadPage,
-  remove,
   resizeBinder,
   slotAt,
   spreadPages,
@@ -59,7 +57,16 @@ import { useShelfPersistence } from './useShelfPersistence';
 import { useSpreadTurns, type Turn } from './useSpreadTurns';
 
 import {
-  binderInteraction,
+  canUndo,
+  initialDesk,
+  isUndoKey,
+  resetWorkspace,
+  undoneDesk,
+  updatedDesk,
+  type DeskState,
+} from './desk';
+import {
+  changeConditionAt,
   clearBinderAt,
   moveEmptyPagesBackAt,
   clearSelectedAt,
@@ -71,25 +78,8 @@ import {
   startSelecting,
   stopSelecting,
   toggleSelected,
-  type BinderInteraction,
   type BinderState,
 } from './binderState';
-
-type DeskState = {
-  shelf: Shelf;
-  interaction: BinderInteraction;
-  workspaceVersion: number;
-};
-
-/** Shows `shelf` on a fresh workspace: page 1, the catalogue closed, and stale desk callbacks ignored. */
-function resetWorkspace(current: DeskState, shelf: Shelf): DeskState {
-  return {
-    ...current,
-    shelf,
-    interaction: binderInteraction(),
-    workspaceVersion: current.workspaceVersion + 1,
-  };
-}
 
 export default function App({
   catalogue,
@@ -98,11 +88,8 @@ export default function App({
   catalogue: Catalogue;
   deployment?: Deployment;
 }) {
-  const [{ shelf, interaction, workspaceVersion }, setState] = useState<DeskState>(() => ({
-    shelf: loadShelf(),
-    interaction: binderInteraction(),
-    workspaceVersion: 0,
-  }));
+  const [desk, setState] = useState<DeskState>(() => initialDesk(loadShelf()));
+  const { shelf, interaction, workspaceVersion } = desk;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [backFromBinder, setBackFromBinder] = useState(false);
   const nameHeading = useRef<HTMLHeadingElement>(null);
@@ -117,21 +104,23 @@ export default function App({
     return nameHeading.current;
   };
 
-  const updateBinder = useCallback(
-    (update: (state: BinderState) => BinderState) => {
-      setState((current) => {
-        if (current.workspaceVersion !== workspaceVersion) return current;
-        const opened = openedBinder(current.shelf);
-        if (!opened) return current;
-        const before = { ...current.interaction, binder: opened.binder };
-        const next = update(before);
-        if (next === before) return current;
-        const { binder, ...interaction } = next;
-        return { ...current, shelf: replaceOpenBinder(current.shelf, binder), interaction };
-      });
+  /** Changes the desk, unless the workspace that asked has since been replaced. */
+  const changeWorkspace = useCallback(
+    (change: (current: DeskState) => DeskState) => {
+      setState((current) =>
+        current.workspaceVersion !== workspaceVersion ? current : change(current),
+      );
     },
     [workspaceVersion],
   );
+
+  const updateBinder = useCallback(
+    (update: (state: BinderState) => BinderState) =>
+      changeWorkspace((current) => updatedDesk(current, update)),
+    [changeWorkspace],
+  );
+
+  const undoBinder = useCallback(() => changeWorkspace(undoneDesk), [changeWorkspace]);
 
   const openSettings = () => {
     returnFocus(() => settingsButton.current);
@@ -145,15 +134,11 @@ export default function App({
       return text.binderSettings.blockedResize(resized.address);
     }
     if (resized.binder !== binder) {
-      setState((current) => {
-        if (
-          current.workspaceVersion !== workspaceVersion ||
-          openedBinder(current.shelf)?.binder !== binder
-        ) {
-          return current;
-        }
-        return resetWorkspace(current, replaceOpenBinder(current.shelf, resized.binder));
-      });
+      changeWorkspace((current) =>
+        openedBinder(current.shelf)?.binder !== binder
+          ? current
+          : resetWorkspace(current, replaceOpenBinder(current.shelf, resized.binder)),
+      );
     }
     closeSettings();
   };
@@ -221,6 +206,8 @@ export default function App({
         name={name}
         state={{ binder, ...interaction }}
         setBinderState={updateBinder}
+        undoable={canUndo(desk)}
+        onUndo={undoBinder}
         catalogue={catalogue}
         modalOpen={settingsOpen}
         nameHeading={nameHeading}
@@ -250,6 +237,9 @@ type WorkspaceProps = {
   name: string;
   state: BinderState;
   setBinderState: (update: (state: BinderState) => BinderState) => void;
+  /** Whether a change to the binder can be taken back. */
+  undoable: boolean;
+  onUndo: () => void;
   catalogue: Catalogue;
   modalOpen: boolean;
   nameHeading: Ref<HTMLHeadingElement>;
@@ -262,6 +252,8 @@ function BinderWorkspace({
   name,
   state: { binder, aim, moveAnnouncement, announcement, selection },
   setBinderState,
+  undoable,
+  onUndo,
   catalogue,
   modalOpen,
   nameHeading,
@@ -445,6 +437,31 @@ function BinderWorkspace({
         return removeVisibleCopy(drop.from, drop.copy);
     }
   });
+  /**
+   * Takes back the last change, except mid-drag or mid-turn. A focused control the change back disables, such as Select
+   * page for a page left empty, hands focus to Done while selecting and to Add cards otherwise.
+   */
+  const undo = useCallback(() => {
+    if (drag !== null || turn !== null) return;
+    const focused = document.activeElement;
+    onUndo();
+    returnFocus(() =>
+      focused?.matches(':disabled') ? (selecting ? doneButton.current : addCards.current) : null,
+    );
+  }, [drag, turn, onUndo, returnFocus, selecting]);
+
+  // Ctrl+Z in a text field is the field's own undo. An open dialog, detail, or confirmation makes the workspace inert.
+  useEffect(() => {
+    if (workspaceInert) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isTextField(event.target) || !isUndoKey(event)) return;
+      event.preventDefault();
+      undo();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [workspaceInert, undo]);
+
   const origin = drag?.origin;
   /** The pocket of a copy whose card is off the binder, which a release now would empty. */
   const pocketBeingEmptied = drag?.drop?.kind === 'remove' ? drag.drop.from : null;
@@ -569,6 +586,17 @@ function BinderWorkspace({
                 onDone={endSelecting}
               />
             </div>
+            <button
+              type="button"
+              className="control control--icon control--tonal desk__undo"
+              aria-label={text.binder.undo}
+              title={text.binder.undo}
+              aria-keyshortcuts="Control+Z Meta+Z"
+              aria-disabled={!undoable || undefined}
+              onClick={undo}
+            >
+              <UndoIcon />
+            </button>
             <nav className="binder__turns" aria-label={text.binder.turns}>
               <button
                 type="button"
@@ -659,10 +687,7 @@ function BinderWorkspace({
           catalogue={catalogue}
           onClose={closeDetail}
           onCondition={(condition) =>
-            setBinderState((current) => ({
-              ...current,
-              binder: changeCondition(current.binder, detail, condition),
-            }))
+            setBinderState((current) => changeConditionAt(current, detail, condition))
           }
           onReplace={() => {
             returnFocus(null);
@@ -670,10 +695,7 @@ function BinderWorkspace({
             openPanel({ kind: 'target', address: detail });
           }}
           onRemove={() => {
-            setBinderState((current) => ({
-              ...current,
-              binder: remove(current.binder, detail),
-            }));
+            setBinderState((current) => removeAt(current, detail, copy));
             closeDetail();
           }}
         />
@@ -701,6 +723,16 @@ function GearIcon() {
       <circle cx="12" cy="12" r="8" strokeWidth="3.5" strokeDasharray="3.14 3.14" />
       <circle cx="12" cy="12" r="6" strokeWidth="2" />
       <circle cx="12" cy="12" r="2.5" strokeWidth="2" />
+    </svg>
+  );
+}
+
+/** An arrow that turns back on itself, drawn in the label colour. */
+function UndoIcon() {
+  return (
+    <svg className="undo-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
     </svg>
   );
 }

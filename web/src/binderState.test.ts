@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { emptyBinder, place, slotAt, type Binder, type Copy } from './binder';
 import {
   binderInteraction,
+  changeConditionAt,
   clearBinderAt,
   clearSelectedAt,
   moveAt,
@@ -10,6 +11,7 @@ import {
   placeAt,
   placeRunAt,
   removeAt,
+  restoredAt,
   selectPage,
   startSelecting,
   stopSelecting,
@@ -426,4 +428,102 @@ it('announces two of the three copies on a page as copies', () => {
   const after = clearSelectedAt(before);
 
   expect(after.moveAnnouncement.text).toBe('Cleared 2 copies.');
+});
+
+it('sets the condition and announces it', () => {
+  const before = binderState(place(emptyBinder(), first, pot));
+
+  const after = changeConditionAt(before, first, 'Lightly Played');
+
+  expect([slotAt(after.binder, first)?.condition, after.moveAnnouncement.text]).toEqual([
+    'Lightly Played',
+    'Changed LOB-EN119 in page 1, slot 1 to Lightly Played.',
+  ]);
+});
+
+it('changes nothing when the condition is the same', () => {
+  const before = binderState(place(emptyBinder(), first, pot));
+
+  const after = changeConditionAt(before, first, 'Near Mint');
+
+  expect(after).toBe(before);
+});
+
+it('changes nothing when changing the condition of an empty pocket', () => {
+  const before = binderState(emptyBinder());
+
+  const after = changeConditionAt(before, first, 'Lightly Played');
+
+  expect(after).toBe(before);
+});
+
+describe('restoring an earlier binder', () => {
+  const before = place(emptyBinder(), first, magician);
+  const message = 'Removed SDY-006 from page 1, slot 1.';
+  const nowFilled = place(place(emptyBinder(), first, magician), second, pot);
+
+  it('puts back the earlier binder and announces what it undid', () => {
+    const after = restoredAt(binderState(emptyBinder()), before, message);
+
+    expect([after.binder, after.moveAnnouncement.text]).toEqual([
+      before,
+      'Undid: Removed SDY-006 from page 1, slot 1.',
+    ]);
+  });
+
+  it('silences the catalogue, whose last word was about the change taken back', () => {
+    const current = {
+      ...binderState(nowFilled),
+      announcement: { text: 'Placed SDY-006 in page 1, slot 2.', count: 3 },
+    };
+
+    const after = restoredAt(current, before, message);
+
+    expect(after.announcement.text).toBe('');
+  });
+
+  it('keeps selecting with only the selected pockets still filled, reselecting none', () => {
+    const current = { ...binderState(nowFilled), selection: [second] };
+
+    const after = restoredAt(current, emptyBinder(), message);
+
+    expect(after.selection).toEqual([]);
+  });
+
+  it('keeps the selected pockets that are still filled', () => {
+    const current = { ...binderState(nowFilled), selection: [first, second] };
+
+    const after = restoredAt(current, before, message);
+
+    expect(after.selection).toEqual([first]);
+  });
+
+  it('drops a catalogue target whose pocket now holds something else', () => {
+    const current = {
+      ...binderState(emptyBinder()),
+      aim: { kind: 'target' as const, address: first },
+    };
+
+    const after = restoredAt(current, before, message);
+
+    expect(after.aim).toBeNull();
+  });
+
+  it('keeps a catalogue target whose pocket is unchanged', () => {
+    const aim = { kind: 'target' as const, address: first };
+    const current = { ...binderState(nowFilled), aim };
+
+    const after = restoredAt(current, before, message);
+
+    expect(after.aim).toBe(aim);
+  });
+
+  it('keeps a held printing', () => {
+    const aim = { kind: 'holding' as const, ...knight };
+    const current = { ...binderState(emptyBinder()), aim };
+
+    const after = restoredAt(current, before, message);
+
+    expect(after.aim).toBe(aim);
+  });
 });

@@ -82,7 +82,7 @@ test('clears the 9 copies on page 1 and keeps the 2 on page 2', async (t) => {
     t.diagnostic(`bar: ${count}; confirmation: ${body}; announced: ${announcement}`);
     t.diagnostic(`copies after the clear: ${shown.copies}, after a reload: ${reloaded.copies}`);
     assert.equal(count, '9 selected');
-    assert.equal(body, "9 copies leave the binder. This can't be undone.");
+    assert.equal(body, '9 copies leave the binder.');
     assert.equal(announcement, 'Cleared 9 copies from page 1.');
     assert.deepEqual(shown.page1, page1Empty, 'page 1 is all empty');
     assert.deepEqual(shown.page2, page2Kept, 'page 2 keeps TLM-EN059 and TLM-EN060');

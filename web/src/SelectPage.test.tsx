@@ -143,7 +143,7 @@ describe('asking to clear page 1', () => {
     await user.keyboard('{Delete}');
 
     expect(within(confirmation('Clear page 1?')).getByText(/the binder/).textContent).toBe(
-      "9 copies leave the binder. This can't be undone.",
+      '9 copies leave the binder.',
     );
   });
 
@@ -277,7 +277,7 @@ describe('clearing page 2', () => {
     await user.keyboard('{Delete}');
 
     expect(within(confirmation('Clear page 2?')).getByText(/the binder/).textContent).toBe(
-      "1 copy leaves the binder. This can't be undone.",
+      '1 copy leaves the binder.',
     );
   });
 });

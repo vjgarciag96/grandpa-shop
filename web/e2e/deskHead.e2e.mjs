@@ -244,6 +244,59 @@ for (const {
   });
 }
 
+for (const [fontName, font] of [
+  ['the system font', null],
+  ['a wide font', wideFont],
+]) {
+  test(`keeps "Pages 100–101" on one line beside Undo on a 320px phone in ${fontName}`, async (t) => {
+    await withBuiltApp({ width: 320, height: 844 }, serveLostMillennium, async (page) => {
+      if (font) await page.addStyleTag({ content: `:root { --font-body: ${font} !important; }` });
+      await openWithElevenCopies(page);
+      await resizeOpenBinder(page, 200);
+      await turnUntil(page, 101);
+
+      await nextFrames(page);
+      const lines = await page.locator('.binder__position').evaluate((position) => {
+        const range = document.createRange();
+        range.selectNodeContents(position);
+        return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
+      });
+      t.diagnostic(`"Pages 100–101" takes ${lines} line(s)`);
+      assert.equal(lines, 1, 'the spread position takes one line');
+    });
+  });
+}
+
+for (const [state, select] of [
+  ['at rest', false],
+  ['while selecting', true],
+]) {
+  test(`shows Undo inside the head on a 390px phone ${state}`, async (t) => {
+    await withBuiltApp(phone, serveLostMillennium, async (page) => {
+      await openWithElevenCopies(page);
+      if (select) {
+        await page.getByRole('button', { name: 'Select', exact: true }).click();
+        await selectionBar(page).waitFor();
+      }
+
+      await nextFrames(page);
+      const undo = page.getByRole('button', { name: 'Undo', exact: true });
+      const visible = await undo.isVisible();
+      const box = await undo.boundingBox();
+      const head = await page.locator('.desk .app-head').boundingBox();
+      t.diagnostic(`Undo ${JSON.stringify(box)}; head ${JSON.stringify(head)}`);
+      assert.ok(visible, 'Undo is visible');
+      assert.ok(
+        box.x >= head.x &&
+          box.x + box.width <= head.x + head.width &&
+          box.y >= head.y &&
+          box.y + box.height <= head.y + head.height,
+        'Undo sits inside the head',
+      );
+    });
+  });
+}
+
 for (const width of [320, 768, 1024]) {
   test(`keeps every resting head control whole and apart at ${width}px`, async (t) => {
     await withBuiltApp({ width, height: 900 }, serveLostMillennium, async (page) => {

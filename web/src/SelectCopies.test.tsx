@@ -358,9 +358,7 @@ describe('asking to clear the selection', () => {
 
     await user.keyboard('{Delete}');
 
-    expect(
-      within(confirmation()).getByText("3 copies leave the binder. This can't be undone."),
-    ).toBeTruthy();
+    expect(within(confirmation()).getByText('3 copies leave the binder.')).toBeTruthy();
   });
 
   it('opens on Backspace', async () => {
@@ -393,7 +391,7 @@ describe('asking to clear the selection', () => {
     expect([
       within(confirmation('Clear 1 copy?')).getByText(/leaves? the binder/).textContent,
       within(confirmation('Clear 1 copy?')).getByRole('button', { name: /^Clear \d/ }).textContent,
-    ]).toEqual(["1 copy leaves the binder. This can't be undone.", 'Clear 1 copy']);
+    ]).toEqual(['1 copy leaves the binder.', 'Clear 1 copy']);
   });
 
   it('does not open on Delete with nothing selected', async () => {

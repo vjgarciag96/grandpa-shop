@@ -100,7 +100,7 @@ describe('asking to move two empty pages to the back', () => {
 
     expect(
       within(confirmation()).getByText(
-        "The 2 pages with copies become pages 1–2, in the same order. This can't be undone.",
+        'The 2 pages with copies become pages 1–2, in the same order.',
       ),
     ).toBeTruthy();
   });
@@ -128,7 +128,7 @@ describe('asking to move one empty page in front of the only page with copies', 
       within(confirmation()).getByRole('button', { name: /^Move \d/ }).textContent,
     ]).toEqual([
       'Move 1 empty page to the back?',
-      "The page with copies becomes page 1. This can't be undone.",
+      'The page with copies becomes page 1.',
       'Move 1 page',
     ]);
   });

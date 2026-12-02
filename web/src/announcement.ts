@@ -10,3 +10,8 @@ export function announced(current: Announcement, text: string): Announcement {
 export function silenced(current: Announcement): Announcement {
   return { ...current, text: '' };
 }
+
+/** Whether `after` holds a message announced since `before`, even one with the same words. */
+export function announcedSince(before: Announcement, after: Announcement): boolean {
+  return after.count !== before.count;
+}

@@ -287,6 +287,16 @@ body {
   stroke: currentColor;
 }
 
+.undo-icon {
+  width: calc(var(--space-slot) * 3);
+  aspect-ratio: 1;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .desk__actions,
 .desk__tools,
 .selection-bar {
@@ -412,22 +422,23 @@ body {
 
 /*
  * Where the desk is too narrow for one row, the head takes two rows of controls: the brand's mark, Back to shelf, the
- * binder's name over the spread's position, and Binder settings; then Add cards and Select, and the turn controls at
- * the end. Each control takes its own cell of one grid, and the second row never wraps.
+ * binder's name over the spread's position, Undo, and Binder settings; then Add cards and Select, and the turn controls
+ * at the end, under Undo and Binder settings. Each control takes its own cell of one grid, and the second row never
+ * wraps. The fourth column is empty at rest; while selecting, Undo moves into it, left of the turn controls.
  */
 @container desk (width < 56rem) {
   .desk__head {
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
     /* The name's line, then the rest of a target's height for the position under it, a gap, and the second row. */
     grid-template-rows:
       calc(var(--type-title-large) * 1.2) calc(var(--target-size) - var(--type-title-large) * 1.2)
       var(--space-slot) var(--target-size);
     grid-template-areas:
-      'brand back name     name     settings'
-      'brand back position position settings'
-      '.     .    .        .        .'
-      'start start start   previous next';
+      'brand back name     name     undo     settings'
+      'brand back position position undo     settings'
+      '.     .    .        .        .        .'
+      'start start start   start    previous next';
     align-items: center;
     gap: 0 var(--space-slot);
     padding: 0 0 var(--space-slot);
@@ -476,6 +487,16 @@ body {
     padding-inline: calc(var(--space-slot) * 1.5);
   }
 
+  .desk__undo {
+    grid-area: undo;
+  }
+
+  /* The first row is the bar's while selecting, so Undo joins the turn controls on the second. */
+  .desk__head--selecting .desk__undo {
+    grid-row: start;
+    grid-column: span 1 / previous-start;
+  }
+
   .desk__previous {
     grid-area: previous;
   }
@@ -490,8 +511,8 @@ body {
    * row and paint over the tint, since they come after the bar. The brand is hidden under it.
    */
   .desk__bar {
-    grid-row: brand-start / start-end;
-    grid-column: brand-start / next-end;
+    grid-row: 1 / -1;
+    grid-column: 1 / -1;
     align-self: stretch;
     justify-self: stretch;
     align-content: flex-start;
@@ -500,7 +521,7 @@ body {
   }
 
   /* A disabled turn keeps an edge, since its muted fill all but vanishes on the tint. */
-  .desk__head--selecting .binder__turns .control {
+  .desk__head--selecting :is(.binder__turns .control, .desk__undo) {
     --control-disabled-edge: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
   }
 
@@ -539,6 +560,34 @@ body {
 
   .selection-bar__pages > .selection-bar__room {
     display: none;
+  }
+}
+
+/*
+ * Where the name's column with Undo beside it could not hold "Pages 100–101" on one line, the brand's mark gives up its
+ * column. Back to shelf, beside it, goes to the same place.
+ */
+@container desk (width < 22.5rem) {
+  .desk__head {
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      'back  name     name     undo     settings'
+      'back  position position undo     settings'
+      '.     .        .        .        .'
+      'start start    start    previous next';
+  }
+
+  .desk__brand {
+    display: none;
+  }
+
+  /*
+   * Where Clear and Done share the bar's second row with Undo and the turn controls, Done, a text button, keeps a
+   * target's width but less padding, so Clear keeps its floor.
+   */
+  .desk__bar .control--text {
+    min-width: var(--target-size);
+    padding-inline: calc(var(--space-slot) * 0.5);
   }
 }
 
