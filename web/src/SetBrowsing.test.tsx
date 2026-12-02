@@ -26,10 +26,8 @@ it('opens a set by name with all of its printings in set-code order', async () =
 
   const printings = within(await screen.findByRole('list', { name: 'Printings' }));
   expect(printings.getAllByRole('button')).toEqual([
-    printings.getByRole('button', {
-      name: /LOB-EN005.*Ultra Rare.*Dark Magician/,
-    }),
-    printings.getByRole('button', { name: /LOB-EN119.*Rare.*Pot of Greed/ }),
+    printings.getByRole('button', { name: 'Dark Magician LOB-EN005 · Ultra Rare' }),
+    printings.getByRole('button', { name: 'Pot of Greed LOB-EN119 · Rare' }),
   ]);
 });
 

@@ -1531,8 +1531,7 @@ html:has(.dialog-backdrop) {
 }
 
 .catalogue__card-label > span,
-.catalogue__printing-detail,
-.catalogue__rarity {
+.catalogue__printing-detail {
   color: var(--color-on-surface-variant);
   font-size: var(--type-body-small);
   line-height: 1.35;

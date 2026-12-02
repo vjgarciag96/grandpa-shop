@@ -21,7 +21,8 @@ const toggleNames = (group: HTMLElement) =>
     .map((button) => button.textContent);
 const printingRows = () =>
   within(screen.getByRole('list', { name: 'Printings' })).getAllByRole('button');
-const shownSetCodes = () => printingRows().map((row) => row.querySelector('strong')?.textContent);
+const shownSetCodes = () =>
+  printingRows().map((row) => row.querySelector('.catalogue__set-code')?.textContent);
 const pocket = (name: string) => screen.getByRole('button', { name });
 
 /** Mystical Elf, Common at LOB-002, LOB-E002, and LOB-EN002. */

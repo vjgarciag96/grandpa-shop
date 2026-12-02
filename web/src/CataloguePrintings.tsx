@@ -55,7 +55,7 @@ export function PrintingList({
             <PrintingRow
               key={`${printing.setCode} ${printing.rarity} ${printing.setName}`}
               entry={{ card, printing }}
-              detail={printing.setName}
+              title={printing.setName}
               catalogue={catalogue}
               aim={aim}
               onPrintingPress={onPrintingPress}
@@ -175,7 +175,7 @@ export function SetPrintingList({
                 <PrintingRow
                   key={`${entry.card.passcode} ${entry.printing.setCode} ${entry.printing.rarity}`}
                   entry={entry}
-                  detail={entry.card.name}
+                  title={entry.card.name}
                   catalogue={catalogue}
                   aim={aim}
                   onPrintingPress={onPrintingPress}
@@ -204,17 +204,21 @@ function BackToResults({ backButton, onBack }: Pick<ChooseProps, 'backButton' | 
   );
 }
 
-/** A printing that can be chosen or dragged: the card's image, the set code over the rarity, and [detail]. */
+/**
+ * A printing that can be chosen or dragged: the card's image, then [title] over the set code and rarity. Its accessible
+ * name starts with [title].
+ */
 function PrintingRow({
   entry: { card, printing },
-  detail,
+  title,
   catalogue,
   aim,
   onPrintingPress,
   onChoose,
 }: {
   entry: SetPrinting;
-  detail: string;
+  /** The card's name in a set's printings, or the set's name in a card's printings. */
+  title: string;
   catalogue: Catalogue;
 } & Pick<ChooseProps, 'aim' | 'onPrintingPress' | 'onChoose'>) {
   return (
@@ -235,9 +239,10 @@ function PrintingRow({
           draggable={false}
         />
         <span className="catalogue__printing-label">
-          <strong>{printing.setCode}</strong>
-          <span className="catalogue__rarity">{printing.rarity}</span>
-          <span className="catalogue__printing-detail">{detail}</span>
+          <strong>{title}</strong>{' '}
+          <span className="catalogue__printing-detail">
+            <span className="catalogue__set-code">{printing.setCode}</span> · {printing.rarity}
+          </span>
         </span>
       </button>
     </li>

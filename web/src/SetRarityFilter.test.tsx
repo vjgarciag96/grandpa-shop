@@ -11,7 +11,8 @@ import {
 const rarityGroup = () => screen.getByRole('group', { name: 'Rarity' });
 const printingRows = () =>
   within(screen.getByRole('list', { name: 'Printings' })).getAllByRole('button');
-const shownSetCodes = () => printingRows().map((row) => row.querySelector('strong')?.textContent);
+const shownSetCodes = () =>
+  printingRows().map((row) => row.querySelector('.catalogue__set-code')?.textContent);
 
 it('offers a rarity group over an opened set with several rarities', async () => {
   await openLostMillennium();

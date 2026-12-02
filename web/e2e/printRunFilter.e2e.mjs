@@ -66,7 +66,7 @@ for (const viewport of [
       assert.equal(await printingRows(panel).count(), 129, 'the LOB-EN printings are listed');
       assert.equal(
         await printingRows(panel)
-          .filter({ hasNotText: /^LOB-EN\d{3}/ })
+          .filter({ hasNotText: / LOB-EN\d{3} · / })
           .count(),
         0,
         'every listed printing is LOB-EN',
@@ -74,7 +74,7 @@ for (const viewport of [
       assert.deepEqual(
         await printingRows(panel)
           .filter({ hasText: 'Blue-Eyes White Dragon' })
-          .locator('strong')
+          .locator('.catalogue__set-code')
           .allTextContents(),
         ['LOB-EN001'],
       );
