@@ -34,6 +34,12 @@ export const filterCount = (panel) =>
 export const printingRows = (panel) =>
   panel.getByRole('list', { name: 'Printings' }).getByRole('button');
 
+/** The set code in each of `rows`' accessible names, "<title> <set code> · <rarity>". */
+export const shownSetCodes = (rows) =>
+  rows.evaluateAll((buttons) =>
+    buttons.map((button) => /(\S+) · [^·]+$/.exec(button.getAttribute('aria-label'))?.[1]),
+  );
+
 export async function chooseSuperAndUltra(panel) {
   const rarity = panel.getByRole('group', { name: 'Rarity' });
   await rarity.getByRole('button', { name: 'Super Rare 7', exact: true }).click();

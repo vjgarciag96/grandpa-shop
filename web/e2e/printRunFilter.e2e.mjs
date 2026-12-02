@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { withBuiltApp } from './builtSite.mjs';
+import { printingRows, shownSetCodes } from './lostMillennium.mjs';
 
 const SET_NAME = 'Legend of Blue Eyes White Dragon';
 
@@ -127,14 +128,6 @@ test('places the 129 LOB-EN printings from page 1, slot 1 to page 15, slot 3', a
     );
   });
 });
-
-const printingRows = (panel) => panel.getByRole('list', { name: 'Printings' }).getByRole('button');
-
-/** The set code in each of `rows`' accessible names, "<title> <set code> · <rarity>". */
-const shownSetCodes = (rows) =>
-  rows.evaluateAll((buttons) =>
-    buttons.map((button) => /(\S+) · [^·]+$/.exec(button.getAttribute('aria-label'))?.[1]),
-  );
 
 /** The count of printings the chosen filters leave, in the Filters group. */
 const filterCount = (panel) =>
