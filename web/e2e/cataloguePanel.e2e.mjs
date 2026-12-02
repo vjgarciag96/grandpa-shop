@@ -195,6 +195,22 @@ test("scrolls Back to results and the card's summary away with its printings in 
   });
 });
 
+/**
+ * The focused element: its tag and text, whether its whole box is inside the viewport, and its outline style, which is
+ * "none" when no focus ring shows.
+ */
+const focused = (page) =>
+  page.evaluate(() => {
+    const element = document.activeElement;
+    const box = element.getBoundingClientRect();
+    return {
+      tag: element.tagName,
+      text: element.textContent,
+      inView: box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth,
+      outline: getComputedStyle(element).outlineStyle,
+    };
+  });
+
 for (const viewport of [laptop, phone]) {
   test(`keeps a set's printings where they were scrolled when an empty pocket is aimed at, at ${viewport.width} px`, async (t) => {
     await withBuiltApp(viewport, serveLostMillennium, async (page) => {
@@ -207,13 +223,34 @@ for (const viewport of [laptop, phone]) {
       const after = await printingsScroll(panel).evaluate((element) => element.scrollTop);
       t.diagnostic(`scrollTop ${scrolled}px before aiming, ${after}px after`);
       assert.equal(after, scrolled, 'the printings stay where they were scrolled');
-      assert.equal(
-        await panel
-          .getByRole('button', { name: 'Back to results', exact: true })
-          .evaluate((element) => element === document.activeElement),
-        true,
-        'focus moves to Back to results',
+      assert.deepEqual(
+        { ...(await focused(page)), outline: undefined },
+        { tag: 'H2', text: 'Adding to page 1, slot 1', inView: true, outline: undefined },
+        'focus moves to the panel heading, in view',
       );
+    });
+  });
+
+  test(`shows a focus ring on the panel heading, in view, when a pocket is aimed at with the keyboard while a set's printings are scrolled, at ${viewport.width} px`, async (t) => {
+    await withBuiltApp(viewport, serveLostMillennium, async (page) => {
+      const panel = await openLostMillennium(page);
+      const scrolled = await scrollPrintings(panel, 900);
+      await page.getByRole('button', { name: 'Page 1, slot 1, empty', exact: true }).focus();
+
+      await page.keyboard.press('Enter');
+
+      await panel.getByRole('heading', { name: 'Adding to page 1, slot 1', exact: true }).waitFor();
+      const shown = await focused(page);
+      const after = await printingsScroll(panel).evaluate((element) => element.scrollTop);
+      t.diagnostic(
+        `focused ${JSON.stringify(shown)}; scrollTop ${scrolled}px before, ${after}px after`,
+      );
+      assert.deepEqual(
+        shown,
+        { tag: 'H2', text: 'Adding to page 1, slot 1', inView: true, outline: 'solid' },
+        'the heading has focus, in view, with a focus ring',
+      );
+      assert.equal(after, scrolled, 'the printings stay where they were scrolled');
     });
   });
 
@@ -233,6 +270,11 @@ for (const viewport of [laptop, phone]) {
       t.diagnostic(`scrollTop ${scrolled}px before Replace, ${after}px after`);
       assert.ok(scrolled > 0, `the printings were scrolled, to ${scrolled}px`);
       assert.equal(after, scrolled, 'the printings stay where they were scrolled');
+      assert.deepEqual(
+        { ...(await focused(page)), outline: undefined },
+        { tag: 'H2', text: 'Replacing Card TLM-EN050', inView: true, outline: undefined },
+        'focus moves to the panel heading, in view',
+      );
     });
   });
 }

@@ -1333,10 +1333,17 @@ html:has(.dialog-backdrop) {
 
 .catalogue__head h2 {
   margin: 0;
+  border-radius: calc(var(--radius-card) / 2);
   font-size: var(--type-title);
   font-weight: 500;
   line-height: 1.25;
   overflow-wrap: anywhere;
+}
+
+/* Aiming with a card or set open moves focus here, so a keyboard user sees where the next printing goes. */
+.catalogue__head h2:focus-visible {
+  outline: calc(var(--empty-slot-stroke) * 2) solid var(--color-primary);
+  outline-offset: calc(var(--empty-slot-stroke) * 2);
 }
 
 .catalogue__hint {

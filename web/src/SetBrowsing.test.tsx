@@ -70,6 +70,17 @@ it('returns focus to the set result when going back', async () => {
   expect(document.activeElement).toBe(await setResult());
 });
 
+it("moves focus to the panel's heading when an empty pocket is aimed at while a set is open", async () => {
+  const user = await searchForSet();
+  await user.click(await setResult());
+
+  await user.click(screen.getByRole('button', { name: 'Page 1, slot 1, empty' }));
+
+  expect(document.activeElement).toBe(
+    screen.getByRole('heading', { level: 2, name: 'Adding to page 1, slot 1' }),
+  );
+});
+
 it('retries loading a set after its printings fail to load', async () => {
   const { catalogue } = fakeCatalogue();
   vi.spyOn(catalogue, 'setPrintings').mockRejectedValueOnce(new Error('offline'));
