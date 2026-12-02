@@ -488,12 +488,12 @@ function BinderWorkspace({
   return (
     <main className={`desk${deskLayout}`}>
       <div className="desk__main" inert={workspaceInert}>
-        <header className="app-head">
-          <AppTitle onHome={onBack}>
-            <h2 ref={nameHeading} className="desk__binder-name" tabIndex={-1}>
-              {name}
-            </h2>
-          </AppTitle>
+        <header
+          className={
+            selecting ? 'app-head desk__head desk__head--selecting' : 'app-head desk__head'
+          }
+        >
+          <AppTitle onHome={onBack} />
           <div className="desk__actions">
             {/* The tools and the selection bar share one cell, so swapping them never resizes the head. */}
             <div className="desk__swap">
@@ -506,29 +506,33 @@ function BinderWorkspace({
                 inert={selecting}
                 aria-hidden={selecting || undefined}
               >
-                {/* An icon, so the head keeps one row on a laptop with Select beside Add cards. */}
                 <button
                   type="button"
-                  className="control control--icon control--text"
+                  className="control control--icon desk__back"
                   aria-label={text.shelf.back}
                   title={text.shelf.back}
                   onClick={onBack}
                 >
                   <span className="back-arrow" aria-hidden="true" />
                 </button>
+                <h2 ref={nameHeading} className="desk__binder-name" tabIndex={-1} title={name}>
+                  {name}
+                </h2>
                 <button
                   ref={settingsButton}
                   type="button"
-                  className="control control--tonal"
+                  className="control control--icon desk__settings"
                   aria-haspopup="dialog"
+                  aria-label={text.binderSettings.title}
+                  title={text.binderSettings.title}
                   onClick={onSettings}
                 >
-                  {text.binderSettings.title}
+                  <GearIcon />
                 </button>
                 <button
                   ref={addCards}
                   type="button"
-                  className="control control--tonal"
+                  className="control control--filled desk__add"
                   onClick={() => openPanel(null)}
                 >
                   <span aria-hidden="true">+</span> {text.binder.addCards}
@@ -536,7 +540,7 @@ function BinderWorkspace({
                 <button
                   ref={selectButton}
                   type="button"
-                  className="control control--tonal"
+                  className="control control--tonal desk__select"
                   disabled={copyCount(binder) === 0}
                   onClick={startSelectingFromTools}
                 >
@@ -558,7 +562,7 @@ function BinderWorkspace({
             <nav className="binder__turns" aria-label={text.binder.turns}>
               <button
                 type="button"
-                className="control control--icon control--tonal"
+                className="control control--icon control--tonal binder__turn binder__turn--back"
                 aria-label={text.binder.previousSpread}
                 disabled={!canGoBack}
                 onClick={() => turnSpread('back')}
@@ -570,7 +574,7 @@ function BinderWorkspace({
               </span>
               <button
                 type="button"
-                className="control control--icon control--tonal"
+                className="control control--icon control--tonal binder__turn binder__turn--forward"
                 aria-label={text.binder.nextSpread}
                 disabled={!canGoForward}
                 onClick={() => turnSpread('forward')}
@@ -677,6 +681,17 @@ function BinderWorkspace({
         />
       )}
     </main>
+  );
+}
+
+/** A gear: a toothed ring around a hole, drawn in the label colour. */
+function GearIcon() {
+  return (
+    <svg className="gear-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="8" strokeWidth="3.5" strokeDasharray="3.14 3.14" />
+      <circle cx="12" cy="12" r="6" strokeWidth="2" />
+      <circle cx="12" cy="12" r="2.5" strokeWidth="2" />
+    </svg>
   );
 }
 
