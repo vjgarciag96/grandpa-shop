@@ -28,7 +28,7 @@ import {
   type Shelf,
 } from './shelf';
 import { ShelfView } from './ShelfView';
-import { AppTitle } from './AppTitle';
+import { HomeBrand } from './HomeBrand';
 import { BinderSettingsDialog } from './BinderSettingsDialog';
 import {
   changeCondition,
@@ -488,21 +488,13 @@ function BinderWorkspace({
   return (
     <main className={`desk${deskLayout}`}>
       <div className="desk__main" inert={workspaceInert}>
-        <header
-          className={
-            selecting ? 'app-head desk__head desk__head--selecting' : 'app-head desk__head'
-          }
-        >
-          <AppTitle onHome={onBack} />
+        <header className={`app-head desk__head${selecting ? ' desk__head--selecting' : ''}`}>
+          <HomeBrand onHome={onBack} className="desk__brand" nameClassName="desk__brand-name" />
           <div className="desk__actions">
             {/* The tools and the selection bar share one cell, so swapping them never resizes the head. */}
             <div className="desk__swap">
               <div
-                className={
-                  selecting
-                    ? 'desk__tools desk__swap-item desk__swap-item--idle'
-                    : 'desk__tools desk__swap-item'
-                }
+                className={`desk__tools desk__swap-item${selecting ? ' desk__swap-item--idle' : ''}`}
                 inert={selecting}
                 aria-hidden={selecting || undefined}
               >
@@ -533,7 +525,7 @@ function BinderWorkspace({
                   <button
                     ref={addCards}
                     type="button"
-                    className="control control--filled desk__add"
+                    className="control control--filled"
                     onClick={() => openPanel(null)}
                   >
                     <span aria-hidden="true">+</span> {text.binder.addCards}
@@ -541,7 +533,7 @@ function BinderWorkspace({
                   <button
                     ref={selectButton}
                     type="button"
-                    className="control control--tonal desk__select"
+                    className="control control--tonal"
                     disabled={copyCount(binder) === 0}
                     onClick={startSelectingFromTools}
                   >
@@ -551,7 +543,7 @@ function BinderWorkspace({
               </div>
               <SelectionBar
                 idle={!selecting}
-                className={selecting ? 'desk__swap-item' : 'desk__swap-item desk__swap-item--idle'}
+                className={`desk__bar desk__swap-item${selecting ? '' : ' desk__swap-item--idle'}`}
                 count={selectedCount}
                 pages={pageChoices}
                 barRef={selectionBar}
@@ -564,7 +556,7 @@ function BinderWorkspace({
             <nav className="binder__turns" aria-label={text.binder.turns}>
               <button
                 type="button"
-                className="control control--icon control--tonal binder__turn binder__turn--back"
+                className="control control--icon control--tonal desk__previous"
                 aria-label={text.binder.previousSpread}
                 disabled={!canGoBack}
                 onClick={() => turnSpread('back')}
@@ -576,7 +568,7 @@ function BinderWorkspace({
               </span>
               <button
                 type="button"
-                className="control control--icon control--tonal binder__turn binder__turn--forward"
+                className="control control--icon control--tonal desk__next"
                 aria-label={text.binder.nextSpread}
                 disabled={!canGoForward}
                 onClick={() => turnSpread('forward')}

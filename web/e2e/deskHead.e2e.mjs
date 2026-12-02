@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { withBuiltApp } from './builtSite.mjs';
 import { placeElevenRares, serveLostMillennium } from './lostMillennium.mjs';
 import { selectionBar } from './selectionBar.mjs';
+import { nextFrames, openBinder1, resizeOpenBinder, turnUntil } from './desk.mjs';
 
 const phone = { width: 390, height: 844 };
 const laptop = { width: 1440, height: 900 };
-const tokens = JSON.parse(await readFile(new URL('../../design/tokens.json', import.meta.url)));
 
 /** A binder name of 40 characters, longer than the head has room for on a phone or a laptop. */
 const longName = 'Lost Millennium master set, every rarity';
@@ -181,6 +180,24 @@ test('hides the Grandpa Shop brand while selecting on a phone, where the bar tak
   });
 });
 
+test('still reads out the spread position after a turn while selecting on a phone', async (t) => {
+  await withBuiltApp(phone, serveLostMillennium, async (page) => {
+    await openWithElevenCopies(page);
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Next spread', exact: true }).click();
+
+    await page.getByRole('region', { name: 'Page 3', exact: true }).waitFor();
+    const head = await page.locator('.desk .app-head').ariaSnapshot();
+    const live = await page
+      .getByText('Pages 2–3', { exact: true })
+      .evaluate((label) => label.closest('[aria-live]')?.getAttribute('aria-live'));
+    t.diagnostic(`head as read:\n${head}\nposition's live region: ${live}`);
+    assert.match(head, /Pages 2–3/, 'the head still reads "Pages 2–3"');
+    assert.equal(live, 'polite', 'the position is still announced politely');
+  });
+});
+
 const narrowWidths = [320, 360, 390, 430];
 const spreads = [
   ['page 1', 1],
@@ -232,51 +249,71 @@ for (const width of [320, 768, 1024]) {
   });
 }
 
-test('keeps Add cards and Select side by side at 768px', async (t) => {
-  await withBuiltApp({ width: 768, height: 900 }, serveLostMillennium, async (page) => {
-    await openBinder1(page);
+for (const [at, viewport] of [
+  ['768px', { width: 768, height: 900 }],
+  ['1440px', laptop],
+]) {
+  test(`keeps Add cards and Select side by side at ${at}`, async (t) => {
+    await withBuiltApp(viewport, serveLostMillennium, async (page) => {
+      await openBinder1(page);
 
-    const add = await page.getByRole('button', { name: 'Add cards', exact: true }).boundingBox();
-    const select = await page.getByRole('button', { name: 'Select', exact: true }).boundingBox();
-    const gap = select.x - (add.x + add.width);
+      const add = await page.getByRole('button', { name: 'Add cards', exact: true }).boundingBox();
+      const select = await page.getByRole('button', { name: 'Select', exact: true }).boundingBox();
+      const gap = select.x - (add.x + add.width);
 
-    t.diagnostic(`Add cards ends at ${add.x + add.width}px, Select starts at ${select.x}px`);
-    assert.ok(gap >= 0 && gap <= 16, `Select follows Add cards ${gap}px after it`);
+      t.diagnostic(`Add cards ends at ${add.x + add.width}px, Select starts at ${select.x}px`);
+      assert.ok(gap >= 0 && gap <= 16, `Select follows Add cards ${gap}px after it`);
+      assert.equal(select.y, add.y, 'Select sits in the row of Add cards');
+    });
   });
-});
+}
 
-test('fills Add cards with the primary colour and draws Binder settings as a round icon', async (t) => {
+test('fills Add cards with the primary colour', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await openBinder1(page);
 
     const add = await page
       .getByRole('button', { name: 'Add cards', exact: true })
       .evaluate((button) => getComputedStyle(button).backgroundColor);
+
+    t.diagnostic(`Add cards ${add}`);
+    assert.equal(add, 'rgb(34, 75, 135)', 'Add cards is filled with primary');
+  });
+});
+
+test('draws Binder settings as a round icon with no label', async (t) => {
+  await withBuiltApp(laptop, serveLostMillennium, async (page) => {
+    await openBinder1(page);
+
     const settings = await page
       .getByRole('button', { name: 'Binder settings', exact: true })
       .evaluate((button) => ({
         width: button.getBoundingClientRect().width,
         height: button.getBoundingClientRect().height,
+        radius: parseFloat(getComputedStyle(button).borderTopLeftRadius),
         text: button.textContent,
       }));
 
-    t.diagnostic(`Add cards ${add}; Binder settings ${JSON.stringify(settings)}`);
-    assert.deepEqual(
-      { add, settings },
-      {
-        add: rgb(tokens.color.light.primary),
-        settings: { width: settings.height, height: settings.height, text: '' },
-      },
-    );
+    t.diagnostic(`Binder settings ${JSON.stringify(settings)}`);
+    assert.equal(settings.width, settings.height, 'Binder settings is as wide as it is tall');
+    assert.ok(settings.radius >= settings.height / 2, `its corners round it into a circle`);
+    assert.equal(settings.text, '', 'it shows no label');
   });
 });
 
-/** Opens Binder 1 from the shelf the app starts on and waits for its first page. */
-async function openBinder1(page) {
-  await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
-  await page.getByTestId('spread').waitFor();
-  await nextFrames(page);
-}
+test('shows only the mark of the Grandpa Shop brand on a phone, still named Grandpa Shop', async (t) => {
+  await withBuiltApp(phone, serveLostMillennium, async (page) => {
+    await openBinder1(page);
+
+    const brand = page.getByRole('button', { name: 'Grandpa Shop', exact: true });
+    const name = await brand.getByText('Grandpa Shop', { exact: true }).boundingBox();
+    const named = await brand.count();
+
+    t.diagnostic(`buttons named Grandpa Shop: ${named}; its name's box ${JSON.stringify(name)}`);
+    assert.equal(named, 1, 'the brand is still the button named Grandpa Shop');
+    assert.ok(name.width <= 1 && name.height <= 1, 'its name takes no room on screen');
+  });
+});
 
 /** Fills Binder 1 with The Lost Millennium's 11 rares and closes the catalogue. */
 async function openWithElevenCopies(page) {
@@ -340,23 +377,6 @@ async function headHeight(page) {
   return (await page.locator('.desk .app-head').boundingBox()).height;
 }
 
-/** Gives the open binder `pages` pages in Binder settings. */
-async function resizeOpenBinder(page, pages) {
-  await page.getByRole('button', { name: 'Binder settings', exact: true }).click();
-  const settings = page.getByRole('dialog', { name: 'Binder settings' });
-  await settings.getByRole('spinbutton', { name: 'Pages' }).fill(String(pages));
-  await settings.getByRole('button', { name: 'Save binder', exact: true }).click();
-  await settings.waitFor({ state: 'detached' });
-}
-
-/** Turns forward until the spread shows page `last`, which page 1 alone already does. */
-async function turnUntil(page, last) {
-  const shown = page.getByRole('region', { name: `Page ${last}`, exact: true });
-  while (!(await shown.isVisible())) {
-    await page.keyboard.press('ArrowRight');
-  }
-}
-
 /** The top edge of each named button, by name. */
 async function buttonTops(page, names) {
   const tops = {};
@@ -365,15 +385,3 @@ async function buttonTops(page, names) {
   }
   return tops;
 }
-
-/** `#224B87` as a browser reports a computed colour: `rgb(34, 75, 135)`. */
-function rgb(hex) {
-  const [red, green, blue] = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
-  return `rgb(${red}, ${green}, ${blue})`;
-}
-
-/** Let a resize or a swapped head reach the layout before measuring it. */
-const nextFrames = (page) =>
-  page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  );

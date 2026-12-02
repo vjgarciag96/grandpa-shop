@@ -1,5 +1,5 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
-import { AppTitle } from './AppTitle';
+import { ShelfBrand } from './ShelfBrand';
 import type { BinderCapacity } from './binder';
 import type { Deployment } from './deployment';
 import { NewBinderDialog } from './NewBinderDialog';
@@ -52,7 +52,7 @@ export function ShelfView({
     <main className="shelf">
       <div inert={creating || versionOpen}>
         <header className="app-head">
-          <AppTitle onVersion={openVersion} />
+          <ShelfBrand onVersion={openVersion} />
         </header>
         <section className="shelf__case" aria-labelledby={heading}>
           <h2 id={heading} className="shelf__title">

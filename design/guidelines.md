@@ -70,7 +70,7 @@ The app opens on the shelf (see Shelf in [CONTEXT.md](../CONTEXT.md)), never str
 
 An open binder's head leads with the binder's name. From the start:
 
-- **Brand.** The app mark and "Grandpa Shop", small, as on the shelf. In a binder they are one button, a pill `layout.minTargetPx` tall in `onSurfaceVariant`, that goes home to the shelf. Its accessible name is "Grandpa Shop", inside the level-1 heading, and its tooltip is "Back to shelf". On a desk narrower than 40rem it shows only the mark; the name stays the button's name.
+- **Brand.** The app mark and "Grandpa Shop", small, as on the shelf. In a binder they are one button, an icon-coloured pill `layout.minTargetPx` tall like any other control, that goes home to the shelf. Its accessible name is "Grandpa Shop", inside the level-1 heading, and its tooltip is "Back to shelf". On a narrow desk (below 56rem) it shows only the mark; the name is hidden from sight but stays the button's name.
 - **Back to shelf.** An icon control showing a back arrow (a shaft with an arrowhead, distinct from the spread-turn chevrons), named and titled "Back to shelf".
 - **Binder name.** The level-2 heading and the largest text in the head, in `onSurface` at weight 500: the headline, down to title large on a narrow window, on one line. A name too long for the room is cut off with an ellipsis and keeps its full text as a tooltip. It takes focus when the binder opens.
 - **Binder settings.** An icon control with a gear glyph, named and titled "Binder settings".
@@ -80,11 +80,11 @@ An open binder's head leads with the binder's name. From the start:
 Where the desk is at least 56rem wide, all of this is one row, and the name takes the room left over. On a narrower desk, which includes a phone, the head is a grid of two rows of controls that never wraps to a third:
 
 1. the brand, Back to shelf, the binder name with the position under it, and Binder settings at the end;
-2. Add cards and Select side by side, with `space.slot * 1.5` of side padding (`space.slot` on a desk under 21rem), then Previous spread and Next spread at the end.
+2. Add cards and Select side by side, with `space.slot * 1.5` of side padding, then Previous spread and Next spread at the end.
 
 On a 390×844 phone the spread starts at most 150px from the top.
 
-While selecting, the selection bar takes the place of Back to shelf, the binder name, Binder settings, Add cards, and Select, like an Android contextual bar: the binder name is hidden until selecting ends, and the spread-turn controls stay. The hidden controls keep their room, so the head never changes height. On a laptop's one-row head the brand stays and still goes home. On a narrow desk the bar takes both rows up to the turn controls, which stay at the end of the second row; when the spread shows two pages, the bar's last controls wrap onto the second row. There the brand and the position are hidden while selecting, so Done comes first on the way home, and the page buttons name the pages shown.
+While selecting, the selection bar takes the place of Back to shelf, the binder name, Binder settings, Add cards, and Select, like an Android contextual bar: the binder name is hidden until selecting ends, and the spread-turn controls stay. The hidden controls keep their room, so the head never changes height. On a laptop's one-row head the brand stays and still goes home. On a narrow desk the bar takes both rows up to the turn controls, which stay at the end of the second row; when the spread shows two pages, the bar's last controls wrap onto the second row. There the brand is hidden while selecting, so Done comes first on the way home. The position is hidden from sight, since the page buttons name the pages shown, but it is still read and still announces each turn.
 
 ## Binder page-turn
 
