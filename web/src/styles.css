@@ -1556,24 +1556,12 @@ html:has(.dialog-backdrop) {
   text-align: left;
 }
 
-.catalogue__summary {
-  display: grid;
-  gap: calc(var(--space-slot) * 0.25);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
+/* A card label whose name is a title-large heading. */
 .catalogue__summary h3 {
   margin: 0;
   font-size: var(--type-title-large);
   font-weight: 500;
   line-height: 1.25;
-}
-
-.catalogue__summary p {
-  margin: 0;
-  color: var(--color-on-surface-variant);
-  font-size: var(--type-body-small);
 }
 
 .catalogue__printings {

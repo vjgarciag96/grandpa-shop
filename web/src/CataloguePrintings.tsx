@@ -172,20 +172,6 @@ export function SetPrintingList({
   );
 }
 
-function BackToResults({ backButton, onBack }: Pick<ChooseProps, 'backButton' | 'onBack'>) {
-  return (
-    <button
-      ref={backButton}
-      type="button"
-      className="control control--text catalogue__back"
-      onClick={onBack}
-      autoFocus
-    >
-      <span className="back-arrow" aria-hidden="true" /> {text.catalogue.backToResults}
-    </button>
-  );
-}
-
 /**
  * The top of an opened card or set, inside its scroll area so that it scrolls away with the printings: Back to results
  * over the [name] and a [detail] line.
@@ -198,10 +184,18 @@ function OpenedSummary({
 }: Pick<ChooseProps, 'backButton' | 'onBack'> & { name: string; detail: string }) {
   return (
     <div className="catalogue__opened">
-      <BackToResults backButton={backButton} onBack={onBack} />
-      <div className="catalogue__summary">
+      <button
+        ref={backButton}
+        type="button"
+        className="control control--text catalogue__back"
+        onClick={onBack}
+        autoFocus
+      >
+        <span className="back-arrow" aria-hidden="true" /> {text.catalogue.backToResults}
+      </button>
+      <div className="catalogue__card-label catalogue__summary">
         <h3>{name}</h3>
-        <p>{detail}</p>
+        <span>{detail}</span>
       </div>
     </div>
   );
