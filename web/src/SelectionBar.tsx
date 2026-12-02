@@ -48,21 +48,23 @@ export function SelectionBar({
       <span className="selection-bar__count" role="status">
         {words.selected(count)}
       </span>
-      <PageButton key={first.page} choice={first} onSelectPage={onSelectPage} />
-      {/* A one-page spread keeps the second button's room, so turning never resizes the bar. */}
-      {second ? (
-        <PageButton key={second.page} choice={second} onSelectPage={onSelectPage} />
-      ) : (
-        <span
-          className="control control--tonal selection-bar__page selection-bar__room"
-          aria-hidden="true"
-        >
-          <PageLabel page={MAX_BINDER_PAGES} />
-        </span>
-      )}
+      <div className="selection-bar__pages">
+        <PageButton key={first.page} choice={first} onSelectPage={onSelectPage} />
+        {/* A one-page spread keeps the second button's room, so turning never resizes the bar. */}
+        {second ? (
+          <PageButton key={second.page} choice={second} onSelectPage={onSelectPage} />
+        ) : (
+          <span
+            className="control control--outlined selection-bar__page selection-bar__room"
+            aria-hidden="true"
+          >
+            <PageLabel page={MAX_BINDER_PAGES} />
+          </span>
+        )}
+      </div>
       <button
         type="button"
-        className="control control--tonal"
+        className="control control--outlined"
         aria-haspopup="dialog"
         aria-label={words.clear}
         title={words.clear}
@@ -88,7 +90,7 @@ function PageButton({
   return (
     <button
       type="button"
-      className="control control--tonal selection-bar__page"
+      className="control control--outlined selection-bar__page"
       aria-label={text.selection.page(page)}
       title={text.selection.page(page)}
       disabled={!hasCopies}
