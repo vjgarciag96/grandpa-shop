@@ -17,7 +17,7 @@ export function AppTitle({ onVersion, onHome }: Props) {
       <div className="app-identity">
         <h1>
           <button type="button" className="app-home" title={text.shelf.back} onClick={onHome}>
-            <span className="app-mark app-mark--home" aria-hidden="true" />
+            <span className="app-mark" aria-hidden="true" />
             <span className="app-home__name">{text.app.title}</span>
           </button>
         </h1>
