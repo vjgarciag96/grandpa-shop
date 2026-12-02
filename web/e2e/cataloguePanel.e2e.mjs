@@ -149,6 +149,30 @@ test('scrolls Back to results and the set summary away with the printings in the
   });
 });
 
+test("scrolls Back to results and the card's summary away with its printings in the 390×844 sheet", async (t) => {
+  await withBuiltApp(phone, serveWithDarkMagician, async (page) => {
+    await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
+    await page.getByRole('button', { name: 'Add cards', exact: true }).click();
+    const panel = page.getByRole('complementary', { name: 'Catalogue' });
+    await panel.getByRole('searchbox', { name: 'Search cards and sets' }).fill('dark');
+    await panel.getByRole('button', { name: /^Dark Magician / }).click();
+    const summary = panel.getByRole('heading', { name: 'Dark Magician', exact: true });
+
+    const { area, listAfter, back, head } = await wheelPrintings(page, panel, summary);
+
+    t.diagnostic(
+      `Back to results ends at ${back.y + back.height}px, the summary at ${head.y + head.height}px, ` +
+        `the scroll area starts at ${area.y}px`,
+    );
+    assert.ok(back.y + back.height <= area.y, 'Back to results has scrolled above the scroll area');
+    assert.ok(
+      head.y + head.height <= area.y,
+      "the card's summary has scrolled above the scroll area",
+    );
+    assert.equal(listAfter, area.height, 'the printings fill the whole scroll area');
+  });
+});
+
 for (const viewport of [laptop, phone, narrowWide]) {
   const label = `${viewport.width} px${viewport.font ? ' with Verdana' : ''}`;
 
