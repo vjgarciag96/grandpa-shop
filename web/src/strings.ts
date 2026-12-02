@@ -30,6 +30,11 @@ function countOf(count: number, noun: string, plural = `${noun}s`): string {
   return `${count} ${count === 1 ? noun : plural}`;
 }
 
+const printingCount = (count: number) => countOf(count, 'printing');
+
+/** "TLM-EN001 · Common": a printing's set code and rarity. */
+const printingDetail = (setCode: string, rarity: string) => `${setCode} · ${rarity}`;
+
 const copies = (count: number) => countOf(count, 'copy', 'copies');
 
 /** How a slot is named to the person using the binder, such as "Page 1, slot 3". */
@@ -240,7 +245,14 @@ export const text = {
     backToResults: 'Back to results',
     setCount: (count: number) => countOf(count, 'set'),
     cardCount: (count: number) => countOf(count, 'card'),
-    printingCount: (count: number) => countOf(count, 'printing'),
+    /** "TLM · 85 printings", under a set's name. */
+    setDetail: (prefix: string, printings: number) => `${prefix} · ${printingCount(printings)}`,
+    /** "Monster · 3 printings", under a card's name. */
+    cardDetail: (kind: string, printings: number) => `${kind} · ${printingCount(printings)}`,
+    printingDetail,
+    /** A printing row's accessible name: its title, the card's name or the set's, then its set code and rarity. */
+    printingName: (title: string, setCode: string, rarity: string) =>
+      `${title} ${printingDetail(setCode, rarity)}`,
     filters: 'Filters',
     rarity: 'Rarity',
     printRun: 'Print run',

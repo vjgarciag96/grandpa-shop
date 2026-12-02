@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { withBuiltApp } from './builtSite.mjs';
+import { printingRows, shownSetCodes } from './lostMillennium.mjs';
 
 const SET_NAME = 'Legend of Blue Eyes White Dragon';
 
@@ -65,17 +66,15 @@ for (const viewport of [
 
       assert.equal(await printingRows(panel).count(), 129, 'the LOB-EN printings are listed');
       assert.equal(
-        await printingRows(panel)
-          .filter({ hasNotText: /^LOB-EN\d{3}/ })
+        await panel
+          .getByRole('list', { name: 'Printings' })
+          .getByRole('button', { name: / LOB-EN\d{3} · [^·]+$/ })
           .count(),
-        0,
+        129,
         'every listed printing is LOB-EN',
       );
       assert.deepEqual(
-        await printingRows(panel)
-          .filter({ hasText: 'Blue-Eyes White Dragon' })
-          .locator('strong')
-          .allTextContents(),
+        await shownSetCodes(printingRows(panel).filter({ hasText: 'Blue-Eyes White Dragon' })),
         ['LOB-EN001'],
       );
       assert.equal(
@@ -129,8 +128,6 @@ test('places the 129 LOB-EN printings from page 1, slot 1 to page 15, slot 3', a
     );
   });
 });
-
-const printingRows = (panel) => panel.getByRole('list', { name: 'Printings' }).getByRole('button');
 
 /** The count of printings the chosen filters leave, in the Filters group. */
 const filterCount = (panel) =>

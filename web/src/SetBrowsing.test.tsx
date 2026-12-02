@@ -26,11 +26,26 @@ it('opens a set by name with all of its printings in set-code order', async () =
 
   const printings = within(await screen.findByRole('list', { name: 'Printings' }));
   expect(printings.getAllByRole('button')).toEqual([
-    printings.getByRole('button', {
-      name: /LOB-EN005.*Ultra Rare.*Dark Magician/,
-    }),
-    printings.getByRole('button', { name: /LOB-EN119.*Rare.*Pot of Greed/ }),
+    printings.getByRole('button', { name: 'Dark Magician LOB-EN005 · Ultra Rare' }),
+    printings.getByRole('button', { name: 'Pot of Greed LOB-EN119 · Rare' }),
   ]);
+});
+
+it("shows a set result's prefix and printing count under its name", async () => {
+  await searchForSet();
+
+  const result = await setResult();
+
+  expect(within(result).getByText('LOB · 2 printings')).toBeTruthy();
+});
+
+it("shows an opened set's prefix and printing count under its name", async () => {
+  const user = await searchForSet();
+
+  await user.click(await setResult());
+
+  const summary = within(screen.getByRole('complementary', { name: 'Catalogue' }));
+  expect(summary.getByText('LOB · 2 printings')).toBeTruthy();
 });
 
 it('places the selected printing from a set when the card has other printings', async () => {
@@ -53,6 +68,17 @@ it('returns focus to the set result when going back', async () => {
   await user.click(screen.getByRole('button', { name: 'Back to results' }));
 
   expect(document.activeElement).toBe(await setResult());
+});
+
+it("moves focus to the panel's heading when an empty pocket is aimed at while a set is open", async () => {
+  const user = await searchForSet();
+  await user.click(await setResult());
+
+  await user.click(screen.getByRole('button', { name: 'Page 1, slot 1, empty' }));
+
+  expect(document.activeElement).toBe(
+    screen.getByRole('heading', { level: 2, name: 'Adding to page 1, slot 1' }),
+  );
 });
 
 it('retries loading a set after its printings fail to load', async () => {

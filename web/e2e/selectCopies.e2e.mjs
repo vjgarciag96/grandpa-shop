@@ -314,7 +314,7 @@ async function headHeight(page) {
 }
 
 /**
- * Lays the desk tools out with a text Back to shelf showing its chevron and label, no Select, and no selection bar, in
+ * Lays the desk tools out with a text Back to shelf showing its back arrow and label, no Select, and no selection bar, in
  * the fonts this browser has. Throws when a part it changes is missing, so a renamed class cannot leave the head as it
  * is and pass.
  */
@@ -328,7 +328,7 @@ async function restoreToolsWithoutSelect(page) {
     find('.selection-bar').remove();
     const back = find('.desk__tools [aria-label="Back to shelf"]');
     back.className = 'control control--text';
-    back.innerHTML = '<span class="chevron chevron--back" aria-hidden="true"></span>Back to shelf';
+    back.innerHTML = '<span class="back-arrow" aria-hidden="true"></span>Back to shelf';
     const select = [...document.querySelectorAll('.desk__tools button')].find(
       (button) => button.textContent === 'Select',
     );

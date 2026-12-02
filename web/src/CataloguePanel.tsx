@@ -53,6 +53,7 @@ export function CataloguePanel({
   const results = useRef<HTMLDivElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const lastResult = useRef<{ id: string; scrollTop: number } | null>(null);
   const resultId = useId();
   const trimmed = query.trim();
@@ -73,7 +74,13 @@ export function CataloguePanel({
   }, [opened]);
 
   useLayoutEffect(() => {
-    (searchInput.current ?? backButton.current)?.focus();
+    if (searchInput.current) {
+      searchInput.current.focus();
+      return;
+    }
+    // With a card or set open, the heading says where the next printing goes and is always in view. Back to results
+    // may be scrolled away, and scrolling to it would send the printings back to the top.
+    heading.current?.focus({ preventScroll: true });
   }, [focusRequest]);
 
   function updateQuery(value: string) {
@@ -93,7 +100,9 @@ export function CataloguePanel({
     >
       <header className="catalogue__head">
         <div>
-          <h2>{title}</h2>
+          <h2 ref={heading} tabIndex={-1}>
+            {title}
+          </h2>
           {hint && <p className="catalogue__hint">{hint}</p>}
         </div>
         <button

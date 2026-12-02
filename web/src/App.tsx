@@ -561,7 +561,7 @@ function BinderWorkspace({
                 disabled={!canGoBack}
                 onClick={() => turnSpread('back')}
               >
-                <span className="chevron chevron--back" aria-hidden="true" />
+                <span className="chevron chevron--previous" aria-hidden="true" />
               </button>
               <span className="binder__position" aria-live="polite">
                 {pagesLabel(left, right)}
