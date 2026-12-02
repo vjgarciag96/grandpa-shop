@@ -95,12 +95,17 @@ function shownHeight(inner, outer) {
 
 const announcementLine = (page) => page.locator('.catalogue__announcement');
 
-/** The announcement line's height, and its scroll and client heights, which differ once its text is clamped. */
+/**
+ * The announcement line's height, and its scroll and client sizes: the heights differ once its text is clamped to two
+ * lines, and the widths once a line of it is cut off at the side.
+ */
 const measureAnnouncement = (page) =>
   announcementLine(page).evaluate((element) => ({
     height: element.getBoundingClientRect().height,
     scrollHeight: element.scrollHeight,
     clientHeight: element.clientHeight,
+    scrollWidth: element.scrollWidth,
+    clientWidth: element.clientWidth,
   }));
 
 const printingsScroll = (panel) => panel.locator('.catalogue__scroll');
@@ -256,7 +261,11 @@ for (const viewport of [laptop, phone, narrowWide]) {
       );
       assert.ok(
         after.scrollHeight <= after.clientHeight,
-        `nothing is clipped: ${after.scrollHeight}px of text in ${after.clientHeight}px`,
+        `nothing is clipped below: ${after.scrollHeight}px of text in ${after.clientHeight}px`,
+      );
+      assert.ok(
+        after.scrollWidth <= after.clientWidth,
+        `nothing is clipped at the side: ${after.scrollWidth}px of text in ${after.clientWidth}px`,
       );
       assert.equal(after.height, before.height, 'the announcement line keeps its height');
     });
@@ -283,7 +292,11 @@ for (const viewport of [laptop, phone, narrowWide]) {
       );
       assert.ok(
         after.scrollHeight <= after.clientHeight,
-        `nothing is clipped: ${after.scrollHeight}px of text in ${after.clientHeight}px`,
+        `nothing is clipped below: ${after.scrollHeight}px of text in ${after.clientHeight}px`,
+      );
+      assert.ok(
+        after.scrollWidth <= after.clientWidth,
+        `nothing is clipped at the side: ${after.scrollWidth}px of text in ${after.clientWidth}px`,
       );
       assert.equal(after.height, before.height, 'the announcement line keeps its height');
     });
