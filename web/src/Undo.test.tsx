@@ -211,6 +211,8 @@ describe('Ctrl+Z', () => {
     saveBinderWith({ 0: savedDarkMagician });
     const { user } = openApp();
     await setLightlyPlayed(user);
+    // Away from the Condition field, whose own Ctrl+Z the workspace leaves alone anyway.
+    screen.getByRole('button', { name: 'Close' }).focus();
 
     await pressCtrlZ(user);
 
