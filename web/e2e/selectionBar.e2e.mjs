@@ -14,11 +14,13 @@ const schemes = {
     primaryContainer: 'rgb(211, 227, 253)',
     onPrimaryContainer: 'rgb(21, 45, 82)',
     outline: 'rgb(121, 109, 88)',
+    disabledEdge: 'color(srgb 0.137255 0.117647 0.0862745 / 0.12) 0px 0px 0px 1px inset',
   },
   dark: {
     primaryContainer: 'rgb(30, 61, 107)',
     onPrimaryContainer: 'rgb(216, 229, 255)',
     outline: 'rgb(163, 152, 131)',
+    disabledEdge: 'color(srgb 0.929412 0.894118 0.827451 / 0.12) 0px 0px 0px 1px inset',
   },
 };
 
@@ -94,6 +96,33 @@ for (const [colorScheme, colours] of Object.entries(schemes)) {
       { colorScheme },
     );
   });
+
+  test(`mutes the disabled Clear selected to a faint edge in ${colorScheme}`, async (t) => {
+    await withBuiltApp(
+      laptop,
+      serveLostMillennium,
+      async (page) => {
+        await selectWithElevenCopies(page);
+
+        const look = await clearSelected(page).evaluate((element) => {
+          const style = getComputedStyle(element);
+          return {
+            disabled: element.disabled,
+            fill: style.backgroundColor,
+            edge: style.boxShadow,
+          };
+        });
+
+        t.diagnostic(`Clear selected at 0 selected: ${JSON.stringify(look)}`);
+        assert.deepEqual(
+          look,
+          { disabled: true, fill: 'rgba(0, 0, 0, 0)', edge: colours.disabledEdge },
+          'no fill and an onSurface edge at 12%',
+        );
+      },
+      { colorScheme },
+    );
+  });
 }
 
 test('lays the selection bar over the first row of a 390×844 phone head, no taller than the head at rest', async (t) => {
@@ -124,61 +153,153 @@ test('lays the selection bar over the first row of a 390×844 phone head, no tal
   });
 });
 
-for (const width of [320, 390, 768]) {
+/** Verdana where it is installed and DejaVu Sans on Linux: wider than the macOS system font, as CI's fonts are. */
+const wideFont = "'Verdana', 'DejaVu Sans', sans-serif";
+
+const narrowDesks = [
+  { width: 320 },
+  { width: 320, font: wideFont },
+  { width: 390 },
+  { width: 768 },
+  { width: 1024 },
+];
+
+for (const { width, font } of narrowDesks) {
+  const inFont = font ? ' in a wide font' : '';
   for (const [name, setUp] of [
     ['page 1', async () => {}],
     ['pages 2–3', turnToPages2And3],
   ]) {
-    test(`keeps the selection bar clear of the turn controls at ${width}px on ${name}`, async (t) => {
+    test(`tints both rows of the head behind every bar control and both turn controls at ${width}px${inFont} on ${name}`, async (t) => {
       await withBuiltApp({ width, height: 844 }, serveLostMillennium, async (page) => {
+        if (font) await page.addStyleTag({ content: `:root { --font-body: ${font} !important; }` });
         await selectWithElevenCopies(page);
 
         await setUp(page);
 
         await nextFrames(page);
-        const bar = await box(selectionBar(page));
-        const turns = [
-          await box(page.getByRole('button', { name: 'Previous spread', exact: true })),
-          await box(page.getByRole('button', { name: 'Next spread', exact: true })),
-        ];
-        t.diagnostic(`bar ${JSON.stringify(bar)}; turns ${JSON.stringify(turns)}`);
+        const problems = await tintProblems(page);
+        t.diagnostic(`problems: ${JSON.stringify(problems)}`);
         assert.deepEqual(
-          turns.filter(
-            (turn) =>
-              bar.x < turn.x + turn.width &&
-              turn.x < bar.x + bar.width &&
-              bar.y < turn.y + turn.height &&
-              turn.y < bar.y + bar.height,
-          ),
+          problems,
           [],
-          'no turn control sits on the bar',
+          'the tint holds every bar control and both turn controls, inside the viewport, and none of them overlap',
         );
       });
     });
   }
 }
 
-test('puts Clear selected one gap after Page 1 on a 768px desk too narrow for one row', async (t) => {
-  await withBuiltApp({ width: 768, height: 900 }, serveLostMillennium, async (page) => {
+/**
+ * What is wrong with the tint of a two-row head while selecting: a visible bar control or turn control outside it, a
+ * bar control on a turn control, or a tint that leaves the viewport. Empty when nothing is.
+ */
+function tintProblems(page) {
+  return page.evaluate(() => {
+    const tint = document.querySelector('.selection-bar').getBoundingClientRect();
+    const named = (control) => ({
+      name: control.getAttribute('aria-label') ?? control.textContent,
+      box: control.getBoundingClientRect(),
+    });
+    const bar = [...document.querySelectorAll('.selection-bar button')]
+      .filter((control) => control.checkVisibility({ visibilityProperty: true }))
+      .map(named);
+    const turns = [...document.querySelectorAll('.binder__turns button')].map(named);
+    const outside = [...bar, ...turns]
+      .filter(
+        ({ box }) =>
+          box.left < tint.left ||
+          box.right > tint.right ||
+          box.top < tint.top ||
+          box.bottom > tint.bottom,
+      )
+      .map(({ name }) => `${name} is off the tint`);
+    const overlapping = bar.flatMap((a) =>
+      turns
+        .filter(
+          (b) =>
+            a.box.left < b.box.right &&
+            b.box.left < a.box.right &&
+            a.box.top < b.box.bottom &&
+            b.box.top < a.box.bottom,
+        )
+        .map((b) => `${a.name} overlaps ${b.name}`),
+    );
+    const viewport = document.documentElement.clientWidth;
+    const leaves = tint.left < 0 || tint.right > viewport ? ['the tint leaves the viewport'] : [];
+    return [...outside, ...overlapping, ...leaves];
+  });
+}
+
+test('edges the disabled Previous spread on the tint of a 390×844 phone head', async (t) => {
+  await withBuiltApp(phone, serveLostMillennium, async (page) => {
+    await selectWithElevenCopies(page);
+
+    const previous = await page
+      .getByRole('button', { name: 'Previous spread', exact: true })
+      .evaluate((element) => ({
+        disabled: element.disabled,
+        edge: getComputedStyle(element).boxShadow,
+      }));
+
+    t.diagnostic(`Previous spread on page 1: ${JSON.stringify(previous)}`);
+    assert.deepEqual(
+      previous,
+      { disabled: true, edge: schemes.light.disabledEdge },
+      'page 1 has no spread before it, and its turn keeps an onSurface edge at 12%',
+    );
+  });
+});
+
+for (const { width, font } of [{ width: 1024 }, { width: 768 }, { width: 768, font: wideFont }]) {
+  const inFont = font ? ' in a wide font' : '';
+  test(`keeps Clear selected in place when turning from page 1 to pages 2–3 at ${width}px${inFont}`, async (t) => {
+    await withBuiltApp({ width, height: 900 }, serveLostMillennium, async (page) => {
+      if (font) await page.addStyleTag({ content: `:root { --font-body: ${font} !important; }` });
+      await selectWithElevenCopies(page);
+      await nextFrames(page);
+      const onPage1 = await box(clearSelected(page));
+
+      await turnToPages2And3(page);
+
+      await nextFrames(page);
+      const onPages2And3 = await box(clearSelected(page));
+      t.diagnostic(
+        `Clear selected at ${onPage1.x},${onPage1.y} on page 1, ${onPages2And3.x},${onPages2And3.y} on pages 2–3`,
+      );
+      assert.deepEqual(
+        { x: onPages2And3.x, y: onPages2And3.y },
+        { x: onPage1.x, y: onPage1.y },
+        'Clear selected does not move',
+      );
+    });
+  });
+}
+
+for (const viewport of [laptop, { width: 320, height: 844 }]) {
+  test(`draws Clear selected as a pill at least 72px wide at ${viewport.width}px`, async (t) => {
+    await withBuiltApp(viewport, serveLostMillennium, async (page) => {
+      await selectWithElevenCopies(page);
+
+      const clear = await box(clearSelected(page));
+
+      t.diagnostic(`Clear selected is ${clear.width}px wide`);
+      assert.ok(clear.width >= 72, `Clear selected is ${clear.width}px wide, at least 72px`);
+    });
+  });
+}
+
+test('ends the selection bar one padding after Done on a laptop, with the page beyond it', async (t) => {
+  await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await selectWithElevenCopies(page);
 
     await nextFrames(page);
 
-    const count = await box(selectionBar(page).getByRole('status'));
-    const page1 = await box(selectPageButton(page, 1));
-    const clear = await box(clearSelected(page));
-    const gaps = {
-      countToPage1: page1.x - (count.x + count.width),
-      page1ToClear: clear.x - (page1.x + page1.width),
-    };
-    t.diagnostic(
-      `gaps: count to Page 1 ${gaps.countToPage1}px, Page 1 to Clear ${gaps.page1ToClear}px`,
-    );
-    assert.deepEqual(
-      gaps,
-      { countToPage1: gaps.countToPage1, page1ToClear: gaps.countToPage1 },
-      'no hidden room sits between Page 1 and Clear',
-    );
+    const bar = await box(selectionBar(page));
+    const done = await box(selectionBar(page).getByRole('button', { name: 'Done', exact: true }));
+    const afterDone = bar.x + bar.width - (done.x + done.width);
+    t.diagnostic(`bar ${bar.x}–${bar.x + bar.width}px; Done ends at ${done.x + done.width}px`);
+    assert.equal(afterDone, 8, 'the tint ends 8px after Done');
   });
 });
 

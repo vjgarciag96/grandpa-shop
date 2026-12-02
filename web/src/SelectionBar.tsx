@@ -64,7 +64,7 @@ export function SelectionBar({
       </div>
       <button
         type="button"
-        className="control control--outlined"
+        className="control control--outlined selection-bar__clear"
         aria-haspopup="dialog"
         aria-label={words.clear}
         title={words.clear}

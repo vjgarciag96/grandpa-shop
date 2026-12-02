@@ -342,6 +342,16 @@ body {
   padding-inline: calc(var(--space-slot) * 1.5);
 }
 
+/* Where the bar is one row, it hugs its controls and ends after Done; the rest of the cell is the page. */
+.desk__bar {
+  justify-self: start;
+}
+
+/* A short label, so a floor keeps Clear a pill with room around its word. */
+.selection-bar__clear {
+  min-width: calc(var(--space-slot) * 9);
+}
+
 /*
  * Two equal columns for the page buttons, each as wide as the widest. A one-page spread's button spans both, over the
  * room it keeps for a second one, so no hole opens in the bar before Clear.
@@ -470,37 +480,23 @@ body {
   }
 
   /*
-   * While selecting, the bar's tint takes the first row, reaching into the desk's side padding, so it never sits
-   * behind the turn controls at the end of the second row. When the spread shows two pages, its last controls wrap
-   * out of the tint onto the second row, before the turn controls. The brand is hidden under it.
+   * While selecting, the bar's tint is one block over both rows and the full width of the head, reaching into the
+   * desk's side padding. Its controls wrap onto the second row before the turn controls, which stay at the end of that
+   * row and paint over the tint, since they come after the bar. The brand is hidden under it.
    */
   .desk__bar {
-    grid-row: brand-start / brand-end;
+    grid-row: brand-start / start-end;
     grid-column: brand-start / next-end;
     align-self: stretch;
+    justify-self: stretch;
     align-content: flex-start;
     margin-inline: calc(var(--space-slot) * -1);
     row-gap: var(--space-slot);
   }
 
-  /*
-   * Tighter buttons, so the count and both page buttons fit on the first row in a wide font, and what wraps onto the
-   * second row stays clear of the turn controls at its end.
-   */
-  .desk__bar .control {
-    padding-inline: var(--space-slot);
-  }
-
-  /*
-   * The page buttons wrap one by one, and the bar may take two rows anyway, so a one-page spread keeps no room and
-   * Clear follows its page button.
-   */
-  .desk__bar .selection-bar__pages {
-    display: contents;
-  }
-
-  .selection-bar__pages > .selection-bar__room {
-    display: none;
+  /* A disabled turn keeps an edge, since its muted fill all but vanishes on the tint. */
+  .desk__head--selecting .binder__turns .control {
+    --control-disabled-edge: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
   }
 
   .desk__head--selecting .desk__brand {
@@ -519,6 +515,25 @@ body {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/*
+ * Where the bar's first row cannot hold the count, both page buttons' room, Clear, and Done in a wide font, its
+ * buttons are tighter, so the count and both page buttons still fit on the first row, and the page buttons wrap one by
+ * one. The bar may take two rows anyway, so a one-page spread keeps no room and Clear follows its page button.
+ */
+@container desk (width < 32rem) {
+  .desk__bar .control {
+    padding-inline: var(--space-slot);
+  }
+
+  .desk__bar .selection-bar__pages {
+    display: contents;
+  }
+
+  .selection-bar__pages > .selection-bar__room {
+    display: none;
   }
 }
 
