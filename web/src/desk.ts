@@ -61,7 +61,8 @@ export function undoneDesk(desk: DeskState): DeskState {
   if (!opened || !step) return desk;
   const { binder, ...interaction } = restoredAt(
     { ...desk.interaction, binder: opened.binder },
-    step,
+    step.binder,
+    step.message,
   );
   return {
     ...desk,

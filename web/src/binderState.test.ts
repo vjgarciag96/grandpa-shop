@@ -459,11 +459,11 @@ it('changes nothing when changing the condition of an empty pocket', () => {
 
 describe('restoring an earlier binder', () => {
   const before = place(emptyBinder(), first, magician);
-  const step = { binder: before, message: 'Removed SDY-006 from page 1, slot 1.' };
+  const message = 'Removed SDY-006 from page 1, slot 1.';
   const nowFilled = place(place(emptyBinder(), first, magician), second, pot);
 
   it('puts back the earlier binder and announces what it undid', () => {
-    const after = restoredAt(binderState(emptyBinder()), step);
+    const after = restoredAt(binderState(emptyBinder()), before, message);
 
     expect([after.binder, after.moveAnnouncement.text]).toEqual([
       before,
@@ -474,7 +474,7 @@ describe('restoring an earlier binder', () => {
   it('keeps selecting with only the selected pockets still filled, reselecting none', () => {
     const current = { ...binderState(nowFilled), selection: [second] };
 
-    const after = restoredAt(current, { ...step, binder: emptyBinder() });
+    const after = restoredAt(current, emptyBinder(), message);
 
     expect(after.selection).toEqual([]);
   });
@@ -482,7 +482,7 @@ describe('restoring an earlier binder', () => {
   it('keeps the selected pockets that are still filled', () => {
     const current = { ...binderState(nowFilled), selection: [first, second] };
 
-    const after = restoredAt(current, step);
+    const after = restoredAt(current, before, message);
 
     expect(after.selection).toEqual([first]);
   });
@@ -493,7 +493,7 @@ describe('restoring an earlier binder', () => {
       aim: { kind: 'target' as const, address: first },
     };
 
-    const after = restoredAt(current, step);
+    const after = restoredAt(current, before, message);
 
     expect(after.aim).toBeNull();
   });
@@ -502,7 +502,7 @@ describe('restoring an earlier binder', () => {
     const aim = { kind: 'target' as const, address: first };
     const current = { ...binderState(nowFilled), aim };
 
-    const after = restoredAt(current, step);
+    const after = restoredAt(current, before, message);
 
     expect(after.aim).toBe(aim);
   });
@@ -511,7 +511,7 @@ describe('restoring an earlier binder', () => {
     const aim = { kind: 'holding' as const, ...knight };
     const current = { ...binderState(emptyBinder()), aim };
 
-    const after = restoredAt(current, step);
+    const after = restoredAt(current, before, message);
 
     expect(after.aim).toBe(aim);
   });
