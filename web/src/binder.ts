@@ -60,6 +60,14 @@ export function emptyBinder(capacity: BinderCapacity = DEFAULT_BINDER_CAPACITY):
   return { capacity, slots: emptySlots(capacity) };
 }
 
+/**
+ * A binder of the same capacity with a new copy, of the same printing and condition, in each slot that holds one. The
+ * new copies are not the source's: moving or removing one in either binder leaves the other binder as it is.
+ */
+export function duplicateBinderContents(binder: Binder): Binder {
+  return { capacity: binder.capacity, slots: binder.slots.map((copy) => copy && { ...copy }) };
+}
+
 export type BinderResize =
   | { readonly kind: 'resized'; readonly binder: Binder }
   | { readonly kind: 'occupied'; readonly address: SlotAddress };

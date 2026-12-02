@@ -21,10 +21,13 @@ import { loadShelf } from './savedShelf';
 import {
   addBinder,
   closeBinder,
+  duplicateOpenBinder,
   lastOpenedBinder,
+  nameForDuplicate,
   openBinder,
   openedBinder,
   replaceOpenBinder,
+  type BinderAddition,
   type Shelf,
 } from './shelf';
 import { ShelfView } from './ShelfView';
@@ -170,14 +173,25 @@ export default function App({
     setState((current) => resetWorkspace(current, openBinder(current.shelf, index)));
   };
 
-  const createBinder = (name: string, capacity: BinderCapacity) => {
-    const addition = addBinder(shelf, name, capacity);
+  /** Adds a binder with `add` and opens it, or says why its name was refused. */
+  const openAddedBinder = (add: (shelf: Shelf) => BinderAddition) => {
+    const addition = add(shelf);
     if (addition.kind !== 'added') return addition.kind;
     returnFocus(binderNameAtTop);
     setState((current) => {
-      const added = current.shelf === shelf ? addition : addBinder(current.shelf, name, capacity);
+      const added = current.shelf === shelf ? addition : add(current.shelf);
       return added.kind === 'added' ? resetWorkspace(current, added.shelf) : current;
     });
+  };
+
+  const createBinder = (name: string, capacity: BinderCapacity) =>
+    openAddedBinder((current) => addBinder(current, name, capacity));
+
+  const duplicateBinder = (name: string) => {
+    const problem = openAddedBinder((current) => duplicateOpenBinder(current, name));
+    // The duplicate opens, so focus goes to its name heading instead of back to Binder settings.
+    if (!problem) setSettingsOpen(false);
+    return problem;
   };
 
   const leaveBinder = () => {
@@ -220,7 +234,9 @@ export default function App({
           capacity={binder.capacity}
           copies={copyCount(binder)}
           emptyPages={emptyPagesMove.kind === 'moved' ? emptyPagesMove : null}
+          suggestedName={nameForDuplicate(shelf, name)}
           onSave={(capacity) => saveCapacity(binder, capacity)}
+          onDuplicate={duplicateBinder}
           onMoveEmptyPages={moveOpenBinderEmptyPages}
           onClear={clearOpenBinder}
           onClose={closeSettings}

@@ -26,7 +26,7 @@ The named binders in the collection, in the order they were added. At most one b
 
 ## Binder
 
-A physical binder of pages.
+A physical binder of pages. Duplicating a binder makes a new binder with the same capacity and a new copy, of the same printing and condition, in each slot that held one.
 
 ## Page
 

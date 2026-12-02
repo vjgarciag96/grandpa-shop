@@ -20,8 +20,7 @@ export function NewBinderDialog({ onCreate, onClose }: Props) {
           action={words.create}
           onSubmit={(capacity, fields) => {
             const problem = onCreate(String(fields.get('name') ?? ''), capacity);
-            if (problem === 'blank-name') return words.blankName;
-            if (problem === 'duplicate-name') return words.duplicateName;
+            return problem && words.nameProblem[problem];
           }}
         >
           <label>

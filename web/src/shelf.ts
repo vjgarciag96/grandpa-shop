@@ -1,4 +1,4 @@
-import { emptyBinder, type Binder, type BinderCapacity } from './binder';
+import { duplicateBinderContents, emptyBinder, type Binder, type BinderCapacity } from './binder';
 import { text } from './strings';
 
 export type ShelfBinder = { readonly name: string; readonly binder: Binder };
@@ -28,17 +28,53 @@ export function initialShelf(binder = emptyBinder()): Shelf {
 }
 
 export function addBinder(shelf: Shelf, name: string, capacity?: BinderCapacity): BinderAddition {
+  return appendBinder(shelf, name, emptyBinder(capacity));
+}
+
+/**
+ * Adds a binder named `name` after the last one, with the capacity of the open binder and a new copy, of the same
+ * printing and condition, in each slot that holds one. Opens it. Refuses a blank or taken name like addBinder.
+ * A binder must be open.
+ */
+export function duplicateOpenBinder(shelf: Shelf, name: string): BinderAddition {
+  const source = openedBinder(shelf);
+  if (!source) throw new RangeError('No binder is open to duplicate');
+  return appendBinder(shelf, name, duplicateBinderContents(source.binder));
+}
+
+/** A duplicate's name: the source's name and a number from 2, so that "Binder 1" gives "Binder 1 (2)". */
+const numbered = (name: string, number: number) => `${name} (${number})`;
+const NUMBERED = /^(.*) \(\d+\)$/;
+
+/**
+ * A free name for a duplicate of the binder named `name`: `name (2)`, then (3), (4)… When `name` is itself numbered
+ * after a binder on the shelf, as "Binder 1 (2)" is after "Binder 1", the number is replaced rather than added to.
+ */
+export function nameForDuplicate(shelf: Shelf, name: string): string {
+  const numberedAfter = NUMBERED.exec(name)?.[1];
+  const base = numberedAfter !== undefined && isTaken(shelf, numberedAfter) ? numberedAfter : name;
+  for (let number = 2; ; number++) {
+    const suggestion = numbered(base, number);
+    if (!isTaken(shelf, suggestion)) return suggestion;
+  }
+}
+
+function appendBinder(shelf: Shelf, name: string, binder: Binder): BinderAddition {
   const trimmed = name.trim();
   if (!trimmed) return { kind: 'blank-name' };
-  if (shelf.binders.some((entry) => entry.name === trimmed)) return { kind: 'duplicate-name' };
+  if (isTaken(shelf, trimmed)) return { kind: 'duplicate-name' };
 
   return {
     kind: 'added',
     shelf: {
-      binders: [...shelf.binders, { name: trimmed, binder: emptyBinder(capacity) }],
+      binders: [...shelf.binders, { name: trimmed, binder }],
       showing: { kind: 'binder', index: shelf.binders.length },
     },
   };
+}
+
+function isTaken(shelf: Shelf, name: string): boolean {
+  return shelf.binders.some((entry) => entry.name === name);
 }
 
 export function openBinder(shelf: Shelf, index: number): Shelf {

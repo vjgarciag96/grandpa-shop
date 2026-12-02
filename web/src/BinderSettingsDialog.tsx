@@ -1,11 +1,16 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { BinderForm } from './BinderForm';
 import { ClearConfirmation } from './ClearConfirmation';
 import { Confirmation } from './Confirmation';
 import { Dialog } from './Dialog';
+import { DuplicateBinderDialog } from './DuplicateBinderDialog';
 import type { BinderCapacity } from './binder';
+import type { NameProblem } from './shelf';
 import { text } from './strings';
 import { useFocusReturn } from './useFocusReturn';
+
+/** A dialog that stacks over the settings, named for the action that opens it. */
+type Stacked = 'move' | 'duplicate' | 'clear';
 
 type Props = {
   name: string;
@@ -13,7 +18,11 @@ type Props = {
   copies: number;
   /** What moving empty pages to the back would do; null when no empty page sits before a page with copies. */
   emptyPages: { readonly moved: number; readonly filled: number } | null;
+  /** The name a duplicate is offered under. */
+  suggestedName: string;
   onSave: (capacity: BinderCapacity) => string | undefined;
+  /** Duplicates the binder as `name`; a problem keeps the duplicate dialog open. */
+  onDuplicate: (name: string) => NameProblem | undefined;
   onMoveEmptyPages: () => void;
   onClear: () => void;
   onClose: () => void;
@@ -24,23 +33,30 @@ export function BinderSettingsDialog({
   capacity,
   copies,
   emptyPages,
+  suggestedName,
   onSave,
+  onDuplicate,
   onMoveEmptyPages,
   onClear,
   onClose,
 }: Props) {
   const words = text.binderSettings;
-  const [opened, setOpened] = useState<'clear' | 'move' | null>(null);
+  const [opened, setOpened] = useState<Stacked | null>(null);
   // A move confirmation with nothing left to move is not shown, so settings never stays inert behind no dialog.
-  const confirming = opened === 'move' && emptyPages === null ? null : opened;
+  const stacked = opened === 'move' && emptyPages === null ? null : opened;
   const moveButton = useRef<HTMLButtonElement>(null);
+  const duplicateButton = useRef<HTMLButtonElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
-  // The opener stays in the inert settings until the confirmation is gone, so focus waits for that render.
-  const returnFocus = useFocusReturn(confirming !== null);
+  const openers: Record<Stacked, RefObject<HTMLButtonElement | null>> = {
+    move: moveButton,
+    duplicate: duplicateButton,
+    clear: clearButton,
+  };
+  // The opener stays in the inert settings until the stacked dialog is gone, so focus waits for that render.
+  const returnFocus = useFocusReturn(stacked !== null);
 
   const cancel = () => {
-    const opener = confirming === 'move' ? moveButton : clearButton;
-    returnFocus(() => opener.current);
+    if (stacked !== null) returnFocus(() => openers[stacked].current);
     setOpened(null);
   };
 
@@ -50,7 +66,7 @@ export function BinderSettingsDialog({
         title={words.title}
         subtitle={name}
         className="binder-dialog"
-        inert={confirming !== null}
+        inert={stacked !== null}
         onClose={onClose}
       >
         <div className="binder-dialog__body">
@@ -69,6 +85,17 @@ export function BinderSettingsDialog({
           </div>
           <div className="binder-dialog__action">
             <button
+              ref={duplicateButton}
+              type="button"
+              className="control control--text"
+              aria-haspopup="dialog"
+              onClick={() => setOpened('duplicate')}
+            >
+              {text.duplicate.action}
+            </button>
+          </div>
+          <div className="binder-dialog__action">
+            <button
               ref={clearButton}
               type="button"
               className="control control--danger"
@@ -81,7 +108,7 @@ export function BinderSettingsDialog({
           </div>
         </div>
       </Dialog>
-      {confirming === 'move' && emptyPages && (
+      {stacked === 'move' && emptyPages && (
         <Confirmation
           title={text.emptyPages.title(emptyPages.moved)}
           body={text.emptyPages.body(emptyPages.filled)}
@@ -91,7 +118,15 @@ export function BinderSettingsDialog({
           onClose={cancel}
         />
       )}
-      {confirming === 'clear' && (
+      {stacked === 'duplicate' && (
+        <DuplicateBinderDialog
+          name={name}
+          suggestion={suggestedName}
+          onDuplicate={onDuplicate}
+          onClose={cancel}
+        />
+      )}
+      {stacked === 'clear' && (
         <ClearConfirmation
           title={text.clear.binderTitle(name)}
           count={copies}

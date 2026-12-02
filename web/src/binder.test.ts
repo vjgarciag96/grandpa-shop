@@ -6,6 +6,7 @@ import {
   clearSlots,
   copyCount,
   DEFAULT_BINDER_CAPACITY,
+  duplicateBinderContents,
   emptyBinder,
   firstSpreadPage,
   isBinderCapacity,
@@ -326,6 +327,30 @@ describe('removeCopy', () => {
     const removal = removeCopy(emptyBinder(), { page: 2, position: 4 }, darkMagicianCopy);
 
     expect(removal).toEqual({ kind: 'refused' });
+  });
+});
+
+describe('duplicateBinderContents', () => {
+  it('gives the duplicate copies that removing from the source refuses', () => {
+    const source = place(emptyBinder(), { page: 2, position: 4 }, darkMagicianCopy);
+    const duplicated = slotAt(duplicateBinderContents(source), { page: 2, position: 4 });
+    if (!duplicated) throw new Error('Expected the duplicate to hold a copy on page 2, slot 5');
+
+    const removal = removeCopy(source, { page: 2, position: 4 }, duplicated);
+
+    expect(removal).toEqual({ kind: 'refused' });
+  });
+
+  it('files the same printing and condition at the same slot, in the same capacity', () => {
+    const source = place(
+      emptyBinder({ grid: 2, pages: 2 }),
+      { page: 2, position: 1 },
+      darkMagicianCopy,
+    );
+
+    const duplicate = duplicateBinderContents(source);
+
+    expect(duplicate).toEqual(source);
   });
 });
 

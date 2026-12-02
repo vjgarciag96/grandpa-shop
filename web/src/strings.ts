@@ -1,6 +1,7 @@
 import type { Aim } from './aim';
 import type { Copy, SlotAddress } from './binder';
 import type { MonsterStats, Price } from './catalogue';
+import type { NameProblem } from './shelf';
 
 export function catalogueHeading(
   aim: Aim | null,
@@ -169,8 +170,11 @@ export const text = {
     defaultName: 'Binder 1',
     name: 'Binder name',
     create: 'Create binder',
-    blankName: 'Enter a binder name.',
-    duplicateName: 'A binder already uses this name.',
+    /** Why a binder's name was refused, for every way a name can be refused. */
+    nameProblem: {
+      'blank-name': 'Enter a binder name.',
+      'duplicate-name': 'A binder already uses this name.',
+    } satisfies Record<NameProblem, string>,
   },
   binderSettings: {
     title: 'Binder settings',
@@ -195,6 +199,11 @@ export const text = {
   },
   confirmation: {
     cancel: 'Cancel',
+  },
+  duplicate: {
+    action: 'Duplicate binder',
+    title: (name: string) => `Duplicate ${name}`,
+    confirm: 'Duplicate binder',
   },
   emptyPages: {
     action: 'Move empty pages to the back',
