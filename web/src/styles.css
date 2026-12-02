@@ -1340,10 +1340,15 @@ html:has(.dialog-backdrop) {
   font-size: var(--type-body-small);
 }
 
+/* One line whatever it says, so the list below never jumps; the full text stays in the DOM to be announced. */
 .catalogue__announcement {
-  min-height: 1lh;
+  box-sizing: content-box;
+  height: 1lh;
   margin: 0;
   padding: calc(var(--space-slot) * 0.5) calc(var(--space-slot) * 2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--color-primary);
   font-size: var(--type-body-small);
   font-weight: 600;
