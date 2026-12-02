@@ -51,6 +51,7 @@ import { announced, silenced } from './announcement';
 import { LiveRegion } from './LiveRegion';
 import { panelBesideFrom, STACK_BELOW_PX } from './tokens';
 import { useMediaQuery, useMinimumViewportWidth } from './useMediaQuery';
+import { boardMarker } from './pocketsOnPage';
 import { useDragToPocket } from './useDragToPocket';
 import { useFocusReturn } from './useFocusReturn';
 import { useShelfPersistence } from './useShelfPersistence';
@@ -426,19 +427,30 @@ function BinderWorkspace({
   };
 
   const allowedDrags = useMemo(
-    () => ({ canDragPrinting, canMoveCopy, spread, turning }),
-    [canDragPrinting, canMoveCopy, spread, turning],
+    () => ({
+      canDragPrinting,
+      canMoveCopy,
+      spread,
+      turning,
+      canTurnBack: canGoBack,
+      canTurnForward: canGoForward,
+    }),
+    [canDragPrinting, canMoveCopy, spread, turning, canGoBack, canGoForward],
   );
-  const { drag, start: startDrag } = useDragToPocket(allowedDrags, (drop) => {
-    switch (drop.kind) {
-      case 'place':
-        return fileCopy(drop.to, drop.card, drop.printing);
-      case 'move':
-        return moveHeldCopy(drop.to, drop.from, drop.copy);
-      case 'remove':
-        return removeHeldCopy(drop.from, drop.copy);
-    }
-  });
+  const { drag, start: startDrag } = useDragToPocket(
+    allowedDrags,
+    (drop) => {
+      switch (drop.kind) {
+        case 'place':
+          return fileCopy(drop.to, drop.card, drop.printing);
+        case 'move':
+          return moveHeldCopy(drop.to, drop.from, drop.copy);
+        case 'remove':
+          return removeHeldCopy(drop.from, drop.copy);
+      }
+    },
+    turnSpread,
+  );
   /**
    * Takes back the last change, except mid-drag or mid-turn. A focused control the change back disables, such as Select
    * page for a page left empty, hands focus to Done while selecting and to Add cards otherwise.
@@ -627,6 +639,7 @@ function BinderWorkspace({
         <div className="desk__binder">
           <div
             className="binder"
+            {...boardMarker()}
             style={{ '--pocket-columns': binder.capacity.grid } as CSSProperties}
           >
             <BinderSpread
@@ -638,6 +651,7 @@ function BinderWorkspace({
               dropTarget={drag?.drop && drag.drop.kind !== 'remove' ? drag.drop.to : null}
               movingCopy={origin?.kind === 'copy'}
               pocketBeingEmptied={pocketBeingEmptied}
+              turnEdge={drag?.edge ?? null}
               selection={selection}
               catalogue={catalogue}
               onSlot={onSlot}

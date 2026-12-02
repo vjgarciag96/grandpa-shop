@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { sameSlot, type Copy, type SlotAddress } from './binder';
+import { sameSlot, type Copy, type SlotAddress, type TurnDirection } from './binder';
 import {
   coveredMost,
   ghostAt,
@@ -10,9 +10,16 @@ import {
   type Rect,
   type Size,
 } from './pocketGeometry';
-import { binderOnScreen, pocketSizeOnScreen, pocketsOnScreen } from './pocketsOnPage';
+import {
+  binderOnScreen,
+  boardOnScreen,
+  pocketSizeOnScreen,
+  pocketsOnScreen,
+} from './pocketsOnPage';
 import type { Card, Printing } from './catalogue';
-import { DRAG_START_PX, DROP_MIN_COVER_SHARE } from './tokens';
+import { DRAG_START_PX, DROP_MIN_COVER_SHARE, TURN_EDGE_PX } from './tokens';
+import { turnEdgeAt } from './turnEdge';
+import { useEdgeDwell } from './useEdgeDwell';
 
 export type DragOrigin =
   | { kind: 'printing'; card: Card; printing: Printing }
@@ -47,6 +54,8 @@ type Drag = {
   readonly ghost: Rect | null;
   /** What a release now would do. */
   readonly drop: Drop | null;
+  /** The edge of the binder the card waits at to turn the spread, if any. */
+  readonly edge: TurnDirection | null;
 };
 
 type Press = {
@@ -76,13 +85,19 @@ type Press = {
  * A press becomes a drag once it moves `motion.dragStartPx`; a shorter press stays a tap.
  * The card is a pocket-sized rectangle held where the press grabbed it; it drops into the pocket it covers most, when that pocket takes it.
  * A filed copy whose card touches no part of the binder is off the binder instead.
+ * A card whose pointer waits at a turn edge of the board turns the spread with `onTurn`, and stays held.
  * Pass a memoized `allowed`: each new object rechecks the active press and rebinds the listeners.
  */
-export function useDragToPocket(allowed: Allowed, onDrop: (drop: Drop) => void) {
+export function useDragToPocket(
+  allowed: Allowed,
+  onDrop: (drop: Drop) => void,
+  onTurn: (direction: TurnDirection) => void,
+) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const press = useRef<Press | null>(null);
   const escapeCanceledCopyDrag = useRef(false);
   const handleDrop = useRef(onDrop);
+  useEdgeDwell(drag?.edge ?? null, allowed.spread, onTurn);
 
   useLayoutEffect(() => {
     handleDrop.current = onDrop;
@@ -97,9 +112,9 @@ export function useDragToPocket(allowed: Allowed, onDrop: (drop: Drop) => void) 
     };
     const follow = (current: Press) => {
       sizeGhost(current);
-      const { ghost, drop } = hold(current);
+      const { ghost, drop, edge } = hold(current, allowed);
       current.drop = current.armed ? drop : null;
-      setDrag({ origin: current.origin, ghost, drop: current.drop });
+      setDrag({ origin: current.origin, ghost, drop: current.drop, edge });
     };
 
     const active = press.current;
@@ -145,7 +160,7 @@ export function useDragToPocket(allowed: Allowed, onDrop: (drop: Drop) => void) 
       if (current.phase === 'dragging' && event.button === 0) {
         current.pointer = { x: event.clientX, y: event.clientY };
         sizeGhost(current);
-        const { drop } = hold(current);
+        const { drop } = hold(current, allowed);
         if (drop && current.drop && sameDrop(drop, current.drop)) {
           handleDrop.current(drop);
         }
@@ -218,6 +233,8 @@ type Allowed = {
   readonly canMoveCopy: boolean;
   readonly spread: number;
   readonly turning: boolean;
+  readonly canTurnBack: boolean;
+  readonly canTurnForward: boolean;
 };
 
 /** Fixes the card's size for the rest of [press] the first time a pocket on screen gives one. */
@@ -225,20 +242,28 @@ function sizeGhost(press: Press) {
   press.size ??= pocketSizeOnScreen();
 }
 
-/** The card [press] holds under its pointer, and what a release there would do. */
-function hold(press: Press): { ghost: Rect | null; drop: Drop | null } {
+/** The card [press] holds under its pointer, what a release there would do, and the edge it waits at to turn. */
+function hold(
+  press: Press,
+  allowed: Allowed,
+): { ghost: Rect | null; drop: Drop | null; edge: TurnDirection | null } {
   const ghost = press.size && ghostAt(press.pointer, press.grab, press.size);
-  if (!ghost || press.turning) return { ghost, drop: null };
+  if (!ghost || press.turning) return { ghost, drop: null, edge: null };
   const { origin } = press;
-  if (origin.kind === 'copy' && isOffBinder(ghost)) {
+  const onBinder = !isOffBinder(ghost);
+  const board = boardOnScreen();
+  const turns = { back: allowed.canTurnBack, forward: allowed.canTurnForward };
+  const edge = board && turnEdgeAt(press.pointer, board, TURN_EDGE_PX, turns, onBinder);
+  if (origin.kind === 'copy' && !onBinder) {
     return {
       ghost,
       drop: { kind: 'remove', from: origin.from, copy: origin.copy },
+      edge,
     };
   }
   const covered = coveredMost(ghost, pocketsOnScreen(), DROP_MIN_COVER_SHARE);
   const to = covered && dropAddress(press, covered);
-  return { ghost, drop: to && dropInto(origin, to) };
+  return { ghost, drop: to && dropInto(origin, to), edge };
 }
 
 /** Dropping [origin] into the pocket at [to]: a printing is placed, a copy moved. */

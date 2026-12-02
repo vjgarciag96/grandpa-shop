@@ -8,6 +8,7 @@ import {
   type Binder,
   type Copy,
   type SlotAddress,
+  type TurnDirection,
 } from './binder';
 import { binderMarker, pocketMarker } from './pocketsOnPage';
 import type { Catalogue } from './catalogue';
@@ -30,6 +31,8 @@ type Props = {
   movingCopy: boolean;
   /** The slot of a copy dragged off the binder: it looks empty until the copy leaves on release. */
   pocketBeingEmptied: SlotAddress | null;
+  /** The edge a held card waits at to turn the spread, if any. */
+  turnEdge: TurnDirection | null;
   /** The selected pockets while selecting copies; null otherwise. */
   selection: Selection | null;
   catalogue: Catalogue;
@@ -47,6 +50,7 @@ export function BinderSpread({
   dropTarget,
   movingCopy,
   pocketBeingEmptied,
+  turnEdge,
   selection,
   catalogue,
   onSlot,
@@ -71,6 +75,12 @@ export function BinderSpread({
     onCopyPress,
     inert: turn !== null,
   };
+  // No edge shows while a page turns, so the turning sheet never carries one.
+  const shownEdge = turn === null ? turnEdge : null;
+  const edgeOn = (side: 'left' | 'right') =>
+    shownEdge !== null && (stacked || side === (shownEdge === 'back' ? 'left' : 'right'))
+      ? shownEdge
+      : null;
   const stopTracking = (event: PointerEvent) => {
     if (swipeStart.current?.id === event.pointerId) swipeStart.current = null;
   };
@@ -115,9 +125,9 @@ export function BinderSpread({
         }
       }}
     >
-      <PageSide page={left} side="left" {...sides} />
+      <PageSide page={left} side="left" turnEdge={edgeOn('left')} {...sides} />
       <div className="spine" aria-hidden="true" {...binderMarker()} />
-      <PageSide page={right} side="right" {...sides} />
+      <PageSide page={right} side="right" turnEdge={edgeOn('right')} {...sides} />
       {turn && (
         <TurningPage
           key={`${turn.from}-${turn.direction}`}
@@ -141,16 +151,16 @@ function TurningPage({
   direction: Turn['direction'];
   leaving: ReturnType<typeof spreadPages>;
   arriving: ReturnType<typeof spreadPages>;
-} & Omit<SideProps, 'page' | 'side'>) {
+} & Omit<SideProps, 'page' | 'side' | 'turnEdge'>) {
   const [frontSide, backSide]: ['left' | 'right', 'left' | 'right'] =
     direction === 'forward' ? ['right', 'left'] : ['left', 'right'];
   return (
     <div className={`page-turn page-turn--${direction}`} aria-hidden="true" inert>
       <div className="page-turn__face">
-        <PageSide page={leaving[frontSide]} side={frontSide} {...sides} />
+        <PageSide page={leaving[frontSide]} side={frontSide} turnEdge={null} {...sides} />
       </div>
       <div className="page-turn__face page-turn__face--back">
-        <PageSide page={arriving[backSide]} side={backSide} {...sides} />
+        <PageSide page={arriving[backSide]} side={backSide} turnEdge={null} {...sides} />
       </div>
     </div>
   );
@@ -164,6 +174,8 @@ type SideProps = {
   dropTarget: SlotAddress | null;
   movingCopy: boolean;
   pocketBeingEmptied: SlotAddress | null;
+  /** The edge of this page a held card waits at to turn the spread, if it shows here. */
+  turnEdge: TurnDirection | null;
   selection: Selection | null;
   catalogue: Catalogue;
   onSlot: OpenSlot;
@@ -179,6 +191,7 @@ function PageSide({
   dropTarget,
   movingCopy,
   pocketBeingEmptied,
+  turnEdge,
   selection,
   catalogue,
   onSlot,
@@ -195,6 +208,9 @@ function PageSide({
       inert={inert}
       {...(inert ? undefined : binderMarker())}
     >
+      {turnEdge && (
+        <span className={`page__turn-edge page__turn-edge--${turnEdge}`} aria-hidden="true" />
+      )}
       <div className="page__grid">
         {pageSlots(binder, page).map((copy, position) => {
           const address = { page, position };
