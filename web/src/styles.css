@@ -1345,13 +1345,15 @@ html:has(.dialog-backdrop) {
   font-size: var(--type-body-small);
 }
 
-/* Two lines whatever it says, so the list below never jumps; the full text stays in the DOM to be announced. */
+/*
+ * Two lines whatever it says, so the list below never jumps; the full text stays in the DOM to be announced. Its space
+ * is margin, not padding, so a clamped third line is clipped at the second line's foot instead of showing in padding.
+ */
 .catalogue__announcement {
   display: -webkit-box;
-  box-sizing: content-box;
   height: 2lh;
-  margin: 0;
-  padding: calc(var(--space-slot) * 0.5) calc(var(--space-slot) * 2);
+  margin: calc(var(--space-slot) * 0.5) calc(var(--space-slot) * 2);
+  padding: 0;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
