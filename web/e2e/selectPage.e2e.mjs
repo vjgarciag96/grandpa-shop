@@ -237,7 +237,7 @@ for (const pages of [40, 200]) {
   });
 }
 
-test('puts Clear selected one gap after Page 1 on a phone', async (t) => {
+test('puts the count, All, Page 1, and Clear selected one gap apart on a phone', async (t) => {
   await withBuiltApp({ width: 390, height: 844 }, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
     await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
@@ -246,21 +246,26 @@ test('puts Clear selected one gap after Page 1 on a phone', async (t) => {
 
     await nextFrames(page);
     const count = await selectionBar(page).getByRole('status').boundingBox();
+    const all = await selectionBar(page)
+      .getByRole('button', { name: 'Select all copies', exact: true })
+      .boundingBox();
     const page1 = await selectPageButton(page, 1).boundingBox();
     const clear = await selectionBar(page)
       .getByRole('button', { name: 'Clear selected', exact: true })
       .boundingBox();
     const gaps = {
-      countToPage1: page1.x - (count.x + count.width),
+      countToAll: all.x - (count.x + count.width),
+      allToPage1: page1.x - (all.x + all.width),
       page1ToClear: clear.x - (page1.x + page1.width),
     };
     t.diagnostic(
-      `gaps: count to Page 1 ${gaps.countToPage1}px, Page 1 to Clear ${gaps.page1ToClear}px`,
+      `gaps: count to All ${gaps.countToAll}px, All to Page 1 ${gaps.allToPage1}px, ` +
+        `Page 1 to Clear ${gaps.page1ToClear}px`,
     );
     assert.deepEqual(
       gaps,
-      { countToPage1: gaps.countToPage1, page1ToClear: gaps.countToPage1 },
-      'no hidden room sits between Page 1 and Clear',
+      { countToAll: gaps.countToAll, allToPage1: gaps.countToAll, page1ToClear: gaps.countToAll },
+      'All follows the count and Page 1 follows All by one gap, and no hidden room sits between Page 1 and Clear',
     );
   });
 });
