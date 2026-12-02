@@ -21,7 +21,9 @@ import { loadShelf } from './savedShelf';
 import {
   addBinder,
   closeBinder,
+  duplicateBinder,
   lastOpenedBinder,
+  nameForDuplicate,
   openBinder,
   openedBinder,
   replaceOpenBinder,
@@ -180,6 +182,21 @@ export default function App({
     });
   };
 
+  const duplicateOpenBinder = (name: string) => {
+    const { showing } = shelf;
+    if (showing.kind !== 'binder') return;
+    const addition = duplicateBinder(shelf, showing.index, name);
+    if (addition.kind !== 'added') return addition.kind;
+    // Replaces the return to Binder settings: the duplicate opens in place of the source.
+    returnFocus(binderNameAtTop);
+    setSettingsOpen(false);
+    setState((current) => {
+      const added =
+        current.shelf === shelf ? addition : duplicateBinder(current.shelf, showing.index, name);
+      return added.kind === 'added' ? resetWorkspace(current, added.shelf) : current;
+    });
+  };
+
   const leaveBinder = () => {
     setBackFromBinder(true);
     setState((current) => resetWorkspace(current, closeBinder(current.shelf)));
@@ -220,7 +237,9 @@ export default function App({
           capacity={binder.capacity}
           copies={copyCount(binder)}
           emptyPages={emptyPagesMove.kind === 'moved' ? emptyPagesMove : null}
+          suggestedName={nameForDuplicate(shelf, name)}
           onSave={(capacity) => saveCapacity(binder, capacity)}
+          onDuplicate={duplicateOpenBinder}
           onMoveEmptyPages={moveOpenBinderEmptyPages}
           onClear={clearOpenBinder}
           onClose={closeSettings}

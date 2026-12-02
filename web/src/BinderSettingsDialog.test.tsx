@@ -9,7 +9,9 @@ const settings = (emptyPages: { moved: number; filled: number } | null) => (
     capacity={{ grid: 3, pages: 40 }}
     copies={9}
     emptyPages={emptyPages}
+    suggestedName="Binder 1 (2)"
     onSave={() => undefined}
+    onDuplicate={() => undefined}
     onMoveEmptyPages={() => undefined}
     onClear={() => undefined}
     onClose={() => undefined}
