@@ -107,6 +107,11 @@ body {
   padding-inline: calc(var(--space-slot) * 1.5);
 }
 
+/* The check leans past its box when rotated, so it keeps clear of the label by more than the gap. */
+.control--filter .check-icon {
+  margin-inline: calc(var(--space-slot) * 0.25) calc(var(--space-slot) * 0.5);
+}
+
 .control--filter[aria-pressed='true'] {
   --control-bg: var(--color-selected-container);
   --control-fg: var(--color-on-selected-container);
