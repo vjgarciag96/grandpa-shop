@@ -8,7 +8,7 @@ Blue-Eyes-inspired sapphire marks the main action and selection, on parchment su
 
 | Token | Use |
 | --- | --- |
-| `primary`, `onPrimary` | A filled action and its label; text actions; the focus ring; the aim outline; a selected pocket's ring and its check badge. |
+| `primary`, `onPrimary` | A filled action and its label; text actions; the focus ring; the aim outline; a selected pocket's ring and its check badge; the edge a held card will turn the spread from. |
 | `primaryContainer`, `onPrimaryContainer` | A held printing, an empty pocket a drag would drop into, the selection bar, the Last opened mark, the app mark, and their content. |
 | `selectedContainer`, `onSelectedContainer` | A selected filter toggle and its label and check. Nothing else. |
 | `neutralContainer`, `onNeutralContainer` | Tonal controls and their labels; an empty pocket's plus circle; the placeholder behind a card image. |
@@ -88,7 +88,7 @@ While selecting, the selection bar takes the place of Back to shelf, the binder 
 
 ## Binder page-turn
 
-- A turn moves one spread. It starts from a previous or next control, the left or right arrow key, or a horizontal swipe on the spread of at least `motion.swipeThresholdPx`.
+- A turn moves one spread. It starts from a previous or next control, the left or right arrow key, a horizontal swipe on the spread of at least `motion.swipeThresholdPx`, or a dragged card held at a turn edge of the binder. Each turn edge is a band `layout.turnEdgePx` wide and the board's full height, measured in from the left or right side of the board: the left one turns back, the right one forward. Once the pointer has stayed in a band for `motion.dragTurnDwellMs`, the spread turns. While the pointer stays, the next wait starts when the turn completes, so it turns one spread per wait until the first or last spread.
 - The arrow keys turn only while a binder is open, no dialog is open, and focus is not in a text field, so typing in a search never turns the binder and the shelf never turns one.
 - There is no turn before the first spread or after the last. The control for it is disabled.
 - The turn lasts `motion.pageFlipMs` on `motion.easing`. The page lifts from the gutter. The boards stay still.
@@ -159,8 +159,12 @@ Printing rows and pockets are buttons, so each step works by tapping, by clickin
 - While dragging, the card's full image follows the pointer at the size of a pocket on the open spread, with `radius.cardPx`, at `layout.dragGhostOpacity` so the pocket beneath shows through. It stays held at the point where it was grabbed, so a copy's card starts exactly over its pocket.
 - The drop target is the pocket the card covers most, empty or filled, on the open spread; on equal cover the earlier page and slot win. Only the part of a pocket you can see counts, and a pocket counts only when that part covers at least `layout.dropMinCoverShare` of the card, so a graze never arms a drop. If the pocket covered most cannot take the drag (below), there is no target: a neighbouring pocket never wins instead.
 - An empty target fills with `primaryContainer`. A filled target shows the `primary` outline `layout.aimStrokePx` wide, inside its edge. Other filled pockets show nothing.
-- A release drops only on the pocket shown as the target at that moment. When the spread turns mid-drag, no pocket is a target until the pointer moves again.
-- A drag does not turn the spread. Turning stays on its controls, the arrow keys, and a swipe.
+- A release drops only on the pocket shown as the target at that moment. When the spread turns mid-drag, no pocket is a target until the pointer moves again after the turn completes.
+- A turn keeps the card held, whether a turn edge, the arrow keys, or the controls made it.
+- Holding the card with the pointer in a turn edge turns the spread after `motion.dragTurnDwellMs` (see Binder page-turn). The pointer decides whether it is in a band, not the card. A band counts only when a turn that way exists, no turn is in flight, and the card still touches the binder, so a card off the binder never turns the spread. The spine is never in a band, and neither is the part of a band under the bottom sheet. Moving inside the band keeps the wait; leaving the band ends it.
+- A pocket the card covers while the pointer is in a band is still the target, and a release before the wait ends drops there.
+- While the wait runs, the outer edge of the open page on that side shows a `primary` bar `layout.aimStrokePx` × 2 wide, inside the page's edge and its full height. Stacked pages both show it on that side. It has no motion and says nothing; the turn is announced by the position, like any other turn.
+- From the moment a turn starts until it completes, no pocket is a target and the card is never off the binder: a release then drops nothing, removes nothing, and ends the drag.
 
 ### Dragging a printing
 
@@ -178,12 +182,13 @@ Printing rows and pockets are buttons, so each step works by tapping, by clickin
 - A press on a copy becomes a drag once the pointer moves `motion.dragStartPx`. A shorter movement is a tap, which opens its detail.
 - While dragging, every empty pocket on the open spread shows the `primary` outline.
 - The copy's own pocket is never a target: while the card covers it most, nothing is lit and a release changes nothing.
-- Releasing on an empty target on either visible page moves the copy there. The original pocket becomes empty, the copy keeps its printing and condition, and the move is announced as "Moved SDY-006 to page 1, slot 3".
-- Releasing on a filled target swaps the two. Each keeps its printing and condition. The swap is announced as "Swapped SDY-006 to page 1, slot 2 and LOB-EN005 to page 1, slot 1".
+- Releasing on an empty target on the open spread, from any page, moves the copy there. The original pocket becomes empty, the copy keeps its printing and condition, and the move is announced as "Moved SDY-006 to page 1, slot 3".
+- Releasing on a filled target swaps the two, wherever the copy's own pocket now is. Each keeps its printing and condition. The swap is announced as "Swapped SDY-006 to page 1, slot 2 and LOB-EN005 to page 1, slot 1".
 - The binder is the open pages and the spine, as far as you can see them. The card is off the binder once no part of it touches them. The board around the pages, the bare inside cover on the first or last spread, the catalogue panel, and the bottom sheet are off the binder.
 - While the card is off the binder, the copy's own pocket shows as empty and the card shows at `layout.dragGhostRemovingOpacity` with the `error` outline `layout.aimStrokePx` wide, inside its edge. Bringing the card back over the binder restores the normal look.
 - Releasing with the card off the binder takes the copy out of the binder, as with Remove. There is no confirmation and no undo. The removal is announced as "Removed SDY-006 from page 1, slot 1". A replace target on that pocket stays the target, now empty.
-- Releasing with no target while the card still touches the binder, such as in a gap between pockets or over the spine, pressing Escape, letting go of the primary button, releasing another button, or opening a copy's detail changes nothing. Turning the spread mid-drag cancels the drag: a copy does not leave its spread.
+- Releasing with no target while the card still touches the binder, such as in a gap between pockets or over the spine, pressing Escape, letting go of the primary button, releasing another button, or opening a copy's detail changes nothing. A copy dragged off the binder after a turn is removed from its own pocket, on whichever page that is. After Escape the copy stays where it was and the spread stays where it turned to.
+- The copy's own pocket looks as it does on any spread while it is open. When it is not on the open spread, nothing marks it.
 
 ## Clearing
 
