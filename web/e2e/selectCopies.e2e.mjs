@@ -152,8 +152,8 @@ test('clears 3 copies chosen with the keyboard alone', async (t) => {
     );
     assert.deepEqual(
       tabs,
-      { select: 1, slot1: 4, slot3: 2, page2Slot2: 15 },
-      'Tab skips the hidden desk tools and the disabled Select page 3 while selecting, and stops on the Grandpa Shop name',
+      { select: 1, slot1: 5, slot3: 2, page2Slot2: 16 },
+      'Tab skips the hidden desk tools and the disabled Select page 3 while selecting, and stops on Undo and the Grandpa Shop name',
     );
     assert.equal(count, '3 selected');
     assert.equal(confirmFocused, 'Clear 3 copies', 'two Tabs reach the clear');

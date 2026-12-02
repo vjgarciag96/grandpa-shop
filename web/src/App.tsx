@@ -56,7 +56,15 @@ import { useFocusReturn } from './useFocusReturn';
 import { useShelfPersistence } from './useShelfPersistence';
 import { useSpreadTurns, type Turn } from './useSpreadTurns';
 
-import { initialDesk, resetWorkspace, updatedDesk, type DeskState } from './desk';
+import {
+  canUndo,
+  initialDesk,
+  isUndoKey,
+  resetWorkspace,
+  undoneDesk,
+  updatedDesk,
+  type DeskState,
+} from './desk';
 import {
   changeConditionAt,
   clearBinderAt,
@@ -80,9 +88,8 @@ export default function App({
   catalogue: Catalogue;
   deployment?: Deployment;
 }) {
-  const [{ shelf, interaction, workspaceVersion }, setState] = useState<DeskState>(() =>
-    initialDesk(loadShelf()),
-  );
+  const [desk, setState] = useState<DeskState>(() => initialDesk(loadShelf()));
+  const { shelf, interaction, workspaceVersion } = desk;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [backFromBinder, setBackFromBinder] = useState(false);
   const nameHeading = useRef<HTMLHeadingElement>(null);
@@ -105,6 +112,12 @@ export default function App({
     },
     [workspaceVersion],
   );
+
+  const undoBinder = useCallback(() => {
+    setState((current) =>
+      current.workspaceVersion !== workspaceVersion ? current : undoneDesk(current),
+    );
+  }, [workspaceVersion]);
 
   const openSettings = () => {
     returnFocus(() => settingsButton.current);
@@ -194,6 +207,8 @@ export default function App({
         name={name}
         state={{ binder, ...interaction }}
         setBinderState={updateBinder}
+        canUndo={canUndo(desk)}
+        onUndo={undoBinder}
         catalogue={catalogue}
         modalOpen={settingsOpen}
         nameHeading={nameHeading}
@@ -223,6 +238,9 @@ type WorkspaceProps = {
   name: string;
   state: BinderState;
   setBinderState: (update: (state: BinderState) => BinderState) => void;
+  /** Whether a change to the binder can be taken back. */
+  canUndo: boolean;
+  onUndo: () => void;
   catalogue: Catalogue;
   modalOpen: boolean;
   nameHeading: Ref<HTMLHeadingElement>;
@@ -235,6 +253,8 @@ function BinderWorkspace({
   name,
   state: { binder, aim, moveAnnouncement, announcement, selection },
   setBinderState,
+  canUndo,
+  onUndo,
   catalogue,
   modalOpen,
   nameHeading,
@@ -418,6 +438,23 @@ function BinderWorkspace({
         return removeVisibleCopy(drop.from, drop.copy);
     }
   });
+  /** Takes back the last change, except mid-drag or mid-turn. */
+  const undo = useCallback(() => {
+    if (drag === null && turn === null) onUndo();
+  }, [drag, turn, onUndo]);
+
+  // Ctrl+Z in a text field is the field's own undo. An open dialog, detail, or confirmation makes the workspace inert.
+  useEffect(() => {
+    if (workspaceInert) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isTextField(event.target) || !isUndoKey(event)) return;
+      event.preventDefault();
+      undo();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [workspaceInert, undo]);
+
   const origin = drag?.origin;
   /** The pocket of a copy whose card is off the binder, which a release now would empty. */
   const pocketBeingEmptied = drag?.drop?.kind === 'remove' ? drag.drop.from : null;
@@ -542,6 +579,17 @@ function BinderWorkspace({
                 onDone={endSelecting}
               />
             </div>
+            <button
+              type="button"
+              className="control control--icon control--tonal desk__undo"
+              aria-label={text.binder.undo}
+              title={text.binder.undo}
+              aria-keyshortcuts="Control+Z Meta+Z"
+              aria-disabled={!canUndo || undefined}
+              onClick={undo}
+            >
+              <UndoIcon />
+            </button>
             <nav className="binder__turns" aria-label={text.binder.turns}>
               <button
                 type="button"
@@ -668,6 +716,16 @@ function GearIcon() {
       <circle cx="12" cy="12" r="8" strokeWidth="3.5" strokeDasharray="3.14 3.14" />
       <circle cx="12" cy="12" r="6" strokeWidth="2" />
       <circle cx="12" cy="12" r="2.5" strokeWidth="2" />
+    </svg>
+  );
+}
+
+/** An arrow that turns back on itself, drawn in the label colour. */
+function UndoIcon() {
+  return (
+    <svg className="undo-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
     </svg>
   );
 }

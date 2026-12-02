@@ -167,6 +167,7 @@ export const text = {
     turns: 'Turn the binder',
     previousSpread: 'Previous spread',
     nextSpread: 'Next spread',
+    undo: 'Undo',
     filledPocket: (address: SlotAddress) => `${slotName(address)} is filled.`,
     page: (page: number) => `Page ${page}`,
   },
