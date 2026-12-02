@@ -156,6 +156,7 @@ export const text = {
   },
   shelf: {
     title: 'Binder shelf',
+    count: (binders: number) => countOf(binders, 'binder'),
     storage: 'Cards you place are kept in this browser for now.',
     back: 'Back to shelf',
     newBinder: 'New binder',

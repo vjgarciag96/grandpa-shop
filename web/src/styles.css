@@ -478,14 +478,29 @@ body {
 /* Each wrapped row of the list is one board: the board is painted at the foot of every row. */
 .shelf__case {
   display: grid;
-  gap: calc(var(--space-slot) * 2);
+  gap: var(--space-slot);
+  padding: calc(var(--space-slot) * 3) calc(var(--space-slot) * 2) var(--space-slot);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface-container);
 }
 
 .shelf__title {
   margin: 0;
-  font-size: var(--type-title);
+  font-size: var(--type-title-large);
   font-weight: 500;
   line-height: 1.2;
+}
+
+.shelf__count {
+  color: var(--color-on-surface-variant);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf__storage {
+  margin: 0 0 var(--space-slot);
+  color: var(--color-on-surface-variant);
+  font-size: var(--type-body-small);
 }
 
 .shelf__boards {
