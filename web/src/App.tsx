@@ -28,7 +28,7 @@ import {
   type Shelf,
 } from './shelf';
 import { ShelfView } from './ShelfView';
-import { AppTitle } from './AppTitle';
+import { HomeBrand } from './HomeBrand';
 import { BinderSettingsDialog } from './BinderSettingsDialog';
 import {
   changeCondition,
@@ -488,64 +488,62 @@ function BinderWorkspace({
   return (
     <main className={`desk${deskLayout}`}>
       <div className="desk__main" inert={workspaceInert}>
-        <header className="app-head">
-          <AppTitle onHome={onBack}>
-            <h2 ref={nameHeading} className="desk__binder-name" tabIndex={-1}>
-              {name}
-            </h2>
-          </AppTitle>
+        <header className={`app-head desk__head${selecting ? ' desk__head--selecting' : ''}`}>
+          <HomeBrand onHome={onBack} className="desk__brand" nameClassName="desk__brand-name" />
           <div className="desk__actions">
             {/* The tools and the selection bar share one cell, so swapping them never resizes the head. */}
             <div className="desk__swap">
               <div
-                className={
-                  selecting
-                    ? 'desk__tools desk__swap-item desk__swap-item--idle'
-                    : 'desk__tools desk__swap-item'
-                }
+                className={`desk__tools desk__swap-item${selecting ? ' desk__swap-item--idle' : ''}`}
                 inert={selecting}
                 aria-hidden={selecting || undefined}
               >
-                {/* An icon, so the head keeps one row on a laptop with Select beside Add cards. */}
                 <button
                   type="button"
-                  className="control control--icon control--text"
+                  className="control control--icon desk__back"
                   aria-label={text.shelf.back}
                   title={text.shelf.back}
                   onClick={onBack}
                 >
                   <span className="back-arrow" aria-hidden="true" />
                 </button>
+                <h2 ref={nameHeading} className="desk__binder-name" tabIndex={-1} title={name}>
+                  {name}
+                </h2>
                 <button
                   ref={settingsButton}
                   type="button"
-                  className="control control--tonal"
+                  className="control control--icon desk__settings"
                   aria-haspopup="dialog"
+                  aria-label={text.binderSettings.title}
+                  title={text.binderSettings.title}
                   onClick={onSettings}
                 >
-                  {text.binderSettings.title}
+                  <GearIcon />
                 </button>
-                <button
-                  ref={addCards}
-                  type="button"
-                  className="control control--tonal"
-                  onClick={() => openPanel(null)}
-                >
-                  <span aria-hidden="true">+</span> {text.binder.addCards}
-                </button>
-                <button
-                  ref={selectButton}
-                  type="button"
-                  className="control control--tonal"
-                  disabled={copyCount(binder) === 0}
-                  onClick={startSelectingFromTools}
-                >
-                  {text.selection.start}
-                </button>
+                <div className="desk__start">
+                  <button
+                    ref={addCards}
+                    type="button"
+                    className="control control--filled"
+                    onClick={() => openPanel(null)}
+                  >
+                    <span aria-hidden="true">+</span> {text.binder.addCards}
+                  </button>
+                  <button
+                    ref={selectButton}
+                    type="button"
+                    className="control control--tonal"
+                    disabled={copyCount(binder) === 0}
+                    onClick={startSelectingFromTools}
+                  >
+                    {text.selection.start}
+                  </button>
+                </div>
               </div>
               <SelectionBar
                 idle={!selecting}
-                className={selecting ? 'desk__swap-item' : 'desk__swap-item desk__swap-item--idle'}
+                className={`desk__bar desk__swap-item${selecting ? '' : ' desk__swap-item--idle'}`}
                 count={selectedCount}
                 pages={pageChoices}
                 barRef={selectionBar}
@@ -558,7 +556,7 @@ function BinderWorkspace({
             <nav className="binder__turns" aria-label={text.binder.turns}>
               <button
                 type="button"
-                className="control control--icon control--tonal"
+                className="control control--icon control--tonal desk__previous"
                 aria-label={text.binder.previousSpread}
                 disabled={!canGoBack}
                 onClick={() => turnSpread('back')}
@@ -570,7 +568,7 @@ function BinderWorkspace({
               </span>
               <button
                 type="button"
-                className="control control--icon control--tonal"
+                className="control control--icon control--tonal desk__next"
                 aria-label={text.binder.nextSpread}
                 disabled={!canGoForward}
                 onClick={() => turnSpread('forward')}
@@ -677,6 +675,17 @@ function BinderWorkspace({
         />
       )}
     </main>
+  );
+}
+
+/** A gear: a toothed ring around a hole, drawn in the label colour. */
+function GearIcon() {
+  return (
+    <svg className="gear-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="8" strokeWidth="3.5" strokeDasharray="3.14 3.14" />
+      <circle cx="12" cy="12" r="6" strokeWidth="2" />
+      <circle cx="12" cy="12" r="2.5" strokeWidth="2" />
+    </svg>
   );
 }
 

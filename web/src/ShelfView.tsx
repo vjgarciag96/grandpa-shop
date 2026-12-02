@@ -1,5 +1,5 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
-import { AppTitle } from './AppTitle';
+import { ShelfBrand } from './ShelfBrand';
 import type { BinderCapacity } from './binder';
 import type { Deployment } from './deployment';
 import { NewBinderDialog } from './NewBinderDialog';
@@ -52,14 +52,14 @@ export function ShelfView({
     <main className="shelf">
       <div inert={creating || versionOpen}>
         <header className="app-head">
-          <AppTitle onVersion={openVersion} />
+          <ShelfBrand onVersion={openVersion} />
         </header>
         <section className="shelf__case" aria-labelledby={heading}>
           <h2 id={heading} className="shelf__title">
-            {words.title}
+            {words.title} · <span className="shelf__count">{words.count(binders.length)}</span>
           </h2>
           <p className="shelf__storage">{words.storage}</p>
-          <ul className="shelf__boards" aria-labelledby={heading}>
+          <ul className="shelf__boards" aria-label={words.title}>
             {binders.map(({ name }, index) => {
               const isLastOpened = index === lastOpened;
               return (

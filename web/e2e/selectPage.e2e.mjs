@@ -8,6 +8,7 @@ import {
   turnToPages2And3,
 } from './lostMillennium.mjs';
 import { selectPageButton, selectionBar } from './selectionBar.mjs';
+import { nextFrames, resizeOpenBinder, turnUntil } from './desk.mjs';
 
 const laptop = { width: 1440, height: 900 };
 
@@ -222,14 +223,6 @@ async function clearFromCount(page) {
   return clear.x - count.x;
 }
 
-/** Presses Next spread until the spread shows page `last` on its right. */
-async function turnUntil(page, last) {
-  const right = page.getByRole('region', { name: `Page ${last}`, exact: true });
-  while (!(await right.isVisible())) {
-    await page.getByRole('button', { name: 'Next spread', exact: true }).click();
-  }
-}
-
 for (const pages of [40, 200]) {
   test(`lays the selection bar of a ${pages}-page binder out no wider than the desk tools at 1920×1080`, async (t) => {
     await withBuiltApp({ width: 1920, height: 1080 }, serveLostMillennium, async (page) => {
@@ -334,15 +327,6 @@ async function openBinderOf(page, pages) {
   if (pages !== 40) await resizeOpenBinder(page, pages);
 }
 
-/** Gives the open binder `pages` pages in Binder settings. */
-async function resizeOpenBinder(page, pages) {
-  await page.getByRole('button', { name: 'Binder settings', exact: true }).click();
-  const settings = page.getByRole('dialog', { name: 'Binder settings' });
-  await settings.getByRole('spinbutton', { name: 'Pages' }).fill(String(pages));
-  await settings.getByRole('button', { name: 'Save binder', exact: true }).click();
-  await settings.waitFor({ state: 'detached' });
-}
-
 const focusedName = (page) =>
   page.evaluate(
     () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent,
@@ -413,9 +397,3 @@ async function measure(page) {
 }
 
 const size = (box) => `${Math.round(box.width)}×${Math.round(box.height)}`;
-
-/** Let a resize or a swapped head reach the layout before measuring it. */
-const nextFrames = (page) =>
-  page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  );

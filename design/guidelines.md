@@ -15,7 +15,7 @@ Blue-Eyes-inspired sapphire marks the main action and selection, on parchment su
 | `disabledContainer` | The muted fill of a disabled filled, tonal, or selected control. Its label is `onSurface` at 54%. |
 | `error`, `onError` | Danger text, a danger fill and its label, error messages, and a filed copy about to leave the binder by drag. |
 | `surface` | The page behind the desk and the shelf. |
-| `surfaceContainer` | The catalogue panel, dialogs, and the track of the spread-turn controls. |
+| `surfaceContainer` | The catalogue panel, dialogs, and the shelf's case. |
 | `surfaceBright` | Items inside a container: result and printing rows, fields, search, the message box, and a copy's printing block. |
 | `onSurface`, `onSurfaceVariant` | Main text, and a focused pocket's ring; supporting text and standard icon glyphs. |
 | `outline` | Control and field edges, an empty pocket's dashed edge, and an unselected filter toggle's edge. |
@@ -41,7 +41,7 @@ In dark, the binder board stays near-black and the pages become a dim parchment,
 
 ## Typography
 
-Use the system sans-serif stack in `typography.body`. No font file ships. Use the headline or title for an app or dialog heading, the body styles for card labels and descriptions, and the small label style for pocket destinations. Ship a font file only with a dependency decision.
+Use the system sans-serif stack in `typography.body`. No font file ships. Use the headline or title large for the binder's name on the desk, the title for a dialog heading, the body styles for card labels and descriptions, and the small label style for pocket destinations. Ship a font file only with a dependency decision.
 
 ## Layout
 
@@ -57,12 +57,34 @@ A filled slot shows the card's image in its pocket and nothing else. The rarity,
 
 ## Shelf
 
-The app opens on the shelf (see Shelf in [CONTEXT.md](../CONTEXT.md)), never straight into a binder. Under the app title it shows the "Binder shelf" heading and the note that cards are kept in this browser.
+The app opens on the shelf (see Shelf in [CONTEXT.md](../CONTEXT.md)), never straight into a binder. Its head is the same small brand as the desk's: the app mark, `space.slot * 4` square in `primaryContainer`, and "Grandpa Shop" in body-small at weight 600 in `onSurfaceVariant`. Ten quick taps on the mark open App version.
+
+- **Case.** The shelf stands in a case: an area of `surfaceContainer` with `radius.surfacePx`, under the head. At its top, the heading counts the binders in title-large, such as "Binder shelf · 4 binders", with the count in `onSurfaceVariant`; the list itself is still named "Binder shelf". The note "Cards you place are kept in this browser for now." sits right under the heading, in body-small `onSurfaceVariant`.
 
 - **Boards.** The binders stand on boards in `shelfBoard`, `space.slot * 2` deep, each spanning the full width like a bookcase. When the binders do not fit on one board they wrap onto the next, so the page never scrolls sideways. Every board has the same height: a spine plus `space.slot * 3` of headroom.
-- **Spines.** Each binder is one spine, `layout.shelfSpineWidthPx` by `layout.shelfSpineHeightPx`, in `binderBoard` with its name in `onBinderBoard`, in shelf order with `space.slot` between them. The name is the only content. It reads top to bottom along the spine in the body-small style at weight 600, and a name too long for the spine is cut off with an ellipsis. The spine's accessible name and tooltip are always the full name. The top corners use half of `radius.cardPx`. Choosing a spine opens that binder at page 1 with the catalogue closed and focus on the binder's name. Back to shelf, a text icon action showing a back arrow (a shaft with an arrowhead, distinct from the spread-turn chevrons) at the start of the desk's actions, named and titled "Back to shelf", returns to the shelf with focus on that binder's spine.
+- **Spines.** Each binder is one spine, `layout.shelfSpineWidthPx` by `layout.shelfSpineHeightPx`, in `binderBoard` with its name in `onBinderBoard`, in shelf order with `space.slot` between them. The name is the only content. It reads top to bottom along the spine in the body-small style at weight 600, and a name too long for the spine is cut off with an ellipsis. The spine's accessible name and tooltip are always the full name. The top corners use half of `radius.cardPx`. Choosing a spine opens that binder at page 1 with the catalogue closed and focus on the binder's name. Back to shelf, and the brand at the start of the desk head, return to the shelf with focus on that binder's spine (see Desk head).
 - **Last opened.** The binder opened last carries a small "Last opened" label over the foot of its spine, in `primaryContainer` and `onPrimaryContainer`, label-small, reading along the spine. The label describes the spine. It does not open the binder or take focus when the shelf loads.
 - **New binder.** After the last spine, on the same board, stands a spine-sized spot with no fill, a dashed `outline` edge `layout.emptySlotStrokePx` wide, a plus in a `neutralContainer` circle, and "New binder" along it in `onSurfaceVariant`. It opens the New binder dialog, which names the binder and sets its pockets per page and pages. A new binder goes to the end of the shelf and opens. Closing the dialog returns focus to New binder.
+
+## Desk head
+
+An open binder's head leads with the binder's name. From the start:
+
+- **Brand.** The app mark and "Grandpa Shop", small, as on the shelf. In a binder they are one button, an icon-coloured pill `layout.minTargetPx` tall like any other control, that goes home to the shelf. Its accessible name is "Grandpa Shop", inside the level-1 heading, and its tooltip is "Back to shelf". On a narrow desk (below 56rem) it shows only the mark; the name is hidden from sight but stays the button's name.
+- **Back to shelf.** An icon control showing a back arrow (a shaft with an arrowhead, distinct from the spread-turn chevrons), named and titled "Back to shelf".
+- **Binder name.** The level-2 heading and the largest text in the head, in `onSurface` at weight 500: the headline, down to title large on a narrow window, on one line. A name too long for the room is cut off with an ellipsis and keeps its full text as a tooltip. It takes focus when the binder opens.
+- **Binder settings.** An icon control with a gear glyph, named and titled "Binder settings".
+- **Add cards**, the filled action with a leading plus, then **Select**, tonal.
+- **Turns.** Previous spread and Next spread as tonal icon controls around the position, such as "Pages 2–3", in body-small `onSurfaceVariant` at weight 600 in tabular figures. They have no track behind them.
+
+Where the desk is at least 56rem wide, all of this is one row, and the name takes the room left over. On a narrower desk, which includes a phone, the head is a grid of two rows of controls that never wraps to a third:
+
+1. the brand, Back to shelf, the binder name with the position under it, and Binder settings at the end;
+2. Add cards and Select side by side, with `space.slot * 1.5` of side padding, then Previous spread and Next spread at the end.
+
+On a 390×844 phone the spread starts at most 150px from the top.
+
+While selecting, the selection bar takes the place of Back to shelf, the binder name, Binder settings, Add cards, and Select, like an Android contextual bar: the binder name is hidden until selecting ends, and the spread-turn controls stay. The hidden controls keep their room, so the head never changes height. On a laptop's one-row head the brand stays and still goes home. On a narrow desk the bar takes both rows up to the turn controls, which stay at the end of the second row; when the spread shows two pages, the bar's last controls wrap onto the second row. There the bar's buttons have `space.slot` of side padding, so the count and both page buttons keep to the first row and what wraps stays clear of the turn controls, in wider fonts too. There the brand is hidden while selecting, so Done comes first on the way home. The position is hidden from sight, since the page buttons name the pages shown, but it is still read and still announces each turn.
 
 ## Binder page-turn
 
@@ -80,10 +102,10 @@ Use pill shapes for filled and tonal actions, circles for icon controls, and `la
 
 | Variant | Colours | Disabled | Where |
 | --- | --- | --- | --- |
-| Filled | `primary`, `onPrimary` label | `disabledContainer` fill, label at 54% | Save binder, Create binder, a move's confirm, such as Move 2 pages |
-| Tonal | `neutralContainer`, `onNeutralContainer` label | as filled | Binder settings, Add cards, Select, Place all N, Replace, Try again, Reload, the selection bar's page buttons and Clear |
-| Text | no fill, `primary` label | no fill, label at 54% | Cancel, Done, Back to results, Move empty pages to the back, a filter's Clear, and Back to shelf as an icon |
-| Icon | no fill, `onSurfaceVariant` glyph, a circle | no fill, glyph at 54% | Close, clear search |
+| Filled | `primary`, `onPrimary` label | `disabledContainer` fill, label at 54% | Add cards, Save binder, Create binder, a move's confirm, such as Move 2 pages |
+| Tonal | `neutralContainer`, `onNeutralContainer` label | as filled | Select, Place all N, Replace, Try again, Reload, the selection bar's page buttons and Clear |
+| Text | no fill, `primary` label | no fill, label at 54% | Cancel, Done, Back to results, Move empty pages to the back, a filter's Clear |
+| Icon | no fill, `onSurfaceVariant` glyph, a circle | no fill, glyph at 54% | Close, clear search, Back to shelf, Binder settings |
 | Icon and tonal | as tonal, a circle | as filled | Previous spread, Next spread |
 | Danger | no fill, `error` label | no fill, label at 54% | Clear binder, Remove from slot, a clear's confirm |
 | Filter toggle | no fill, `outline` edge, `onSurfaceVariant` label; pressed: `selectedContainer`, `onSelectedContainer` label, leading check, no edge | edge `onSurface` at 12%, label at 54%; pressed: `disabledContainer` fill | Rarity and Print run toggles |
@@ -98,7 +120,7 @@ Cards are added from a catalogue panel, not from a dialog per pocket. The panel 
 
 ### Opening and placement
 
-- An "Add cards" tonal action with a leading plus sits in the desk head, before the turn controls. It opens the panel with no target. Tapping an empty pocket while the panel is closed opens it with that pocket as the target.
+- An "Add cards" filled action with a leading plus sits in the desk head, before Select and the turn controls. It opens the panel with no target. Tapping an empty pocket while the panel is closed opens it with that pocket as the target.
 - At or above `layout.panelBesideFromPx` the panel is a column `layout.panelWidthPx` wide on the right of the binder, as tall as the viewport, on `surfaceContainer` with `radius.surfacePx`. The binder shrinks so that the whole spread and the panel are visible together, with no horizontal scroll. Pockets keep `layout.pocketAspect`. With a 4×4 grid, the available width after any vertical scrollbar must fit eight pockets of `layout.minTargetPx` across the two facing pages, plus their gaps, the binder, desk spacing, and the panel.
 - Below the beside-panel threshold for the binder’s grid, the panel is a bottom sheet `layout.sheetHeightPercent` of the viewport tall, with `radius.dialogPx` on its top corners. The binder scrolls above it, and the desk gets the same space at its bottom so every pocket can be scrolled clear of the sheet.
 
@@ -168,9 +190,9 @@ Clearing empties many pockets at once. The cleared copies leave the binder, as w
 - Every clear first asks in a confirmation dialog stacked over what opened it. Its title names what is cleared, such as "Clear Binder 1?", and its body says "11 copies leave the binder. This can't be undone." A text "Cancel" comes first and a danger "Clear 11 copies" last. Focus starts on the close button. Escape, Cancel, or the close button closes only the confirmation and returns focus to what opened it.
 - Confirming closes the confirmation and Binder settings, returns focus to Binder settings, and keeps the open spread. The clear is announced as "Cleared 11 copies from the binder." A clear of one copy is announced as its Remove would be: "Removed SDY-006 from page 1, slot 1".
 - A tonal "Select" after Add cards starts selecting copies with none selected, and moves focus to the selection bar. Ctrl+click or Cmd+click on a filled pocket starts selecting with that pocket. Select is disabled while the binder holds no copies.
-- While selecting, the selection bar takes the place of Back to shelf, Binder settings, Add cards, and Select in the desk head, and the spread-turn controls stay. Both share one cell as large as the larger of them, so the swap never changes the head's height or the binder's size. The bar reads "3 selected" in tabular figures, then a tonal Select page button for each page the open spread shows, a tonal "Clear", disabled at 0, and a text "Done". So that the bar is no wider than the tools it replaces in any binder, it keeps a gap of `space.slot`, its buttons have `space.slot * 1.5` of side padding, its page buttons show "Page 2", and the spoken names stay "Select page 2" and "Clear selected".
+- While selecting, the selection bar takes the place of Back to shelf, the binder name, Binder settings, Add cards, and Select in the desk head; the brand and the spread-turn controls stay (see Desk head). Both share one cell as large as the larger of them, so the swap never changes the head's height or the binder's size. The bar reads "3 selected" in tabular figures, then a tonal Select page button for each page the open spread shows, a tonal "Clear", disabled at 0, and a text "Done". So that the bar is no wider than the tools it replaces in any binder, it keeps a gap of `space.slot`, its buttons have `space.slot * 1.5` of side padding, its page buttons show "Page 2", and the spoken names stay "Select page 2" and "Clear selected".
 - A tap, click, Space, or Enter on a filled pocket selects it or takes it out. Its label stays the pocket's label, and it is a pressed toggle. A selected pocket shows a `primary` ring `layout.aimStrokePx` × 2 wide inside its edge, over the card, and a `primary` check badge in its top corner. The catalogue aim also uses `primary`, but it never shows while selecting. Empty pockets can't be selected: they lose their plus and hover, and a press on one does nothing.
-- Select page adds every copy on that page to the selection; pressing it again takes none out. It is disabled on a page with no copies. Each page button is as wide as "Page 200", the widest label any binder can show, and on a laptop a one-page spread keeps the second button's room empty, so turning never resizes the bar. On a phone, where the head wraps its controls anyway, Clear follows the one page button directly. A turn that removes or disables the focused page button moves focus to the arriving spread's first enabled page button, or to Done. When the selection is exactly every copy on one page, the confirmation is titled "Clear page 1?" and the clear is announced as "Cleared 9 copies from page 1."; a page of one copy is still announced as its Remove would be.
+- Select page adds every copy on that page to the selection; pressing it again takes none out. It is disabled on a page with no copies. Each page button is as wide as "Page 200", the widest label any binder can show, and on a laptop a one-page spread keeps the second button's room empty, so turning never resizes the bar. On a phone, where the bar may take two rows anyway, Clear follows the one page button directly. A turn that removes or disables the focused page button moves focus to the arriving spread's first enabled page button, or to Done. When the selection is exactly every copy on one page, the confirmation is titled "Clear page 1?" and the clear is announced as "Cleared 9 copies from page 1."; a page of one copy is still announced as its Remove would be.
 - While selecting, nothing opens a copy's detail, targets a pocket, or places a printing, and a drag moves no copy. The catalogue closes and any held printing is put back when selecting starts. A selection lasts across spread turns.
 - Delete or Backspace, outside a text field, or Clear (named "Clear selected") asks to clear the selection, titled "Clear 3 copies?". Confirming announces "Cleared 3 copies." and keeps selecting with none selected; focus returns to what asked: to the pocket Delete was pressed on, now empty, or to Done when Clear selected asked, since it is now disabled. Escape or Done ends selecting with the binder unchanged and focus on Select, or on Add cards when a clear has emptied the binder and disabled Select.
 

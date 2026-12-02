@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { withBuiltApp } from './builtSite.mjs';
 import { serveLostMillennium } from './lostMillennium.mjs';
+import { openBinder1 } from './desk.mjs';
 
 const desktop = { width: 1440, height: 900 };
 
@@ -43,15 +44,6 @@ test('goes home to the shelf when Enter is pressed on the Grandpa Shop name reac
     await page.getByRole('list', { name: 'Binder shelf' }).waitFor();
   });
 });
-
-/** Opens Binder 1 from the shelf the app starts on and waits for its first page. */
-async function openBinder1(page) {
-  await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
-  await page
-    .locator('.binder__position')
-    .filter({ hasText: /^Page 1$/ })
-    .waitFor();
-}
 
 /** Asserts the shelf shows, no binder is open, and focus is on the Binder 1 spine. */
 async function assertHomeFromBinder1(t, page) {

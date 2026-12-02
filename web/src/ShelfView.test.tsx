@@ -55,6 +55,35 @@ describe('the binder shelf', () => {
     expect(trades, 'Trades is marked as last opened').not.toBeNull();
   });
 
+  it('counts the binders in its heading', () => {
+    openShelfWithTrades();
+
+    const heading = screen.queryByRole('heading', { level: 2, name: 'Binder shelf · 2 binders' });
+
+    expect(heading, 'the heading reads "Binder shelf · 2 binders"').not.toBeNull();
+  });
+
+  it('counts a lone binder in the singular', () => {
+    saveBinders([{ name: 'Binder 1', binder: emptyBinder() }]);
+    render(<App catalogue={fakeCatalogue().catalogue} />);
+
+    const heading = screen.queryByRole('heading', { level: 2, name: 'Binder shelf · 1 binder' });
+
+    expect(heading, 'the heading reads "Binder shelf · 1 binder"').not.toBeNull();
+  });
+
+  it('says where cards are kept after its heading', () => {
+    openShelfWithTrades();
+
+    const heading = screen.getByRole('heading', { level: 2, name: /^Binder shelf/ });
+    const note = screen.getByText('Cards you place are kept in this browser for now.');
+
+    expect(
+      heading.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
+      'the note follows the heading',
+    ).toBeTruthy();
+  });
+
   it('leaves focus where it is when the shelf loads', () => {
     openShelfWithTrades();
 
