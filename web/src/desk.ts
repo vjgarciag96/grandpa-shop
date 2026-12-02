@@ -9,7 +9,7 @@ import {
 import { openedBinder, replaceOpenBinder, type Shelf } from './shelf';
 
 /** How many changes to the open binder can be taken back. */
-export const HISTORY_LIMIT = 100;
+const HISTORY_LIMIT = 100;
 
 /** The open binder before one change, and what that change announced. */
 export type BinderStep = { readonly binder: Binder; readonly message: string };

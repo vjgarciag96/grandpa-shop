@@ -78,10 +78,8 @@ describe('the Undo control', () => {
 
     await user.click(undoButton());
 
-    expect([pocketNamed('Page 1, slot 1, empty'), pocketNamed('Page 1, slot 2, empty')]).toEqual([
-      pocket('Page 1, slot 1, empty'),
-      pocket('Page 1, slot 2, empty'),
-    ]);
+    expect(pocketNamed('Page 1, slot 1, empty')).not.toBeNull();
+    expect(pocketNamed('Page 1, slot 2, empty')).not.toBeNull();
   });
 
   it('puts each swapped copy back in its own pocket', async () => {

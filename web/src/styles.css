@@ -580,13 +580,11 @@ body {
   .desk__brand {
     display: none;
   }
-}
 
-/*
- * Where Clear and Done share the bar's second row with Undo and the turn controls, Done, a text button, keeps a
- * target's width but less padding, so Clear keeps its floor.
- */
-@container desk (width < 22.5rem) {
+  /*
+   * Where Clear and Done share the bar's second row with Undo and the turn controls, Done, a text button, keeps a
+   * target's width but less padding, so Clear keeps its floor.
+   */
   .desk__bar .control--text {
     min-width: var(--target-size);
     padding-inline: calc(var(--space-slot) * 0.5);

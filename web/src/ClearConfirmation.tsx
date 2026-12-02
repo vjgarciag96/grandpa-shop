@@ -8,7 +8,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** Asks before `count` copies leave the binder, since a clear cannot be undone. */
+/** Asks before `count` copies leave the binder. */
 export function ClearConfirmation({ title, count, onConfirm, onClose }: Props) {
   const words = text.clear;
 

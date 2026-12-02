@@ -10,7 +10,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** Asks before a change that cannot be undone, stacked over what opened it. */
+/** Asks before a change, stacked over what opened it. */
 export function Confirmation({ title, body, confirm, tone, onConfirm, onClose }: Props) {
   return (
     <Dialog title={title} className="confirm-dialog" onClose={onClose}>
