@@ -12,6 +12,7 @@ import {
   rarityToggle,
   type User,
 } from './test/app';
+import { printingRows, shownSetCodes } from './test/printings';
 
 const panel = () => screen.getByRole('complementary', { name: 'Catalogue' });
 const printRunGroup = () => screen.getByRole('group', { name: 'Print run' });
@@ -19,10 +20,6 @@ const toggleNames = (group: HTMLElement) =>
   within(group)
     .getAllByRole('button')
     .map((button) => button.textContent);
-const printingRows = () =>
-  within(screen.getByRole('list', { name: 'Printings' })).getAllByRole('button');
-const shownSetCodes = () =>
-  printingRows().map((row) => row.querySelector('.catalogue__set-code')?.textContent);
 const pocket = (name: string) => screen.getByRole('button', { name });
 
 /** Mystical Elf, Common at LOB-002, LOB-E002, and LOB-EN002. */

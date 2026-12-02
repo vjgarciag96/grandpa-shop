@@ -127,9 +127,7 @@ export function CatalogueResults({
                     />
                     <span className="catalogue__card-label">
                       <strong>{card.name}</strong>
-                      <span>
-                        {card.kind} · {text.catalogue.printingCount(card.printings.length)}
-                      </span>
+                      <span>{text.catalogue.cardDetail(card.kind, card.printings.length)}</span>
                     </span>
                     <span className="chevron" aria-hidden="true" />
                   </button>

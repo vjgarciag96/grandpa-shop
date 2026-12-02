@@ -349,7 +349,7 @@ describe('searching the catalogue panel', () => {
     expect(
       within(screen.getByRole('list', { name: 'Printings' }))
         .getAllByRole('button')
-        .map((printing) => printing.textContent),
+        .map((printing) => printing.getAttribute('aria-label')),
     ).toEqual([
       'Legend of Blue Eyes White Dragon LOB-EN005 · Ultra Rare',
       'Starter Deck: Yugi SDY-006 · Common',

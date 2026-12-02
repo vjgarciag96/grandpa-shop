@@ -209,7 +209,7 @@ function OpenedSummary({
 
 /**
  * A printing that can be chosen or dragged: the card's image, then [title] over the set code and rarity. Its accessible
- * name starts with [title].
+ * name is built from the same words, so it starts with [title].
  */
 function PrintingRow({
   entry: { card, printing },
@@ -229,6 +229,7 @@ function PrintingRow({
       <button
         type="button"
         className="catalogue__printing"
+        aria-label={text.catalogue.printingName(title, printing.setCode, printing.rarity)}
         aria-pressed={isHeld(aim, card, printing)}
         data-draggable={onPrintingPress ? '' : undefined}
         onPointerDown={(event) => onPrintingPress?.(card, printing, event)}
@@ -242,9 +243,9 @@ function PrintingRow({
           draggable={false}
         />
         <span className="catalogue__printing-label">
-          <strong>{title}</strong>{' '}
+          <strong>{title}</strong>
           <span className="catalogue__printing-detail">
-            <span className="catalogue__set-code">{printing.setCode}</span> · {printing.rarity}
+            {text.catalogue.printingDetail(printing.setCode, printing.rarity)}
           </span>
         </span>
       </button>
