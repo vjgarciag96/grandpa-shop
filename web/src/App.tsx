@@ -207,7 +207,7 @@ export default function App({
         name={name}
         state={{ binder, ...interaction }}
         setBinderState={updateBinder}
-        canUndo={canUndo(desk)}
+        undoable={canUndo(desk)}
         onUndo={undoBinder}
         catalogue={catalogue}
         modalOpen={settingsOpen}
@@ -239,7 +239,7 @@ type WorkspaceProps = {
   state: BinderState;
   setBinderState: (update: (state: BinderState) => BinderState) => void;
   /** Whether a change to the binder can be taken back. */
-  canUndo: boolean;
+  undoable: boolean;
   onUndo: () => void;
   catalogue: Catalogue;
   modalOpen: boolean;
@@ -253,7 +253,7 @@ function BinderWorkspace({
   name,
   state: { binder, aim, moveAnnouncement, announcement, selection },
   setBinderState,
-  canUndo,
+  undoable,
   onUndo,
   catalogue,
   modalOpen,
@@ -593,7 +593,7 @@ function BinderWorkspace({
               aria-label={text.binder.undo}
               title={text.binder.undo}
               aria-keyshortcuts="Control+Z Meta+Z"
-              aria-disabled={!canUndo || undefined}
+              aria-disabled={!undoable || undefined}
               onClick={undo}
             >
               <UndoIcon />
