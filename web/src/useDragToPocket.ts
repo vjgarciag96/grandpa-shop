@@ -52,6 +52,8 @@ type Drag = {
 type Press = {
   origin: DragOrigin;
   spread: number;
+  /** Whether a page is turning: while it does, nothing is a target and the card is never off the binder. */
+  turning: boolean;
   pointerId: number;
   pointerType: string;
   startX: number;
@@ -93,27 +95,25 @@ export function useDragToPocket(allowed: Allowed, onDrop: (drop: Drop) => void) 
         setDrag(null);
       }
     };
-    const active = press.current;
-    if (
-      active &&
-      (!mayDrag(active.origin, allowed) ||
-        (active.origin.kind === 'copy' && active.spread !== allowed.spread))
-    ) {
-      cancel();
-    } else if (active && active.spread !== allowed.spread) {
-      // The spread turned under a still pointer: nothing is a target until it moves.
-      active.spread = allowed.spread;
-      active.armed = false;
-      active.drop = null;
-      setDrag((current) => current && { ...current, drop: null });
-    }
-
     const follow = (current: Press) => {
       sizeGhost(current);
       const { ghost, drop } = hold(current);
       current.drop = current.armed ? drop : null;
       setDrag({ origin: current.origin, ghost, drop: current.drop });
     };
+
+    const active = press.current;
+    if (active && !mayDrag(active.origin, allowed)) {
+      cancel();
+    } else if (active && (active.spread !== allowed.spread || active.turning !== allowed.turning)) {
+      // A turn starts or ends under the card: nothing is a target until the pointer moves after it.
+      active.spread = allowed.spread;
+      active.turning = allowed.turning;
+      active.armed = false;
+      active.drop = null;
+      if (active.phase === 'dragging') follow(active);
+    }
+
     const end = () => {
       press.current = null;
       setDrag(null);
@@ -191,6 +191,7 @@ export function useDragToPocket(allowed: Allowed, onDrop: (drop: Drop) => void) 
     press.current = {
       origin,
       spread: allowed.spread,
+      turning: allowed.turning,
       pointerId: event.pointerId,
       pointerType: event.pointerType,
       startX: event.clientX,
@@ -216,6 +217,7 @@ type Allowed = {
   readonly canDragPrinting: boolean;
   readonly canMoveCopy: boolean;
   readonly spread: number;
+  readonly turning: boolean;
 };
 
 /** Fixes the card's size for the rest of [press] the first time a pocket on screen gives one. */
@@ -226,7 +228,7 @@ function sizeGhost(press: Press) {
 /** The card [press] holds under its pointer, and what a release there would do. */
 function hold(press: Press): { ghost: Rect | null; drop: Drop | null } {
   const ghost = press.size && ghostAt(press.pointer, press.grab, press.size);
-  if (!ghost) return { ghost, drop: null };
+  if (!ghost || press.turning) return { ghost, drop: null };
   const { origin } = press;
   if (origin.kind === 'copy' && isOffBinder(ghost)) {
     return {

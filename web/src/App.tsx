@@ -406,35 +406,37 @@ function BinderWorkspace({
     setBinderState((current) => placeAt(current, address, card, printing));
 
   const canDragPrinting = panelOpen && beside && !workspaceInert;
-  const canMoveCopy = turn === null && !workspaceInert && !selecting;
+  const canMoveCopy = !workspaceInert && !selecting;
+  const turning = turn !== null;
 
-  const visible = (page: number) => page === left || page === right;
+  const onSpread = (page: number) => page === left || page === right;
 
-  const moveVisibleCopy = (to: SlotAddress, from: SlotAddress, copy: Copy) => {
-    if (!canMoveCopy || !visible(from.page) || !visible(to.page)) return;
+  /** Moves a held copy to a pocket on the open spread, from wherever its own pocket now is. */
+  const moveHeldCopy = (to: SlotAddress, from: SlotAddress, copy: Copy) => {
+    if (!canMoveCopy || !onSpread(to.page)) return;
 
     setBinderState((current) => moveAt(current, to, from, copy));
   };
 
   /** Takes a dragged copy out of the binder. A catalogue target on its pocket stays, now empty. */
-  const removeVisibleCopy = (from: SlotAddress, copy: Copy) => {
-    if (!canMoveCopy || !visible(from.page)) return;
+  const removeHeldCopy = (from: SlotAddress, copy: Copy) => {
+    if (!canMoveCopy) return;
 
     setBinderState((current) => removeAt(current, from, copy));
   };
 
   const allowedDrags = useMemo(
-    () => ({ canDragPrinting, canMoveCopy, spread }),
-    [canDragPrinting, canMoveCopy, spread],
+    () => ({ canDragPrinting, canMoveCopy, spread, turning }),
+    [canDragPrinting, canMoveCopy, spread, turning],
   );
   const { drag, start: startDrag } = useDragToPocket(allowedDrags, (drop) => {
     switch (drop.kind) {
       case 'place':
         return fileCopy(drop.to, drop.card, drop.printing);
       case 'move':
-        return moveVisibleCopy(drop.to, drop.from, drop.copy);
+        return moveHeldCopy(drop.to, drop.from, drop.copy);
       case 'remove':
-        return removeVisibleCopy(drop.from, drop.copy);
+        return removeHeldCopy(drop.from, drop.copy);
     }
   });
   /**
