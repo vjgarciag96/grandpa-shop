@@ -10,6 +10,8 @@ import {
 
 const laptop = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
+/** A narrow phone with Verdana in place of the system font, as wide as the fonts on Linux CI or wider. */
+const narrowWide = { width: 320, height: 700, font: "'Verdana', sans-serif" };
 
 /** Each scheme's colours, pinned here so a wrong value in tokens.json is caught. */
 const schemes = {
@@ -23,6 +25,65 @@ const schemes = {
   },
 };
 
+/** Dark Magician with twelve printings, enough to scroll its printings in the sheet. */
+const darkMagician = {
+  passcode: 46986414,
+  name: 'Dark Magician',
+  kind: 'Monster',
+  type: 'Normal Monster',
+  text: 'The ultimate wizard in terms of attack and defense.',
+  printings: Array.from({ length: 12 }, (_, index) => ({
+    setCode: `DM${String(index + 1).padStart(2, '0')}-EN001`,
+    setName: `Dark Magician Deck ${index + 1}`,
+    rarity: 'Ultra Rare',
+  })),
+};
+
+/** The Lost Millennium, and Dark Magician for a "dark" card search. */
+function serveWithDarkMagician(route, origin) {
+  const url = new URL(route.request().url());
+  if (url.origin === origin.origin && url.pathname === '/api/cards') {
+    const query = url.searchParams.get('q')?.toLowerCase() ?? '';
+    return route.fulfill({ json: { cards: query.includes('dark') ? [darkMagician] : [] } });
+  }
+  return serveLostMillennium(route, origin);
+}
+
+/** A copy of The Lost Millennium's printing number `number`, as the shelf saves it. */
+function savedCopy(number) {
+  const setCode = `TLM-EN${String(number).padStart(3, '0')}`;
+  const printing = { setCode, setName: 'The Lost Millennium', rarity: 'Common' };
+  return {
+    card: {
+      passcode: 20000000 + number,
+      name: `Card ${setCode}`,
+      kind: 'Monster',
+      type: 'Effect Monster',
+      text: 'A card from The Lost Millennium.',
+      printings: [printing],
+    },
+    printing,
+    condition: 'Near Mint',
+  };
+}
+
+/** Saves Binder 1 as one page whose slots 1–5 are filled, leaving 4 empty slots, and reloads the shelf. */
+async function saveBinderWithFourEmptySlots(page) {
+  const slots = [1, 2, 3, 4, 5].map(savedCopy).concat(Array(4).fill(null));
+  await page.evaluate(
+    (shelf) => localStorage.setItem('grandpa-shop.dev-binder.v1', JSON.stringify(shelf)),
+    { binders: [{ name: 'Binder 1', binder: { capacity: { grid: 3, pages: 1 }, slots } }] },
+  );
+  await page.reload();
+}
+
+/** Sets the viewport's font, when it names one, for the rest of the page's life. */
+async function useFont(page, viewport) {
+  if (viewport.font) {
+    await page.addStyleTag({ content: `:root { --font-body: ${viewport.font} !important; }` });
+  }
+}
+
 const box = (locator) => locator.boundingBox();
 
 /** How many css px of `inner` show inside `outer`'s box. */
@@ -32,59 +93,119 @@ function shownHeight(inner, outer) {
   return Math.max(0, bottom - top);
 }
 
+const announcementLine = (page) => page.locator('.catalogue__announcement');
+
+/** The announcement line's height, and its scroll and client heights, which differ once its text is clamped. */
+const measureAnnouncement = (page) =>
+  announcementLine(page).evaluate((element) => ({
+    height: element.getBoundingClientRect().height,
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight,
+  }));
+
+const printingsScroll = (panel) => panel.locator('.catalogue__scroll');
+
+/** Scrolls the opened card or set's printings down by `by` css px and gives the scroll position reached. */
+async function scrollPrintings(panel, by) {
+  const scroll = printingsScroll(panel);
+  await scroll.evaluate((element, distance) => element.scrollBy(0, distance), by);
+  return scroll.evaluate((element) => element.scrollTop);
+}
+
+/** Wheels the opened card or set's scroll area down by 600 css px and gives the boxes before and after. */
+async function wheelPrintings(page, panel, head) {
+  const scroll = printingsScroll(panel);
+  const list = panel.getByRole('list', { name: 'Printings' });
+  const back = panel.getByRole('button', { name: 'Back to results', exact: true });
+  const area = await box(scroll);
+  const listBefore = shownHeight(await box(list), area);
+  await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+  await page.mouse.wheel(0, 600);
+  await page.waitForFunction((element) => element.scrollTop > 0, await scroll.elementHandle());
+  return {
+    area,
+    listBefore,
+    listAfter: shownHeight(await box(list), await box(scroll)),
+    back: await box(back),
+    head: await box(head),
+  };
+}
+
 test('scrolls Back to results and the set summary away with the printings in the 390×844 sheet', async (t) => {
   await withBuiltApp(phone, serveLostMillennium, async (page) => {
     const panel = await openLostMillennium(page);
-    const scroll = panel.locator('.catalogue__scroll');
-    const back = panel.getByRole('button', { name: 'Back to results', exact: true });
     const summary = panel.getByRole('heading', { name: 'The Lost Millennium', exact: true });
-    const list = panel.getByRole('list', { name: 'Printings' });
-    const area = await box(scroll);
-    const listBefore = shownHeight(await box(list), area);
 
-    await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
-    await page.mouse.wheel(0, 600);
-    await page.waitForFunction((element) => element.scrollTop > 0, await scroll.elementHandle());
+    const { area, listBefore, listAfter, back, head } = await wheelPrintings(page, panel, summary);
 
-    const listAfter = shownHeight(await box(list), await box(scroll));
-    const [backAfter, summaryAfter] = [await box(back), await box(summary)];
     t.diagnostic(
       `list area shown: ${listBefore}px before scrolling, ${listAfter}px after, ` +
-        `in a ${area.height}px scroll area; Back to results ends at ${backAfter.y + backAfter.height}px, ` +
-        `the summary at ${summaryAfter.y + summaryAfter.height}px, the scroll area starts at ${area.y}px`,
+        `in a ${area.height}px scroll area; Back to results ends at ${back.y + back.height}px, ` +
+        `the summary at ${head.y + head.height}px, the scroll area starts at ${area.y}px`,
     );
-    assert.ok(
-      backAfter.y + backAfter.height <= area.y,
-      'Back to results has scrolled above the scroll area',
-    );
-    assert.ok(
-      summaryAfter.y + summaryAfter.height <= area.y,
-      'the set summary has scrolled above the scroll area',
-    );
+    assert.ok(back.y + back.height <= area.y, 'Back to results has scrolled above the scroll area');
+    assert.ok(head.y + head.height <= area.y, 'the set summary has scrolled above the scroll area');
     assert.equal(listAfter, area.height, 'the printings fill the whole scroll area');
   });
 });
 
-test('keeps the announcement line one height when "Placed 11 printings…" arrives in the 390×844 sheet', async (t) => {
-  await withBuiltApp(phone, serveLostMillennium, async (page) => {
-    const panel = await openLostMillennium(page);
-    await chooseSuperAndUltra(panel);
-    const announcement = page.locator('.catalogue__announcement');
-    const before = await box(announcement);
+for (const viewport of [laptop, phone, narrowWide]) {
+  const label = `${viewport.width} px${viewport.font ? ' with Verdana' : ''}`;
 
-    await panel.getByRole('button', { name: 'Place all 11', exact: true }).click();
+  test(`shows "Placed 11 printings…" whole without resizing the announcement line at ${label}`, async (t) => {
+    await withBuiltApp(viewport, serveLostMillennium, async (page) => {
+      await useFont(page, viewport);
+      const panel = await openLostMillennium(page);
+      await chooseSuperAndUltra(panel);
+      const before = await measureAnnouncement(page);
 
-    await pocketNamed(page, 1, 9, 'Card TLM-EN058').waitFor();
-    const after = await box(announcement);
-    t.diagnostic(`announcement height: ${before.height}px empty, ${after.height}px announcing`);
-    assert.equal(
-      (await announcement.textContent()).trim(),
-      'Placed 11 printings from page 1, slot 1 to page 2, slot 2.',
-      'the full announcement stays in the live region',
-    );
-    assert.equal(after.height, before.height, 'the announcement line keeps its height');
+      await panel.getByRole('button', { name: 'Place all 11', exact: true }).click();
+
+      await pocketNamed(page, 1, 9, 'Card TLM-EN058').waitFor();
+      const after = await measureAnnouncement(page);
+      t.diagnostic(
+        `announcement empty ${JSON.stringify(before)}, announcing ${JSON.stringify(after)}`,
+      );
+      assert.equal(
+        (await announcementLine(page).textContent()).trim(),
+        'Placed 11 printings from page 1, slot 1 to page 2, slot 2.',
+        'the full announcement stays in the live region',
+      );
+      assert.ok(
+        after.scrollHeight <= after.clientHeight,
+        `nothing is clipped: ${after.scrollHeight}px of text in ${after.clientHeight}px`,
+      );
+      assert.equal(after.height, before.height, 'the announcement line keeps its height');
+    });
   });
-});
+
+  test(`shows the refusal to place 85 printings in 4 empty slots whole without resizing the announcement line at ${label}`, async (t) => {
+    await withBuiltApp(viewport, serveLostMillennium, async (page) => {
+      await saveBinderWithFourEmptySlots(page);
+      await useFont(page, viewport);
+      const panel = await openLostMillennium(page);
+      const before = await measureAnnouncement(page);
+
+      await panel.getByRole('button', { name: 'Place all 85', exact: true }).click();
+
+      await announcementLine(page).filter({ hasText: /^Only/ }).waitFor();
+      const after = await measureAnnouncement(page);
+      t.diagnostic(
+        `announcement empty ${JSON.stringify(before)}, announcing ${JSON.stringify(after)}`,
+      );
+      assert.equal(
+        (await announcementLine(page).textContent()).trim(),
+        'Only 4 empty slots from page 1, slot 1 to the end of the binder; 85 printings are listed.',
+        'the full refusal stays in the live region',
+      );
+      assert.ok(
+        after.scrollHeight <= after.clientHeight,
+        `nothing is clipped: ${after.scrollHeight}px of text in ${after.clientHeight}px`,
+      );
+      assert.equal(after.height, before.height, 'the announcement line keeps its height');
+    });
+  });
+}
 
 for (const [colorScheme, colours] of Object.entries(schemes)) {
   test(`paints a pressed rarity toggle selectedContainer and Place all as an outlined action in ${colorScheme}`, async (t) => {
