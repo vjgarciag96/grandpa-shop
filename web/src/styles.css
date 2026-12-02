@@ -81,11 +81,15 @@ body {
 }
 
 /* No fill and an `outline` edge, so it reads on a tinted bar or a panel without adding a block of colour. */
-.control--outlined {
-  --control-fg: var(--color-primary);
+.control--outlined,
+.control--filter {
   --control-edge: var(--color-outline);
   --control-disabled-edge: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
   box-shadow: inset 0 0 0 var(--empty-slot-stroke) var(--control-edge);
+}
+
+.control--outlined {
+  --control-fg: var(--color-primary);
 }
 
 .control--danger {
@@ -99,11 +103,8 @@ body {
 }
 
 .control--filter {
-  --control-edge: var(--color-outline);
-  --control-disabled-edge: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
   gap: calc(var(--space-slot) * 0.5);
   padding-inline: calc(var(--space-slot) * 1.5);
-  box-shadow: inset 0 0 0 var(--empty-slot-stroke) var(--control-edge);
 }
 
 .control--filter[aria-pressed='true'] {
