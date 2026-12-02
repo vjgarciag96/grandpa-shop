@@ -144,6 +144,42 @@ for (const [at, viewport] of [
     });
   });
 
+  test(`keeps every head control whole and apart beside a 40-character binder name on ${at}`, async (t) => {
+    await withBuiltApp(viewport, serveLostMillennium, async (page) => {
+      await createBinder(page, longName);
+
+      const clashes = await page.evaluate(() => {
+        const head = document.querySelector('.desk .app-head').getBoundingClientRect();
+        const controls = [
+          ...document.querySelectorAll('.desk__tools button, .binder__turns button'),
+        ];
+        const boxes = controls.map((control) => ({
+          name: control.getAttribute('aria-label') ?? control.textContent,
+          box: control.getBoundingClientRect(),
+        }));
+        const outside = boxes
+          .filter(({ box }) => box.left < head.left || box.right > head.right)
+          .map(({ name }) => `${name} leaves the head`);
+        const overlapping = boxes.flatMap((a, index) =>
+          boxes
+            .slice(index + 1)
+            .filter(
+              (b) =>
+                a.box.left < b.box.right &&
+                b.box.left < a.box.right &&
+                a.box.top < b.box.bottom &&
+                b.box.top < a.box.bottom,
+            )
+            .map((b) => `${a.name} overlaps ${b.name}`),
+        );
+        return [...outside, ...overlapping];
+      });
+
+      t.diagnostic(`clashes: ${JSON.stringify(clashes)}`);
+      assert.deepEqual(clashes, [], 'every control sits inside the head, clear of the others');
+    });
+  });
+
   test(`keeps the Grandpa Shop brand clear of the selection bar on ${at}`, async (t) => {
     await withBuiltApp(viewport, serveLostMillennium, async (page) => {
       await openWithElevenCopies(page);
