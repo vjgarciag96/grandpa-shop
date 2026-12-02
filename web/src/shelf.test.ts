@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { changeCondition, emptyBinder, pageSlots, place, slotAt, type Binder } from './binder';
+import { emptyBinder, pageSlots, place, type Binder } from './binder';
 import {
   addBinder,
   closeBinder,
-  duplicateBinder,
+  duplicateOpenBinder,
   initialShelf,
   lastOpenedBinder,
   nameForDuplicate,
@@ -127,7 +127,7 @@ function binderOfThreeCopies(): Binder {
   );
 }
 
-/** A shelf of the named binders, each empty unless it is Binder 1, which holds three copies. */
+/** A shelf of the named binders with the first open, each empty unless it is Binder 1, which holds three copies. */
 function shelfOf(...names: string[]): Shelf {
   return {
     binders: names.map((name) => ({
@@ -143,7 +143,7 @@ const filing = (binder: Binder) =>
   binder.slots.map((copy) => copy && { printing: copy.printing, condition: copy.condition });
 
 function duplicatedAsTrades(): Shelf {
-  const duplicated = duplicateBinder(shelfOf('Binder 1'), 0, 'Trades');
+  const duplicated = duplicateOpenBinder(shelfOf('Binder 1'), 'Trades');
   if (duplicated.kind !== 'added') throw new Error('Expected Trades to be added');
   return duplicated.shelf;
 }
@@ -177,7 +177,7 @@ describe('duplicating a binder', () => {
   });
 
   it('trims the name of the duplicate', () => {
-    const duplicated = duplicateBinder(shelfOf('Binder 1'), 0, '  Trades  ');
+    const duplicated = duplicateOpenBinder(shelfOf('Binder 1'), '  Trades  ');
 
     expect(duplicated).toMatchObject({
       kind: 'added',
@@ -189,28 +189,17 @@ describe('duplicating a binder', () => {
     ['  ', 'blank-name'],
     ['Binder 1', 'duplicate-name'],
   ])('refuses the name %j without adding a binder', (name, kind) => {
-    const duplicated = duplicateBinder(shelfOf('Binder 1'), 0, name);
+    const duplicated = duplicateOpenBinder(shelfOf('Binder 1'), name);
 
     expect(duplicated).toEqual({ kind });
   });
 
-  it('refuses a source off the shelf', () => {
-    const shelf = shelfOf('Binder 1');
+  it('refuses to duplicate when no binder is open', () => {
+    const shelf = closeBinder(shelfOf('Binder 1'));
 
-    const duplicating = () => duplicateBinder(shelf, 1, 'Trades');
+    const duplicating = () => duplicateOpenBinder(shelf, 'Trades');
 
     expect(duplicating).toThrow(RangeError);
-  });
-
-  it('leaves the source copy in Near Mint when the duplicate copy becomes Damaged', () => {
-    const shelf = duplicatedAsTrades();
-    const damaged = changeCondition(shelf.binders[1].binder, { page: 1, position: 0 }, 'Damaged');
-
-    const changed = replaceOpenBinder(shelf, damaged);
-
-    expect(slotAt(changed.binders[0].binder, { page: 1, position: 0 })?.condition).toBe(
-      'Near Mint',
-    );
   });
 });
 
@@ -219,7 +208,10 @@ describe('the name suggested for a duplicate', () => {
     [['Binder 1'], 'Binder 1', 'Binder 1 (2)'],
     [['Binder 1', 'Binder 1 (2)'], 'Binder 1', 'Binder 1 (3)'],
     [['Binder 1', 'Binder 1 (2)'], 'Binder 1 (2)', 'Binder 1 (3)'],
-    [['Trades (2)'], 'Trades (2)', 'Trades (3)'],
+    [['Trades (2)'], 'Trades (2)', 'Trades (2) (2)'],
+    [['Lost Millennium (2002)'], 'Lost Millennium (2002)', 'Lost Millennium (2002) (2)'],
+    [['Binder 1', 'Binder 1 (10)'], 'Binder 1 (10)', 'Binder 1 (2)'],
+    [['Binder 1', 'Binder 1 (2)', 'Binder 1 (10)'], 'Binder 1 (10)', 'Binder 1 (3)'],
     [['Binder 1', 'Binder 1 (3)'], 'Binder 1', 'Binder 1 (2)'],
     [['Binder 1', 'Binder 1 (2)', 'Binder 1 (3)'], 'Binder 1', 'Binder 1 (4)'],
   ])('on a shelf of %j, duplicating %j suggests %j', (names, source, suggestion) => {

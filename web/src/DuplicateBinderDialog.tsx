@@ -31,8 +31,7 @@ export function DuplicateBinderDialog({ name, suggestion, onDuplicate, onClose }
             event.preventDefault();
             const fields = new FormData(event.currentTarget);
             const refused = onDuplicate(String(fields.get('name') ?? ''));
-            if (refused === 'blank-name') setProblem(text.shelf.blankName);
-            if (refused === 'duplicate-name') setProblem(text.shelf.duplicateName);
+            if (refused) setProblem(text.shelf.nameProblem[refused]);
           }}
         >
           <label>

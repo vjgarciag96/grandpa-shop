@@ -1,4 +1,4 @@
-import { emptyBinder, type Binder, type BinderCapacity } from './binder';
+import { duplicateBinderContents, emptyBinder, type Binder, type BinderCapacity } from './binder';
 import { text } from './strings';
 
 export type ShelfBinder = { readonly name: string; readonly binder: Binder };
@@ -32,31 +32,29 @@ export function addBinder(shelf: Shelf, name: string, capacity?: BinderCapacity)
 }
 
 /**
- * Adds a binder named `name` after the last one, with the capacity of the binder at `index` and a new copy, of the
- * same printing and condition, in each slot that holds one. Opens it. Refuses a blank or taken name like addBinder.
- * `index` must be on the shelf.
+ * Adds a binder named `name` after the last one, with the capacity of the open binder and a new copy, of the same
+ * printing and condition, in each slot that holds one. Opens it. Refuses a blank or taken name like addBinder.
+ * A binder must be open.
  */
-export function duplicateBinder(shelf: Shelf, index: number, name: string): BinderAddition {
-  const source = shelf.binders[index];
-  if (!source) throw new RangeError(`No binder at shelf position ${index}`);
-  const { capacity, slots } = source.binder;
-  return appendBinder(shelf, name, {
-    capacity,
-    slots: slots.map((copy) => copy && { ...copy }),
-  });
+export function duplicateOpenBinder(shelf: Shelf, name: string): BinderAddition {
+  const source = openedBinder(shelf);
+  if (!source) throw new RangeError('No binder is open to duplicate');
+  return appendBinder(shelf, name, duplicateBinderContents(source.binder));
 }
 
-// A trailing " (n)" that text.duplicate.suggestedName adds, so a duplicate of "Binder 1 (2)" is not "Binder 1 (2) (2)".
-const DUPLICATE_NUMBER = / \(\d+\)$/;
+/** A duplicate's name: the source's name and a number from 2, so that "Binder 1" gives "Binder 1 (2)". */
+const numbered = (name: string, number: number) => `${name} (${number})`;
+const NUMBERED = /^(.*) \(\d+\)$/;
 
 /**
- * A free name for a duplicate of the binder named `name`: `name (2)`, then (3), (4)… A trailing ` (n)` on `name` is
- * replaced rather than added to.
+ * A free name for a duplicate of the binder named `name`: `name (2)`, then (3), (4)… When `name` is itself numbered
+ * after a binder on the shelf, as "Binder 1 (2)" is after "Binder 1", the number is replaced rather than added to.
  */
 export function nameForDuplicate(shelf: Shelf, name: string): string {
-  const base = name.replace(DUPLICATE_NUMBER, '');
+  const numberedAfter = NUMBERED.exec(name)?.[1];
+  const base = numberedAfter !== undefined && isTaken(shelf, numberedAfter) ? numberedAfter : name;
   for (let number = 2; ; number++) {
-    const suggestion = text.duplicate.suggestedName(base, number);
+    const suggestion = numbered(base, number);
     if (!isTaken(shelf, suggestion)) return suggestion;
   }
 }

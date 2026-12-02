@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { BinderForm } from './BinderForm';
 import { ClearConfirmation } from './ClearConfirmation';
 import { Confirmation } from './Confirmation';
@@ -8,6 +8,9 @@ import type { BinderCapacity } from './binder';
 import type { NameProblem } from './shelf';
 import { text } from './strings';
 import { useFocusReturn } from './useFocusReturn';
+
+/** A dialog that stacks over the settings, named for the action that opens it. */
+type Stacked = 'move' | 'duplicate' | 'clear';
 
 type Props = {
   name: string;
@@ -38,19 +41,22 @@ export function BinderSettingsDialog({
   onClose,
 }: Props) {
   const words = text.binderSettings;
-  const [opened, setOpened] = useState<'clear' | 'move' | 'duplicate' | null>(null);
+  const [opened, setOpened] = useState<Stacked | null>(null);
   // A move confirmation with nothing left to move is not shown, so settings never stays inert behind no dialog.
   const stacked = opened === 'move' && emptyPages === null ? null : opened;
   const moveButton = useRef<HTMLButtonElement>(null);
   const duplicateButton = useRef<HTMLButtonElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
+  const openers: Record<Stacked, RefObject<HTMLButtonElement | null>> = {
+    move: moveButton,
+    duplicate: duplicateButton,
+    clear: clearButton,
+  };
   // The opener stays in the inert settings until the stacked dialog is gone, so focus waits for that render.
   const returnFocus = useFocusReturn(stacked !== null);
 
   const cancel = () => {
-    const opener =
-      stacked === 'move' ? moveButton : stacked === 'duplicate' ? duplicateButton : clearButton;
-    returnFocus(() => opener.current);
+    if (stacked !== null) returnFocus(() => openers[stacked].current);
     setOpened(null);
   };
 

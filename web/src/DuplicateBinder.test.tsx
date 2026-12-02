@@ -95,7 +95,7 @@ describe('asking to duplicate Binder 1', () => {
 
     await askToDuplicate(user);
 
-    expect(duplicateDialog()).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: 'Duplicate Binder 1' })).not.toBeNull();
   });
 
   it('suggests Binder 1 (2), focused and all selected so that typing replaces it', async () => {
@@ -196,7 +196,7 @@ describe('duplicating Binder 1 as Binder 1 (2)', () => {
 });
 
 describe('duplicating an empty 4 × 4 binder of 12 pages', () => {
-  it('gives the duplicate the same 4 × 4 grid and 12 pages, and no copies', async () => {
+  it('opens the duplicate with the same 4 × 4 grid and 12 pages', async () => {
     const { user } = openBinder1(emptyBinder({ grid: 4, pages: 12 }));
     await duplicateBinder1(user);
 
@@ -204,11 +204,22 @@ describe('duplicating an empty 4 × 4 binder of 12 pages', () => {
 
     const settings = within(settingsDialog());
     expect({
-      name: settingsDialog().querySelector('.dialog__subtitle')?.textContent,
+      open: screen.queryByRole('heading', { level: 2, name: 'Binder 1 (2)' }) !== null,
       grid: settings.getByRole<HTMLSelectElement>('combobox', { name: 'Pockets per page' }).value,
       pages: settings.getByRole<HTMLInputElement>('spinbutton', { name: 'Pages' }).value,
-      copies: screen.queryAllByRole('button', { name: /^Page \d+, slot \d+: / }).length,
-    }).toEqual({ name: 'Binder 1 (2)', grid: '4', pages: '12', copies: 0 });
+    }).toEqual({ open: true, grid: '4', pages: '12' });
+  });
+
+  it('holds no copies on any page, so Clear binder is off', async () => {
+    const { user } = openBinder1(emptyBinder({ grid: 4, pages: 12 }));
+    await duplicateBinder1(user);
+
+    await user.click(screen.getByRole('button', { name: 'Binder settings' }));
+
+    expect(
+      within(settingsDialog()).getByRole<HTMLButtonElement>('button', { name: 'Clear binder' })
+        .disabled,
+    ).toBe(true);
   });
 });
 
