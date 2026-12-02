@@ -112,13 +112,17 @@ async function scrollPrintings(panel, by) {
   return scroll.evaluate((element) => element.scrollTop);
 }
 
-/** Wheels the opened card or set's scroll area down by 600 css px and gives the boxes before and after. */
+/**
+ * Wheels the opened card or set's scroll area down by 600 css px. Gives the scroll area's box, how much of the list
+ * shows in it before and after, and the boxes of Back to results and `head` before and after.
+ */
 async function wheelPrintings(page, panel, head) {
   const scroll = printingsScroll(panel);
   const list = panel.getByRole('list', { name: 'Printings' });
   const back = panel.getByRole('button', { name: 'Back to results', exact: true });
   const area = await box(scroll);
   const listBefore = shownHeight(await box(list), area);
+  const before = { back: await box(back), head: await box(head) };
   await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
   await page.mouse.wheel(0, 600);
   await page.waitForFunction((element) => element.scrollTop > 0, await scroll.elementHandle());
@@ -126,6 +130,7 @@ async function wheelPrintings(page, panel, head) {
     area,
     listBefore,
     listAfter: shownHeight(await box(list), await box(scroll)),
+    before,
     back: await box(back),
     head: await box(head),
   };
@@ -136,12 +141,20 @@ test('scrolls Back to results and the set summary away with the printings in the
     const panel = await openLostMillennium(page);
     const summary = panel.getByRole('heading', { name: 'The Lost Millennium', exact: true });
 
-    const { area, listBefore, listAfter, back, head } = await wheelPrintings(page, panel, summary);
+    const { area, listBefore, listAfter, before, back, head } = await wheelPrintings(
+      page,
+      panel,
+      summary,
+    );
 
     t.diagnostic(
       `list area shown: ${listBefore}px before scrolling, ${listAfter}px after, ` +
         `in a ${area.height}px scroll area; Back to results ends at ${back.y + back.height}px, ` +
         `the summary at ${head.y + head.height}px, the scroll area starts at ${area.y}px`,
+    );
+    assert.ok(
+      before.back.y >= area.y && before.head.y >= area.y,
+      `Back to results (${before.back.y}px) and the summary (${before.head.y}px) start inside the scroll area`,
     );
     assert.ok(back.y + back.height <= area.y, 'Back to results has scrolled above the scroll area');
     assert.ok(head.y + head.height <= area.y, 'the set summary has scrolled above the scroll area');
@@ -158,11 +171,15 @@ test("scrolls Back to results and the card's summary away with its printings in 
     await panel.getByRole('button', { name: /^Dark Magician / }).click();
     const summary = panel.getByRole('heading', { name: 'Dark Magician', exact: true });
 
-    const { area, listAfter, back, head } = await wheelPrintings(page, panel, summary);
+    const { area, listAfter, before, back, head } = await wheelPrintings(page, panel, summary);
 
     t.diagnostic(
       `Back to results ends at ${back.y + back.height}px, the summary at ${head.y + head.height}px, ` +
         `the scroll area starts at ${area.y}px`,
+    );
+    assert.ok(
+      before.back.y >= area.y && before.head.y >= area.y,
+      `Back to results (${before.back.y}px) and the summary (${before.head.y}px) start inside the scroll area`,
     );
     assert.ok(back.y + back.height <= area.y, 'Back to results has scrolled above the scroll area');
     assert.ok(
