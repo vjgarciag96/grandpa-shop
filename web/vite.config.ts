@@ -1,7 +1,9 @@
 import react from '@vitejs/plugin-react';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import tokens from '../design/tokens.json' with { type: 'json' };
 import type { BuildRecord } from './src/build';
+import { tokenStyleSheet } from './src/tokenStyleSheet.ts';
 
 export default defineConfig(({ command, mode }) => {
   // Read from the environment only, never from a .env file. One record feeds both the bundle and version.json, so
@@ -10,7 +12,7 @@ export default defineConfig(({ command, mode }) => {
     command === 'serve' ? undefined : loadEnv(mode, false, 'GRANDPA_SHOP_').GRANDPA_SHOP_COMMIT;
   const build = buildRecord(commit);
   return {
-    plugins: [react(), versionFile(build)],
+    plugins: [react(), versionFile(build), tokenStyle()],
     define: { __GRANDPA_SHOP_BUILD__: JSON.stringify(build) },
     server: {
       host: '127.0.0.1',
@@ -45,6 +47,18 @@ function versionFile(record: BuildRecord): Plugin {
     apply: 'build',
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(record) });
+    },
+  };
+}
+
+/** Writes every design token into the page head, so the first paint already has its colours in light and dark. */
+function tokenStyle(): Plugin {
+  return {
+    name: 'token-style',
+    // Before Vite adds the built script and stylesheet, and after the charset, which must stay in the first 1024 bytes.
+    transformIndexHtml: {
+      order: 'pre',
+      handler: () => [{ tag: 'style', children: tokenStyleSheet(tokens), injectTo: 'head' }],
     },
   };
 }

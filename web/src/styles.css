@@ -10,7 +10,7 @@ body {
 }
 
 body {
-  background: var(--color-surface-container-low);
+  background: var(--color-surface);
   color: var(--color-on-surface);
   font: var(--type-body) / 1.5 var(--font-body);
 }
@@ -25,8 +25,11 @@ body {
 }
 
 .control {
+  /* Each variant sets its colours, and its disabled fill and edge, here; only the label mutes the same way for all. */
   --control-bg: transparent;
   --control-fg: var(--color-on-surface-variant);
+  --control-disabled-bg: transparent;
+  --control-disabled-edge: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -52,9 +55,11 @@ body {
   background-color: color-mix(in srgb, var(--control-bg), var(--control-fg) 12%);
 }
 
+/* A disabled control keeps its shape and only mutes its colours. */
 .control:disabled,
 .control[aria-disabled='true'] {
-  background-color: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
+  background-color: var(--control-disabled-bg);
+  box-shadow: inset 0 0 0 var(--empty-slot-stroke) var(--control-disabled-edge);
   color: color-mix(in srgb, var(--color-on-surface) 54%, transparent);
   cursor: default;
 }
@@ -62,11 +67,13 @@ body {
 .control--filled {
   --control-bg: var(--color-primary);
   --control-fg: var(--color-on-primary);
+  --control-disabled-bg: var(--color-disabled-container);
 }
 
 .control--tonal {
-  --control-bg: var(--color-secondary-container);
-  --control-fg: var(--color-on-secondary-container);
+  --control-bg: var(--color-neutral-container);
+  --control-fg: var(--color-on-neutral-container);
+  --control-disabled-bg: var(--color-disabled-container);
 }
 
 .control--text {
@@ -84,17 +91,19 @@ body {
 }
 
 .control--filter {
-  --control-bg: var(--color-surface);
-  --control-fg: var(--color-on-surface-variant);
+  --control-edge: var(--color-outline);
+  --control-disabled-edge: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
   gap: calc(var(--space-slot) * 0.5);
   padding-inline: calc(var(--space-slot) * 1.5);
-  box-shadow: inset 0 0 0 var(--empty-slot-stroke) var(--color-outline-variant);
+  box-shadow: inset 0 0 0 var(--empty-slot-stroke) var(--control-edge);
 }
 
 .control--filter[aria-pressed='true'] {
-  --control-bg: var(--color-secondary-container);
-  --control-fg: var(--color-on-secondary-container);
-  box-shadow: none;
+  --control-bg: var(--color-selected-container);
+  --control-fg: var(--color-on-selected-container);
+  --control-edge: transparent;
+  --control-disabled-bg: var(--color-disabled-container);
+  --control-disabled-edge: transparent;
 }
 
 .control__count {
@@ -375,7 +384,7 @@ body {
 
 .spine {
   --control-bg: var(--color-binder-board);
-  --control-fg: var(--color-binder-page);
+  --control-fg: var(--color-on-binder-board);
   display: flex;
   justify-content: center;
   border: 0;
@@ -429,12 +438,12 @@ body {
   gap: var(--space-slot);
   border: var(--empty-slot-stroke) dashed var(--color-outline);
   border-bottom: 0;
-  background: var(--color-surface-container-low);
-  color: var(--color-on-secondary-container);
+  background: transparent;
+  color: var(--color-on-surface-variant);
 }
 
 .shelf__new:hover {
-  background: var(--color-surface-container);
+  background: color-mix(in srgb, var(--color-on-surface) 8%, transparent);
 }
 
 .shelf__plus::before {
@@ -443,7 +452,8 @@ body {
   width: calc(var(--space-slot) * 4.5);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--color-secondary-container);
+  background: var(--color-neutral-container);
+  color: var(--color-on-neutral-container);
   content: '+';
   font-size: var(--type-title-large);
   line-height: 1;
@@ -547,12 +557,12 @@ body {
 
 .slot--empty {
   border: var(--empty-slot-stroke) dashed var(--color-outline);
-  background: var(--color-surface-container-low);
-  color: var(--color-on-secondary-container);
+  background: var(--color-binder-pocket);
+  color: var(--color-on-neutral-container);
 }
 
 .slot--empty:hover {
-  background: var(--color-surface-container);
+  background: color-mix(in srgb, var(--color-binder-pocket), var(--color-on-surface) 8%);
 }
 
 .slot--empty::before {
@@ -561,7 +571,7 @@ body {
   width: min(72%, calc(var(--space-slot) * 4.5));
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--color-secondary-container);
+  background: var(--color-neutral-container);
   content: '+';
   font-size: var(--type-title-large);
   line-height: 1;
@@ -606,8 +616,8 @@ body {
   width: calc(var(--space-slot) * 3);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--color-secondary-container);
-  color: var(--color-on-secondary-container);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 /* While selecting, an empty pocket can't be chosen, so it loses its plus and its hover. */
@@ -616,7 +626,7 @@ body {
 }
 
 .spread--selecting .slot--empty:hover {
-  background: var(--color-surface-container-low);
+  background: var(--color-binder-pocket);
 }
 
 .spread--selecting .slot--empty::before {
@@ -712,7 +722,7 @@ html:has(.dialog-backdrop) {
   overflow: auto;
   overscroll-behavior: contain;
   border-radius: var(--radius-dialog);
-  background: var(--color-surface-container-high);
+  background: var(--color-surface-container);
   box-shadow: 0 calc(var(--space-slot) * 2) calc(var(--space-slot) * 6)
     color-mix(in srgb, var(--color-binder-board) 24%, transparent);
 }
@@ -785,7 +795,7 @@ html:has(.dialog-backdrop) {
   padding: var(--space-slot) calc(var(--space-slot) * 1.5);
   border: var(--empty-slot-stroke) solid var(--color-outline);
   border-radius: var(--radius-card);
-  background: var(--color-surface);
+  background: var(--color-surface-bright);
   color: var(--color-on-surface);
 }
 
@@ -882,7 +892,7 @@ html:has(.dialog-backdrop) {
   aspect-ratio: var(--pocket-aspect);
   object-fit: cover;
   border-radius: var(--radius-card);
-  background: var(--color-surface-container);
+  background: var(--color-neutral-container);
 }
 
 .detail__identity {
@@ -921,7 +931,7 @@ html:has(.dialog-backdrop) {
   margin: 0;
   padding: calc(var(--space-slot) * 1.5);
   border-radius: var(--radius-surface);
-  background: var(--color-surface);
+  background: var(--color-surface-bright);
 }
 
 .detail__printing li:last-child {
@@ -971,7 +981,7 @@ html:has(.dialog-backdrop) {
   border: var(--empty-slot-stroke) solid var(--color-outline);
   border-radius: var(--radius-card);
   color: var(--color-on-surface);
-  background: var(--color-surface);
+  background: var(--color-surface-bright);
   font-size: var(--type-body);
   font-weight: 400;
 }
@@ -1137,7 +1147,7 @@ html:has(.dialog-backdrop) {
   padding: 0 calc(var(--space-slot) * 0.5) 0 calc(var(--space-slot) * 2);
   border-radius: 100vmax;
   color: var(--color-on-surface-variant);
-  background: var(--color-surface);
+  background: var(--color-surface-bright);
 }
 
 .catalogue__field:has(input:focus) {
@@ -1204,7 +1214,7 @@ html:has(.dialog-backdrop) {
   min-height: min(calc(var(--space-slot) * 26), 100%);
   padding: calc(var(--space-slot) * 2);
   border-radius: var(--radius-surface);
-  background: var(--color-surface-container-low);
+  background: var(--color-surface-bright);
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -1253,7 +1263,7 @@ html:has(.dialog-backdrop) {
   border: 0;
   border-radius: var(--radius-surface);
   color: var(--color-on-surface);
-  background: var(--color-surface);
+  background: var(--color-surface-bright);
   text-align: left;
 }
 
@@ -1262,11 +1272,11 @@ html:has(.dialog-backdrop) {
 }
 
 .catalogue__card:hover {
-  background: color-mix(in srgb, var(--color-surface), var(--color-on-surface) 8%);
+  background: color-mix(in srgb, var(--color-surface-bright), var(--color-on-surface) 8%);
 }
 
 .catalogue__card:active {
-  background: color-mix(in srgb, var(--color-surface), var(--color-on-surface) 12%);
+  background: color-mix(in srgb, var(--color-surface-bright), var(--color-on-surface) 12%);
 }
 
 .catalogue__card .chevron {
@@ -1279,7 +1289,7 @@ html:has(.dialog-backdrop) {
   aspect-ratio: var(--pocket-aspect);
   object-fit: cover;
   border-radius: calc(var(--radius-card) / 2);
-  background: var(--color-surface-container-highest);
+  background: var(--color-neutral-container);
 }
 
 .catalogue__card-label {
@@ -1324,7 +1334,8 @@ html:has(.dialog-backdrop) {
 .catalogue__card-summary {
   grid-template-columns: auto minmax(0, 1fr);
   height: auto;
-  background: var(--color-surface-container-highest);
+  color: var(--color-on-neutral-container);
+  background: var(--color-neutral-container);
 }
 
 .catalogue__printings {
@@ -1346,7 +1357,7 @@ html:has(.dialog-backdrop) {
   border: var(--empty-slot-stroke) solid transparent;
   border-radius: calc(var(--radius-surface) * 0.75);
   color: var(--color-on-surface);
-  background: var(--color-surface);
+  background: var(--color-surface-bright);
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
