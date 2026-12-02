@@ -165,7 +165,8 @@ export function changeConditionAt(
 }
 
 /**
- * Puts back `binder` and announces "Undid: <message>". The selection keeps only pockets still filled, a catalogue target whose pocket now holds something else is dropped, and a held printing stays.
+ * Puts back `binder` and announces "Undid: <message>", silencing the catalogue. The selection keeps only pockets still
+ * filled, a catalogue target whose pocket now holds something else is dropped, and a held printing stays.
  */
 export function restoredAt(current: BinderState, binder: Binder, message: string): BinderState {
   const { aim, selection } = current;
@@ -177,6 +178,7 @@ export function restoredAt(current: BinderState, binder: Binder, message: string
     aim: targetChanged ? null : aim,
     selection: selection === null ? null : pruned(selection, binder),
     moveAnnouncement: announced(current.moveAnnouncement, undid(message)),
+    announcement: silenced(current.announcement),
   };
 }
 

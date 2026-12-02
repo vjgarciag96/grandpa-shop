@@ -471,6 +471,17 @@ describe('restoring an earlier binder', () => {
     ]);
   });
 
+  it('silences the catalogue, whose last word was about the change taken back', () => {
+    const current = {
+      ...binderState(nowFilled),
+      announcement: { text: 'Placed SDY-006 in page 1, slot 2.', count: 3 },
+    };
+
+    const after = restoredAt(current, before, message);
+
+    expect(after.announcement.text).toBe('');
+  });
+
   it('keeps selecting with only the selected pockets still filled, reselecting none', () => {
     const current = { ...binderState(nowFilled), selection: [second] };
 
