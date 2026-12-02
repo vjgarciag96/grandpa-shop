@@ -438,10 +438,18 @@ function BinderWorkspace({
         return removeVisibleCopy(drop.from, drop.copy);
     }
   });
-  /** Takes back the last change, except mid-drag or mid-turn. */
+  /**
+   * Takes back the last change, except mid-drag or mid-turn. A focused control the change back disables, such as Select
+   * page for a page left empty, hands focus to Done while selecting and to Add cards otherwise.
+   */
   const undo = useCallback(() => {
-    if (drag === null && turn === null) onUndo();
-  }, [drag, turn, onUndo]);
+    if (drag !== null || turn !== null) return;
+    const focused = document.activeElement;
+    onUndo();
+    returnFocus(() =>
+      focused?.matches(':disabled') ? (selecting ? doneButton.current : addCards.current) : null,
+    );
+  }, [drag, turn, onUndo, returnFocus, selecting]);
 
   // Ctrl+Z in a text field is the field's own undo. An open dialog, detail, or confirmation makes the workspace inert.
   useEffect(() => {

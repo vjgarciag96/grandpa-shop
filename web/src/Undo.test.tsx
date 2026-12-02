@@ -181,6 +181,40 @@ describe('Ctrl+Z', () => {
     ]).toEqual([9, true]);
   });
 
+  it('moves focus to Done when it empties the page whose Select page button had focus', async () => {
+    const { user } = openApp();
+    await placeDarkMagician(user);
+    await user.click(screen.getByRole('button', { name: 'Select' }));
+    const bar = screen.getByRole('group', { name: 'Selecting copies' });
+    within(bar).getByRole('button', { name: 'Select page 1' }).focus();
+
+    await pressCtrlZ(user);
+
+    expect(document.activeElement).toBe(within(bar).getByRole('button', { name: 'Done' }));
+  });
+
+  it('moves focus to Add cards when it empties the binder while Select had focus', async () => {
+    const { user } = openApp();
+    await placeDarkMagician(user);
+    await user.click(screen.getByRole('button', { name: 'Close catalogue' }));
+    screen.getByRole('button', { name: 'Select' }).focus();
+
+    await pressCtrlZ(user);
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Add cards/ }));
+  });
+
+  it('leaves focus on a control that is still there to use', async () => {
+    const { user } = openApp();
+    await placeDarkMagician(user);
+    await user.click(screen.getByRole('button', { name: 'Close catalogue' }));
+    screen.getByRole('button', { name: 'Next spread' }).focus();
+
+    await pressCtrlZ(user);
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next spread' }));
+  });
+
   it('changes neither the binder nor the announcement when there is nothing to undo', async () => {
     saveBinderWith({ 0: savedDarkMagician });
     const { user } = openApp();
