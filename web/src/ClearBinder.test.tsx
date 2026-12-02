@@ -57,9 +57,7 @@ describe('asking to clear a binder of eleven copies', () => {
 
     await askToClear(user);
 
-    expect(
-      within(confirmation()).getByText("11 copies leave the binder. This can't be undone."),
-    ).toBeTruthy();
+    expect(within(confirmation()).getByText('11 copies leave the binder.')).toBeTruthy();
   });
 
   it('starts on the confirmation’s close button', async () => {
@@ -93,7 +91,7 @@ describe('asking to clear a binder of one copy', () => {
     expect([
       within(confirmation()).getByText(/leaves? the binder/).textContent,
       within(confirmation()).getByRole('button', { name: /^Clear \d/ }).textContent,
-    ]).toEqual(["1 copy leaves the binder. This can't be undone.", 'Clear 1 copy']);
+    ]).toEqual(['1 copy leaves the binder.', 'Clear 1 copy']);
   });
 });
 

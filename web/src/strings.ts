@@ -202,8 +202,7 @@ export const text = {
   clear: {
     binder: 'Clear binder',
     binderTitle: (name: string) => `Clear ${name}?`,
-    leave: (count: number) =>
-      `${copies(count)} ${count === 1 ? 'leaves' : 'leave'} the binder. This can't be undone.`,
+    leave: (count: number) => `${copies(count)} ${count === 1 ? 'leaves' : 'leave'} the binder.`,
     copiesTitle: (count: number) => `Clear ${copies(count)}?`,
     pageTitle: (page: number) => `Clear page ${page}?`,
     confirm: (count: number) => `Clear ${copies(count)}`,
@@ -221,8 +220,8 @@ export const text = {
     title: (moved: number) => `Move ${countOf(moved, 'empty page')} to the back?`,
     body: (filled: number) =>
       filled === 1
-        ? "The page with copies becomes page 1. This can't be undone."
-        : `The ${filled} pages with copies become pages 1–${filled}, in the same order. This can't be undone.`,
+        ? 'The page with copies becomes page 1.'
+        : `The ${filled} pages with copies become pages 1–${filled}, in the same order.`,
     confirm: (moved: number) => `Move ${countOf(moved, 'page')}`,
   },
   selection: {

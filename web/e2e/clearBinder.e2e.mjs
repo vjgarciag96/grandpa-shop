@@ -9,10 +9,7 @@ test('clears the 11 placed Super and Ultra Rares from Binder 1 and keeps it empt
   await withBuiltApp(viewport, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
     const confirmation = await askToClear(page);
-    assert.match(
-      await confirmation.textContent(),
-      /11 copies leave the binder\. This can't be undone\./,
-    );
+    assert.match(await confirmation.textContent(), /11 copies leave the binder\.Cancel/);
 
     await confirmation.getByRole('button', { name: 'Clear 11 copies', exact: true }).click();
 

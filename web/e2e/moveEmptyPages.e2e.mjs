@@ -42,10 +42,7 @@ test('moves pages 3–10 of Lost Millennium up to pages 1–8 after pages 1 and 
     t.diagnostic(
       `copies in the binder: ${sum(moved.filled)}, after a reload: ${sum(reloaded.filled)}`,
     );
-    assert.equal(
-      body,
-      "The 8 pages with copies become pages 1–8, in the same order. This can't be undone.",
-    );
+    assert.equal(body, 'The 8 pages with copies become pages 1–8, in the same order.');
     assert.equal(announcement, 'Moved 2 empty pages to the back. Pages with copies are now 1–8.');
     assert.equal(moved.first, 'Page 1, slot 1: Card TLM-EN019', 'the 19th printing leads page 1');
     assert.deepEqual(moved.filled, movedUp, 'pages 1–7 are full, page 8 holds 4, 9–40 are empty');

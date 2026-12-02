@@ -81,10 +81,7 @@ function expectThreeCleared(t, { shown, reloaded }) {
 async function confirmClearOfThree(page) {
   const confirmation = page.getByRole('dialog', { name: 'Clear 3 copies?' });
   await confirmation.waitFor();
-  assert.match(
-    await confirmation.textContent(),
-    /3 copies leave the binder\. This can't be undone\./,
-  );
+  assert.match(await confirmation.textContent(), /3 copies leave the binder\.Cancel/);
   await confirmation.getByRole('button', { name: 'Clear 3 copies', exact: true }).click();
   await confirmation.waitFor({ state: 'detached' });
 }
