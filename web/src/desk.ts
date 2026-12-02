@@ -1,3 +1,4 @@
+import { announcedSince } from './announcement';
 import type { Binder } from './binder';
 import {
   binderInteraction,
@@ -90,7 +91,7 @@ export function isUndoKey(
 
 /** What a change announced: in the binder's live region, or else the catalogue's, which placing uses. */
 function messageOf(before: BinderState, after: BinderState): string {
-  return after.moveAnnouncement.count !== before.moveAnnouncement.count
+  return announcedSince(before.moveAnnouncement, after.moveAnnouncement)
     ? after.moveAnnouncement.text
     : after.announcement.text;
 }
