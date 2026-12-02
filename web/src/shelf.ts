@@ -28,17 +28,55 @@ export function initialShelf(binder = emptyBinder()): Shelf {
 }
 
 export function addBinder(shelf: Shelf, name: string, capacity?: BinderCapacity): BinderAddition {
+  return appendBinder(shelf, name, emptyBinder(capacity));
+}
+
+/**
+ * Adds a binder named `name` after the last one, with the capacity of the binder at `index` and a new copy, of the
+ * same printing and condition, in each slot that holds one. Opens it. Refuses a blank or taken name like addBinder.
+ * `index` must be on the shelf.
+ */
+export function duplicateBinder(shelf: Shelf, index: number, name: string): BinderAddition {
+  const source = shelf.binders[index];
+  if (!source) throw new RangeError(`No binder at shelf position ${index}`);
+  const { capacity, slots } = source.binder;
+  return appendBinder(shelf, name, {
+    capacity,
+    slots: slots.map((copy) => copy && { ...copy }),
+  });
+}
+
+// A trailing " (n)" that text.duplicate.suggestedName adds, so a duplicate of "Binder 1 (2)" is not "Binder 1 (2) (2)".
+const DUPLICATE_NUMBER = / \(\d+\)$/;
+
+/**
+ * A free name for a duplicate of the binder named `name`: `name (2)`, then (3), (4)… A trailing ` (n)` on `name` is
+ * replaced rather than added to.
+ */
+export function nameForDuplicate(shelf: Shelf, name: string): string {
+  const base = name.replace(DUPLICATE_NUMBER, '');
+  for (let number = 2; ; number++) {
+    const suggestion = text.duplicate.suggestedName(base, number);
+    if (!isTaken(shelf, suggestion)) return suggestion;
+  }
+}
+
+function appendBinder(shelf: Shelf, name: string, binder: Binder): BinderAddition {
   const trimmed = name.trim();
   if (!trimmed) return { kind: 'blank-name' };
-  if (shelf.binders.some((entry) => entry.name === trimmed)) return { kind: 'duplicate-name' };
+  if (isTaken(shelf, trimmed)) return { kind: 'duplicate-name' };
 
   return {
     kind: 'added',
     shelf: {
-      binders: [...shelf.binders, { name: trimmed, binder: emptyBinder(capacity) }],
+      binders: [...shelf.binders, { name: trimmed, binder }],
       showing: { kind: 'binder', index: shelf.binders.length },
     },
   };
+}
+
+function isTaken(shelf: Shelf, name: string): boolean {
+  return shelf.binders.some((entry) => entry.name === name);
 }
 
 export function openBinder(shelf: Shelf, index: number): Shelf {

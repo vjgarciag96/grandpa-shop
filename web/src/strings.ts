@@ -190,6 +190,12 @@ export const text = {
   confirmation: {
     cancel: 'Cancel',
   },
+  duplicate: {
+    action: 'Duplicate binder',
+    title: (name: string) => `Duplicate ${name}`,
+    confirm: 'Duplicate binder',
+    suggestedName: (name: string, number: number) => `${name} (${number})`,
+  },
   emptyPages: {
     action: 'Move empty pages to the back',
     title: (moved: number) => `Move ${countOf(moved, 'empty page')} to the back?`,
