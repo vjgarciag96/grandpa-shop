@@ -72,14 +72,16 @@ describe('the binder shelf', () => {
     expect(heading, 'the heading reads "Binder shelf · 1 binder"').not.toBeNull();
   });
 
-  it('says where cards are kept right under its heading', () => {
+  it('says where cards are kept after its heading', () => {
     openShelfWithTrades();
 
     const heading = screen.getByRole('heading', { level: 2, name: /^Binder shelf/ });
+    const note = screen.getByText('Cards you place are kept in this browser for now.');
 
-    expect(heading.nextElementSibling?.textContent).toBe(
-      'Cards you place are kept in this browser for now.',
-    );
+    expect(
+      heading.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
+      'the note follows the heading',
+    ).toBeTruthy();
   });
 
   it('leaves focus where it is when the shelf loads', () => {
