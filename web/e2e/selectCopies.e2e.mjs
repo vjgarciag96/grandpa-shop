@@ -9,6 +9,7 @@ import {
   turnToPages2And3,
 } from './lostMillennium.mjs';
 import { selectionBar } from './selectionBar.mjs';
+import { nextFrames } from './desk.mjs';
 
 const laptop = { width: 1440, height: 900 };
 
@@ -392,12 +393,6 @@ async function measure(page) {
 }
 
 const size = (box) => `${Math.round(box.width)}×${Math.round(box.height)}`;
-
-/** Let a resize or a swapped head reach the layout before measuring it. */
-const nextFrames = (page) =>
-  page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  );
 
 const focusedName = (page) =>
   page.evaluate(

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
+import { nextFrames } from './desk.mjs';
 
 const darkMagician = {
   passcode: 46986414,
@@ -749,12 +750,6 @@ async function spreadClosedAndOpen(page, viewport, mode) {
   await closeCatalogue(page);
   return { viewport, mode, desk, closed, closedPage, open, panel };
 }
-
-/** Let a resize or an opened panel reach the layout before measuring it. */
-const nextFrames = (page) =>
-  page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  );
 
 function describeSpreadSizes({ viewport, mode, closed, closedPage, open }) {
   const size = (box) => `${Math.round(box.width)}x${Math.round(box.height)}`;
