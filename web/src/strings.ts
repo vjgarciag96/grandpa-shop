@@ -120,6 +120,11 @@ export function removedPrinting(setCode: string, from: SlotAddress): string {
   return `Removed ${setCode} from ${slotNameInSentence(from)}.`;
 }
 
+/** "Undid: Placed TLM-EN001 in page 1, slot 1." */
+export function undid(message: string): string {
+  return `Undid: ${message}`;
+}
+
 /** "Changed TLM-EN001 in page 1, slot 1 to Lightly Played." */
 export function changedCondition(setCode: string, address: SlotAddress, condition: string): string {
   return `Changed ${setCode} in ${slotNameInSentence(address)} to ${condition}.`;

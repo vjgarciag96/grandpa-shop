@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { emptyBinder, place, slotAt, type Binder, type Copy } from './binder';
 import {
   binderInteraction,
@@ -11,6 +11,7 @@ import {
   placeAt,
   placeRunAt,
   removeAt,
+  restoredAt,
   selectPage,
   startSelecting,
   stopSelecting,
@@ -454,4 +455,64 @@ it('changes nothing when changing the condition of an empty pocket', () => {
   const after = changeConditionAt(before, first, 'Lightly Played');
 
   expect(after).toBe(before);
+});
+
+describe('restoring an earlier binder', () => {
+  const before = place(emptyBinder(), first, magician);
+  const step = { binder: before, message: 'Removed SDY-006 from page 1, slot 1.' };
+  const nowFilled = place(place(emptyBinder(), first, magician), second, pot);
+
+  it('puts back the earlier binder and announces what it undid', () => {
+    const after = restoredAt(binderState(emptyBinder()), step);
+
+    expect([after.binder, after.moveAnnouncement.text]).toEqual([
+      before,
+      'Undid: Removed SDY-006 from page 1, slot 1.',
+    ]);
+  });
+
+  it('keeps selecting with only the selected pockets still filled, reselecting none', () => {
+    const current = { ...binderState(nowFilled), selection: [second] };
+
+    const after = restoredAt(current, { ...step, binder: emptyBinder() });
+
+    expect(after.selection).toEqual([]);
+  });
+
+  it('keeps the selected pockets that are still filled', () => {
+    const current = { ...binderState(nowFilled), selection: [first, second] };
+
+    const after = restoredAt(current, step);
+
+    expect(after.selection).toEqual([first]);
+  });
+
+  it('drops a catalogue target whose pocket now holds something else', () => {
+    const current = {
+      ...binderState(emptyBinder()),
+      aim: { kind: 'target' as const, address: first },
+    };
+
+    const after = restoredAt(current, step);
+
+    expect(after.aim).toBeNull();
+  });
+
+  it('keeps a catalogue target whose pocket is unchanged', () => {
+    const aim = { kind: 'target' as const, address: first };
+    const current = { ...binderState(nowFilled), aim };
+
+    const after = restoredAt(current, step);
+
+    expect(after.aim).toBe(aim);
+  });
+
+  it('keeps a held printing', () => {
+    const aim = { kind: 'holding' as const, ...knight };
+    const current = { ...binderState(emptyBinder()), aim };
+
+    const after = restoredAt(current, step);
+
+    expect(after.aim).toBe(aim);
+  });
 });

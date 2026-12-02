@@ -56,8 +56,8 @@ import { useFocusReturn } from './useFocusReturn';
 import { useShelfPersistence } from './useShelfPersistence';
 import { useSpreadTurns, type Turn } from './useSpreadTurns';
 
+import { initialDesk, resetWorkspace, updatedDesk, type DeskState } from './desk';
 import {
-  binderInteraction,
   changeConditionAt,
   clearBinderAt,
   moveEmptyPagesBackAt,
@@ -70,25 +70,8 @@ import {
   startSelecting,
   stopSelecting,
   toggleSelected,
-  type BinderInteraction,
   type BinderState,
 } from './binderState';
-
-type DeskState = {
-  shelf: Shelf;
-  interaction: BinderInteraction;
-  workspaceVersion: number;
-};
-
-/** Shows `shelf` on a fresh workspace: page 1, the catalogue closed, and stale desk callbacks ignored. */
-function resetWorkspace(current: DeskState, shelf: Shelf): DeskState {
-  return {
-    ...current,
-    shelf,
-    interaction: binderInteraction(),
-    workspaceVersion: current.workspaceVersion + 1,
-  };
-}
 
 export default function App({
   catalogue,
@@ -97,11 +80,9 @@ export default function App({
   catalogue: Catalogue;
   deployment?: Deployment;
 }) {
-  const [{ shelf, interaction, workspaceVersion }, setState] = useState<DeskState>(() => ({
-    shelf: loadShelf(),
-    interaction: binderInteraction(),
-    workspaceVersion: 0,
-  }));
+  const [{ shelf, interaction, workspaceVersion }, setState] = useState<DeskState>(() =>
+    initialDesk(loadShelf()),
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [backFromBinder, setBackFromBinder] = useState(false);
   const nameHeading = useRef<HTMLHeadingElement>(null);
@@ -118,16 +99,9 @@ export default function App({
 
   const updateBinder = useCallback(
     (update: (state: BinderState) => BinderState) => {
-      setState((current) => {
-        if (current.workspaceVersion !== workspaceVersion) return current;
-        const opened = openedBinder(current.shelf);
-        if (!opened) return current;
-        const before = { ...current.interaction, binder: opened.binder };
-        const next = update(before);
-        if (next === before) return current;
-        const { binder, ...interaction } = next;
-        return { ...current, shelf: replaceOpenBinder(current.shelf, binder), interaction };
-      });
+      setState((current) =>
+        current.workspaceVersion !== workspaceVersion ? current : updatedDesk(current, update),
+      );
     },
     [workspaceVersion],
   );

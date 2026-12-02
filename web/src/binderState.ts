@@ -9,6 +9,7 @@ import {
   placedRun,
   refusedRun,
   removedPrinting,
+  undid,
 } from './strings';
 import { isTarget, type Aim } from './aim';
 import {
@@ -29,6 +30,7 @@ import {
 } from './binder';
 import { announced, silence, silenced, type Announcement } from './announcement';
 import type { Card, Printing, SetPrinting } from './catalogue';
+import type { BinderStep } from './desk';
 import { clearScope, pruned, toggled, withPage, type Selection } from './selection';
 
 export type BinderInteraction = {
@@ -160,6 +162,24 @@ export function changeConditionAt(
       current.moveAnnouncement,
       changedCondition(copy.printing.setCode, address, condition),
     ),
+  };
+}
+
+/**
+ * Puts back `step.binder` and announces "Undid: <message>". The selection keeps only pockets still filled, a catalogue
+ * target whose pocket now holds something else is dropped, and a held printing stays.
+ */
+export function restoredAt(current: BinderState, step: BinderStep): BinderState {
+  const { binder } = step;
+  const { aim, selection } = current;
+  const targetChanged =
+    aim?.kind === 'target' && slotAt(binder, aim.address) !== slotAt(current.binder, aim.address);
+  return {
+    ...current,
+    binder,
+    aim: targetChanged ? null : aim,
+    selection: selection === null ? null : pruned(selection, binder),
+    moveAnnouncement: announced(current.moveAnnouncement, undid(step.message)),
   };
 }
 
