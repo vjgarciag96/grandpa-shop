@@ -235,6 +235,14 @@ describe('the undo key', () => {
     expect(isUndoKey({ ...press, metaKey: true })).toBe(true);
   });
 
+  it('is Ctrl+Z with Caps Lock on', () => {
+    expect(isUndoKey({ ...press, key: 'Z', ctrlKey: true })).toBe(true);
+  });
+
+  it('is Cmd+Z with Caps Lock on', () => {
+    expect(isUndoKey({ ...press, key: 'Z', metaKey: true })).toBe(true);
+  });
+
   it('is not Ctrl+Shift+Z', () => {
     expect(isUndoKey({ ...press, key: 'Z', ctrlKey: true, shiftKey: true })).toBe(false);
   });
