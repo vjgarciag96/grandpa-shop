@@ -104,20 +104,23 @@ export default function App({
     return nameHeading.current;
   };
 
-  const updateBinder = useCallback(
-    (update: (state: BinderState) => BinderState) => {
+  /** Changes the desk, unless the workspace that asked has since been replaced. */
+  const changeWorkspace = useCallback(
+    (change: (current: DeskState) => DeskState) => {
       setState((current) =>
-        current.workspaceVersion !== workspaceVersion ? current : updatedDesk(current, update),
+        current.workspaceVersion !== workspaceVersion ? current : change(current),
       );
     },
     [workspaceVersion],
   );
 
-  const undoBinder = useCallback(() => {
-    setState((current) =>
-      current.workspaceVersion !== workspaceVersion ? current : undoneDesk(current),
-    );
-  }, [workspaceVersion]);
+  const updateBinder = useCallback(
+    (update: (state: BinderState) => BinderState) =>
+      changeWorkspace((current) => updatedDesk(current, update)),
+    [changeWorkspace],
+  );
+
+  const undoBinder = useCallback(() => changeWorkspace(undoneDesk), [changeWorkspace]);
 
   const openSettings = () => {
     returnFocus(() => settingsButton.current);
@@ -131,15 +134,11 @@ export default function App({
       return text.binderSettings.blockedResize(resized.address);
     }
     if (resized.binder !== binder) {
-      setState((current) => {
-        if (
-          current.workspaceVersion !== workspaceVersion ||
-          openedBinder(current.shelf)?.binder !== binder
-        ) {
-          return current;
-        }
-        return resetWorkspace(current, replaceOpenBinder(current.shelf, resized.binder));
-      });
+      changeWorkspace((current) =>
+        openedBinder(current.shelf)?.binder !== binder
+          ? current
+          : resetWorkspace(current, replaceOpenBinder(current.shelf, resized.binder)),
+      );
     }
     closeSettings();
   };
