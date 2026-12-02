@@ -120,6 +120,11 @@ export function removedPrinting(setCode: string, from: SlotAddress): string {
   return `Removed ${setCode} from ${slotNameInSentence(from)}.`;
 }
 
+/** "Changed TLM-EN001 in page 1, slot 1 to Lightly Played." */
+export function changedCondition(setCode: string, address: SlotAddress, condition: string): string {
+  return `Changed ${setCode} in ${slotNameInSentence(address)} to ${condition}.`;
+}
+
 /** "Cleared 11 copies from the binder." */
 export function clearedBinder(count: number): string {
   return `Cleared ${copies(count)} from the binder.`;

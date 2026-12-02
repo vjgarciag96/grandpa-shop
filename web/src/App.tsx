@@ -34,11 +34,9 @@ import { ShelfView } from './ShelfView';
 import { HomeBrand } from './HomeBrand';
 import { BinderSettingsDialog } from './BinderSettingsDialog';
 import {
-  changeCondition,
   copyCount,
   moveEmptyPagesBack,
   firstSpreadPage,
-  remove,
   resizeBinder,
   slotAt,
   spreadPages,
@@ -60,6 +58,7 @@ import { useSpreadTurns, type Turn } from './useSpreadTurns';
 
 import {
   binderInteraction,
+  changeConditionAt,
   clearBinderAt,
   moveEmptyPagesBackAt,
   clearSelectedAt,
@@ -659,10 +658,7 @@ function BinderWorkspace({
           catalogue={catalogue}
           onClose={closeDetail}
           onCondition={(condition) =>
-            setBinderState((current) => ({
-              ...current,
-              binder: changeCondition(current.binder, detail, condition),
-            }))
+            setBinderState((current) => changeConditionAt(current, detail, condition))
           }
           onReplace={() => {
             returnFocus(null);
@@ -670,10 +666,7 @@ function BinderWorkspace({
             openPanel({ kind: 'target', address: detail });
           }}
           onRemove={() => {
-            setBinderState((current) => ({
-              ...current,
-              binder: remove(current.binder, detail),
-            }));
+            setBinderState((current) => removeAt(current, detail, copy));
             closeDetail();
           }}
         />

@@ -1,4 +1,5 @@
 import {
+  changedCondition,
   clearedBinder,
   clearedCopies,
   clearedPage,
@@ -11,6 +12,7 @@ import {
 } from './strings';
 import { isTarget, type Aim } from './aim';
 import {
+  changeCondition,
   clearBinder,
   clearSlots,
   moveCopy,
@@ -21,6 +23,7 @@ import {
   slotAt,
   type Binder,
   type Clearing,
+  type Condition,
   type Copy,
   type SlotAddress,
 } from './binder';
@@ -138,6 +141,24 @@ export function removeAt(current: BinderState, from: SlotAddress, copy: Copy): B
     moveAnnouncement: announced(
       current.moveAnnouncement,
       removedPrinting(copy.printing.setCode, from),
+    ),
+  };
+}
+
+/** Sets the condition of the copy at `address` and announces it. Changes nothing for an empty pocket or the same condition. */
+export function changeConditionAt(
+  current: BinderState,
+  address: SlotAddress,
+  condition: Condition,
+): BinderState {
+  const copy = slotAt(current.binder, address);
+  if (copy === null || copy.condition === condition) return current;
+  return {
+    ...current,
+    binder: changeCondition(current.binder, address, condition),
+    moveAnnouncement: announced(
+      current.moveAnnouncement,
+      changedCondition(copy.printing.setCode, address, condition),
     ),
   };
 }

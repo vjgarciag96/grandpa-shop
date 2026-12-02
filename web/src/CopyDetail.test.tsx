@@ -26,6 +26,9 @@ async function appWithFirstSlotFilled(query: string, cardName: RegExp, setCode: 
   return user;
 }
 
+const binderAnnouncement = () =>
+  document.querySelector('.binder__announcement')?.textContent?.trim();
+
 const fillWithDarkMagician = () => appWithFirstSlotFilled('dark', /Dark Magician/, /LOB-EN005/);
 
 describe("a copy's detail", () => {
@@ -92,6 +95,24 @@ describe("a copy's detail", () => {
     await user.click(screen.getByRole('button', { name: 'Remove from slot' }));
 
     expect(screen.getByRole('button', { name: 'Page 1, slot 1, empty' })).toBeTruthy();
+  });
+
+  it('announces a changed condition with the printing and its slot', async () => {
+    const user = await fillWithDarkMagician();
+    await user.click(screen.getByRole('button', { name: 'Page 1, slot 1: Dark Magician' }));
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Condition' }), 'Lightly Played');
+
+    expect(binderAnnouncement()).toBe('Changed LOB-EN005 in page 1, slot 1 to Lightly Played.');
+  });
+
+  it('announces the removed printing and its slot', async () => {
+    const user = await fillWithDarkMagician();
+    await user.click(screen.getByRole('button', { name: 'Page 1, slot 1: Dark Magician' }));
+
+    await user.click(screen.getByRole('button', { name: 'Remove from slot' }));
+
+    expect(binderAnnouncement()).toBe('Removed LOB-EN005 from page 1, slot 1.');
   });
 
   it('aims the catalogue panel at the copy it replaces', async () => {

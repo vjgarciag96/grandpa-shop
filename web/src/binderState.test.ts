@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { emptyBinder, place, slotAt, type Binder, type Copy } from './binder';
 import {
   binderInteraction,
+  changeConditionAt,
   clearBinderAt,
   clearSelectedAt,
   moveAt,
@@ -426,4 +427,31 @@ it('announces two of the three copies on a page as copies', () => {
   const after = clearSelectedAt(before);
 
   expect(after.moveAnnouncement.text).toBe('Cleared 2 copies.');
+});
+
+it('sets the condition and announces it', () => {
+  const before = binderState(place(emptyBinder(), first, pot));
+
+  const after = changeConditionAt(before, first, 'Lightly Played');
+
+  expect([slotAt(after.binder, first)?.condition, after.moveAnnouncement.text]).toEqual([
+    'Lightly Played',
+    'Changed LOB-EN119 in page 1, slot 1 to Lightly Played.',
+  ]);
+});
+
+it('changes nothing when the condition is the same', () => {
+  const before = binderState(place(emptyBinder(), first, pot));
+
+  const after = changeConditionAt(before, first, 'Near Mint');
+
+  expect(after).toBe(before);
+});
+
+it('changes nothing when changing the condition of an empty pocket', () => {
+  const before = binderState(emptyBinder());
+
+  const after = changeConditionAt(before, first, 'Lightly Played');
+
+  expect(after).toBe(before);
 });
