@@ -31,6 +31,23 @@ it('opens a set by name with all of its printings in set-code order', async () =
   ]);
 });
 
+it("shows a set result's prefix and printing count under its name", async () => {
+  await searchForSet();
+
+  const result = await setResult();
+
+  expect(within(result).getByText('LOB · 2 printings')).toBeTruthy();
+});
+
+it("shows an opened set's prefix and printing count under its name", async () => {
+  const user = await searchForSet();
+
+  await user.click(await setResult());
+
+  const summary = within(screen.getByRole('complementary', { name: 'Catalogue' }));
+  expect(summary.getByText('LOB · 2 printings')).toBeTruthy();
+});
+
 it('places the selected printing from a set when the card has other printings', async () => {
   const user = await searchForSet(fakeCatalogue().catalogue, 'starter deck');
   await user.click(await screen.findByRole('button', { name: /Starter Deck: Yugi/ }));
