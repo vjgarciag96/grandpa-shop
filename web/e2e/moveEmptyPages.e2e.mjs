@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { withBuiltApp } from './builtSite.mjs';
 import {
+  everyPage,
   placeAllLostMillennium,
-  pocketNames,
   serveLostMillennium,
+  sum,
   turnToPages2And3,
 } from './lostMillennium.mjs';
 import { selectPageButton, selectionBar } from './selectionBar.mjs';
@@ -64,27 +65,3 @@ async function clearPages1And2(page) {
   await confirmation.waitFor({ state: 'detached' });
   await selectionBar(page).getByRole('button', { name: 'Done', exact: true }).click();
 }
-
-/** Turns to page 1, then through every spread of the 40-page binder, counting the copies on each page. */
-async function everyPage(page) {
-  const previous = page.getByRole('button', { name: 'Previous spread', exact: true });
-  while (await previous.isEnabled()) await previous.click();
-  await page.getByRole('region', { name: 'Page 1', exact: true }).waitFor();
-  const first = (await pocketNames(page, 1))[0];
-  const filled = [await filledOn(page, 1)];
-  for (let left = 2; left <= 40; left += 2) {
-    await page.getByRole('button', { name: 'Next spread', exact: true }).click();
-    await page.getByRole('region', { name: `Page ${left}`, exact: true }).waitFor();
-    filled.push(await filledOn(page, left));
-    if (left + 1 <= 40) filled.push(await filledOn(page, left + 1));
-  }
-  return { first, filled };
-}
-
-const filledOn = (page, number) =>
-  page
-    .getByRole('region', { name: `Page ${number}`, exact: true })
-    .getByRole('button', { name: /: Card TLM-EN\d+$/ })
-    .count();
-
-const sum = (counts) => counts.reduce((total, count) => total + count, 0);

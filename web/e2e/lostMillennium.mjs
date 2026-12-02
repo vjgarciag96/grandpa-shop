@@ -51,6 +51,31 @@ export const pocketNames = (page, number) =>
     .getByRole('button')
     .evaluateAll((pockets) => pockets.map((pocket) => pocket.getAttribute('aria-label')));
 
+/** Turns to page 1, then through every spread of the 40-page binder, counting the copies on each page. */
+export async function everyPage(page) {
+  const previous = page.getByRole('button', { name: 'Previous spread', exact: true });
+  while (await previous.isEnabled()) await previous.click();
+  await page.getByRole('region', { name: 'Page 1', exact: true }).waitFor();
+  const first = (await pocketNames(page, 1))[0];
+  const filled = [await filledOn(page, 1)];
+  for (let left = 2; left <= 40; left += 2) {
+    await page.getByRole('button', { name: 'Next spread', exact: true }).click();
+    await page.getByRole('region', { name: `Page ${left}`, exact: true }).waitFor();
+    filled.push(await filledOn(page, left));
+    if (left + 1 <= 40) filled.push(await filledOn(page, left + 1));
+  }
+  return { first, filled };
+}
+
+/** How many pockets on page `number` hold a Lost Millennium card. */
+export const filledOn = (page, number) =>
+  page
+    .getByRole('region', { name: `Page ${number}`, exact: true })
+    .getByRole('button', { name: /: Card TLM-EN\d+$/ })
+    .count();
+
+export const sum = (counts) => counts.reduce((total, count) => total + count, 0);
+
 export async function turnToPages2And3(page) {
   await page.getByRole('button', { name: 'Next spread', exact: true }).click();
   await page.getByRole('region', { name: 'Page 3', exact: true }).waitFor();
