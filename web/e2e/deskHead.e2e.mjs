@@ -74,30 +74,6 @@ test('puts Add cards, Select, and both turn controls in one second row of the ph
   });
 });
 
-test('moves the spread position between the turn controls while selecting on a phone', async (t) => {
-  await withBuiltApp(phone, serveLostMillennium, async (page) => {
-    await openWithElevenCopies(page);
-
-    await page.getByRole('button', { name: 'Select', exact: true }).click();
-
-    await nextFrames(page);
-    const previous = await page.getByRole('button', { name: 'Previous spread' }).boundingBox();
-    const next = await page.getByRole('button', { name: 'Next spread' }).boundingBox();
-    const position = await page.locator('.binder__position').boundingBox();
-    t.diagnostic(
-      `Previous spread ${previous.x}–${previous.x + previous.width}px, position ${position.x}–` +
-        `${position.x + position.width}px at ${position.y}px, Next spread from ${next.x}px`,
-    );
-    assert.ok(
-      position.x >= previous.x + previous.width &&
-        position.x + position.width <= next.x &&
-        position.y >= previous.y &&
-        position.y + position.height <= previous.y + previous.height,
-      'the position sits between Previous spread and Next spread, in their row',
-    );
-  });
-});
-
 for (const [at, viewport] of [
   ['a phone', phone],
   ['a laptop', laptop],
@@ -148,74 +124,126 @@ for (const [at, viewport] of [
     await withBuiltApp(viewport, serveLostMillennium, async (page) => {
       await createBinder(page, longName);
 
-      const clashes = await page.evaluate(() => {
-        const head = document.querySelector('.desk .app-head').getBoundingClientRect();
-        const controls = [
-          ...document.querySelectorAll('.desk__tools button, .binder__turns button'),
-        ];
-        const boxes = controls.map((control) => ({
-          name: control.getAttribute('aria-label') ?? control.textContent,
-          box: control.getBoundingClientRect(),
-        }));
-        const outside = boxes
-          .filter(({ box }) => box.left < head.left || box.right > head.right)
-          .map(({ name }) => `${name} leaves the head`);
-        const overlapping = boxes.flatMap((a, index) =>
-          boxes
-            .slice(index + 1)
-            .filter(
-              (b) =>
-                a.box.left < b.box.right &&
-                b.box.left < a.box.right &&
-                a.box.top < b.box.bottom &&
-                b.box.top < a.box.bottom,
-            )
-            .map((b) => `${a.name} overlaps ${b.name}`),
-        );
-        return [...outside, ...overlapping];
-      });
+      const clashes = await headClashes(page);
 
       t.diagnostic(`clashes: ${JSON.stringify(clashes)}`);
       assert.deepEqual(clashes, [], 'every control sits inside the head, clear of the others');
     });
   });
+}
 
-  test(`keeps the Grandpa Shop brand clear of the selection bar on ${at}`, async (t) => {
-    await withBuiltApp(viewport, serveLostMillennium, async (page) => {
-      await openWithElevenCopies(page);
+test(`keeps the Grandpa Shop brand clear of the selection bar on a laptop`, async (t) => {
+  await withBuiltApp(laptop, serveLostMillennium, async (page) => {
+    await openWithElevenCopies(page);
 
-      await page.getByRole('button', { name: 'Select', exact: true }).click();
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
 
-      await nextFrames(page);
-      const brand = await page
-        .getByRole('button', { name: 'Grandpa Shop', exact: true })
-        .boundingBox();
-      const bar = await selectionBar(page).boundingBox();
-      t.diagnostic(`brand ${JSON.stringify(brand)}; bar ${JSON.stringify(bar)}`);
-      assert.ok(
-        brand.x + brand.width <= bar.x ||
-          bar.x + bar.width <= brand.x ||
-          brand.y + brand.height <= bar.y ||
-          bar.y + bar.height <= brand.y,
-        'the brand and the bar do not overlap',
+    await nextFrames(page);
+    const brand = await page
+      .getByRole('button', { name: 'Grandpa Shop', exact: true })
+      .boundingBox();
+    const bar = await selectionBar(page).boundingBox();
+    t.diagnostic(`brand ${JSON.stringify(brand)}; bar ${JSON.stringify(bar)}`);
+    assert.ok(
+      brand.x + brand.width <= bar.x ||
+        bar.x + bar.width <= brand.x ||
+        brand.y + brand.height <= bar.y ||
+        bar.y + bar.height <= brand.y,
+      'the brand and the bar do not overlap',
+    );
+  });
+});
+
+test(`goes home from the Grandpa Shop brand while selecting on a laptop`, async (t) => {
+  await withBuiltApp(laptop, serveLostMillennium, async (page) => {
+    await openWithElevenCopies(page);
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
+    await selectionBar(page).waitFor();
+
+    await page.getByRole('button', { name: 'Grandpa Shop', exact: true }).click();
+
+    const shelf = await page.getByRole('list', { name: 'Binder shelf' }).count();
+    t.diagnostic(`binder shelves shown: ${shelf}`);
+    assert.equal(shelf, 1, 'the shelf shows');
+  });
+});
+
+test('hides the Grandpa Shop brand while selecting on a phone, where the bar takes its row', async (t) => {
+  await withBuiltApp(phone, serveLostMillennium, async (page) => {
+    await openWithElevenCopies(page);
+
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
+
+    await selectionBar(page).waitFor();
+    const brand = await page.getByRole('button', { name: 'Grandpa Shop', exact: true }).count();
+    t.diagnostic(`Grandpa Shop buttons shown: ${brand}`);
+    assert.equal(brand, 0, 'the brand is hidden until selecting ends');
+  });
+});
+
+const narrowWidths = [320, 360, 390, 430];
+const spreads = [
+  ['page 1', 1],
+  ['pages 2–3', 3],
+  ['pages 100–101', 101],
+];
+
+for (const width of narrowWidths) {
+  for (const [name, last] of spreads) {
+    test(`keeps the selecting head inside a ${width}px phone, at its resting height, on ${name} of a 200-page binder`, async (t) => {
+      await withBuiltApp({ width, height: 844 }, serveLostMillennium, async (page) => {
+        await openWithElevenCopies(page);
+        await resizeOpenBinder(page, 200);
+        await turnUntil(page, last);
+        const resting = await headHeight(page);
+
+        await page.getByRole('button', { name: 'Select', exact: true }).click();
+
+        await selectionBar(page).waitFor();
+        const selecting = await headHeight(page);
+        const clashes = await headClashes(page);
+        t.diagnostic(
+          `head ${resting}px at rest, ${selecting}px selecting; clashes: ${JSON.stringify(clashes)}`,
+        );
+        assert.deepEqual(
+          { clashes, selecting },
+          { clashes: [], selecting: resting },
+          'every visible control sits whole in the head and the viewport, clear of the others, with no sideways scroll, and the head keeps its height',
+        );
+      });
+    });
+  }
+}
+
+for (const width of [320, 768, 1024]) {
+  test(`keeps every resting head control whole and apart at ${width}px`, async (t) => {
+    await withBuiltApp({ width, height: 900 }, serveLostMillennium, async (page) => {
+      await openBinder1(page);
+
+      const clashes = await headClashes(page);
+
+      t.diagnostic(`clashes: ${JSON.stringify(clashes)}`);
+      assert.deepEqual(
+        clashes,
+        [],
+        'every visible control sits whole in the head, clear of the others',
       );
     });
   });
-
-  test(`goes home from the Grandpa Shop brand while selecting on ${at}`, async (t) => {
-    await withBuiltApp(viewport, serveLostMillennium, async (page) => {
-      await openWithElevenCopies(page);
-      await page.getByRole('button', { name: 'Select', exact: true }).click();
-      await selectionBar(page).waitFor();
-
-      await page.getByRole('button', { name: 'Grandpa Shop', exact: true }).click();
-
-      const shelf = await page.getByRole('list', { name: 'Binder shelf' }).count();
-      t.diagnostic(`binder shelves shown: ${shelf}`);
-      assert.equal(shelf, 1, 'the shelf shows');
-    });
-  });
 }
+
+test('keeps Add cards and Select side by side at 768px', async (t) => {
+  await withBuiltApp({ width: 768, height: 900 }, serveLostMillennium, async (page) => {
+    await openBinder1(page);
+
+    const add = await page.getByRole('button', { name: 'Add cards', exact: true }).boundingBox();
+    const select = await page.getByRole('button', { name: 'Select', exact: true }).boundingBox();
+    const gap = select.x - (add.x + add.width);
+
+    t.diagnostic(`Add cards ends at ${add.x + add.width}px, Select starts at ${select.x}px`);
+    assert.ok(gap >= 0 && gap <= 16, `Select follows Add cards ${gap}px after it`);
+  });
+});
 
 test('fills Add cards with the primary colour and draws Binder settings as a round icon', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
@@ -263,6 +291,70 @@ async function createBinder(page, name) {
   await page.getByRole('button', { name: 'Create binder', exact: true }).click();
   await page.getByTestId('spread').waitFor();
   await nextFrames(page);
+}
+
+/**
+ * What is wrong with the visible controls of the desk head: a control outside the head or the viewport, two controls
+ * that overlap, or a page that scrolls sideways. Empty when nothing is.
+ */
+function headClashes(page) {
+  return page.evaluate(() => {
+    const head = document.querySelector('.desk .app-head').getBoundingClientRect();
+    const viewport = document.documentElement.clientWidth;
+    const boxes = [...document.querySelectorAll('.desk .app-head button')]
+      .filter((control) => control.checkVisibility({ visibilityProperty: true }))
+      .map((control) => ({
+        name: control.getAttribute('aria-label') ?? control.textContent,
+        box: control.getBoundingClientRect(),
+      }));
+    const outside = boxes
+      .filter(
+        ({ box }) =>
+          box.left < Math.max(head.left, 0) ||
+          box.right > Math.min(head.right, viewport) ||
+          box.top < head.top ||
+          box.bottom > head.bottom,
+      )
+      .map(({ name }) => `${name} leaves the head`);
+    const overlapping = boxes.flatMap((a, index) =>
+      boxes
+        .slice(index + 1)
+        .filter(
+          (b) =>
+            a.box.left < b.box.right &&
+            b.box.left < a.box.right &&
+            a.box.top < b.box.bottom &&
+            b.box.top < a.box.bottom,
+        )
+        .map((b) => `${a.name} overlaps ${b.name}`),
+    );
+    const scroll =
+      document.documentElement.scrollWidth > viewport ? ['the page scrolls sideways'] : [];
+    return [...outside, ...overlapping, ...scroll];
+  });
+}
+
+/** The desk head's height once the layout has settled. */
+async function headHeight(page) {
+  await nextFrames(page);
+  return (await page.locator('.desk .app-head').boundingBox()).height;
+}
+
+/** Gives the open binder `pages` pages in Binder settings. */
+async function resizeOpenBinder(page, pages) {
+  await page.getByRole('button', { name: 'Binder settings', exact: true }).click();
+  const settings = page.getByRole('dialog', { name: 'Binder settings' });
+  await settings.getByRole('spinbutton', { name: 'Pages' }).fill(String(pages));
+  await settings.getByRole('button', { name: 'Save binder', exact: true }).click();
+  await settings.waitFor({ state: 'detached' });
+}
+
+/** Turns forward until the spread shows page `last`, which page 1 alone already does. */
+async function turnUntil(page, last) {
+  const shown = page.getByRole('region', { name: `Page ${last}`, exact: true });
+  while (!(await shown.isVisible())) {
+    await page.keyboard.press('ArrowRight');
+  }
 }
 
 /** The top edge of each named button, by name. */

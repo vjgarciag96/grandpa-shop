@@ -529,23 +529,25 @@ function BinderWorkspace({
                 >
                   <GearIcon />
                 </button>
-                <button
-                  ref={addCards}
-                  type="button"
-                  className="control control--filled desk__add"
-                  onClick={() => openPanel(null)}
-                >
-                  <span aria-hidden="true">+</span> {text.binder.addCards}
-                </button>
-                <button
-                  ref={selectButton}
-                  type="button"
-                  className="control control--tonal desk__select"
-                  disabled={copyCount(binder) === 0}
-                  onClick={startSelectingFromTools}
-                >
-                  {text.selection.start}
-                </button>
+                <div className="desk__start">
+                  <button
+                    ref={addCards}
+                    type="button"
+                    className="control control--filled desk__add"
+                    onClick={() => openPanel(null)}
+                  >
+                    <span aria-hidden="true">+</span> {text.binder.addCards}
+                  </button>
+                  <button
+                    ref={selectButton}
+                    type="button"
+                    className="control control--tonal desk__select"
+                    disabled={copyCount(binder) === 0}
+                    onClick={startSelectingFromTools}
+                  >
+                    {text.selection.start}
+                  </button>
+                </div>
               </div>
               <SelectionBar
                 idle={!selecting}
