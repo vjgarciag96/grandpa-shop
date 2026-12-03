@@ -9,6 +9,7 @@ import {
   placedRun,
   refusedRun,
   removedPrinting,
+  sortedCopies,
   undid,
 } from './strings';
 import { isTarget, type Aim } from './aim';
@@ -22,6 +23,7 @@ import {
   placeRun,
   removeCopy,
   slotAt,
+  sortSlots,
   type Binder,
   type Clearing,
   type Condition,
@@ -30,7 +32,16 @@ import {
 } from './binder';
 import { announced, silence, silenced, type Announcement } from './announcement';
 import type { Card, Printing, SetPrinting } from './catalogue';
-import { clearScope, pruned, toggled, withAll, withPage, type Selection } from './selection';
+import { frameOf, type Frame } from './cardFrame';
+import {
+  clearScope,
+  countSelected,
+  pruned,
+  toggled,
+  withAll,
+  withPage,
+  type Selection,
+} from './selection';
 
 export type BinderInteraction = {
   aim: Aim | null;
@@ -272,5 +283,23 @@ export function clearSelectedAt(current: BinderState): BinderState {
   return {
     ...withCleared(current, clearing, counted),
     selection: pruned(current.selection, clearing.binder),
+  };
+}
+
+/**
+ * Sorts the selected copies by their frame's place in `order` and announces it, keeping the selection on the same
+ * pockets. Announced even when the copies were already in that order. Nothing while not selecting or with fewer than
+ * two selected copies.
+ */
+export function sortSelectedAt(current: BinderState, order: readonly Frame[]): BinderState {
+  if (current.selection === null) return current;
+  const count = countSelected(current.selection, current.binder);
+  if (count < 2) return current;
+  return {
+    ...current,
+    binder: sortSlots(current.binder, current.selection, (copy) =>
+      order.indexOf(frameOf(copy.card)),
+    ),
+    moveAnnouncement: announced(current.moveAnnouncement, sortedCopies(count)),
   };
 }

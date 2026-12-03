@@ -145,6 +145,11 @@ export function clearedCopies(count: number): string {
   return `Cleared ${copies(count)}.`;
 }
 
+/** "Sorted 12 copies." */
+export function sortedCopies(count: number): string {
+  return `Sorted ${copies(count)}.`;
+}
+
 /** "Moved 2 empty pages to the back. Pages with copies are now 1–38." */
 export function movedEmptyPages(moved: number, filled: number): string {
   const now =

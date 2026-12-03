@@ -156,6 +156,35 @@ export function clearSlots(binder: Binder, addresses: readonly SlotAddress[]): C
   return { kind: 'cleared', binder: { ...binder, slots }, emptied };
 }
 
+/**
+ * Puts the copies held by the filled slots among `addresses` back into those same slots, in binder order, ordered by
+ * `rank` (lowest first) and otherwise in their earlier binder order. Empty and repeated addresses are ignored; other
+ * slots are untouched. The copies are the same objects. `binder` itself when no copy changes slot.
+ */
+export function sortSlots(
+  binder: Binder,
+  addresses: readonly SlotAddress[],
+  rank: (copy: Copy) => number,
+): Binder {
+  const given = new Set(addresses.map((address) => indexOf(binder.capacity, address)));
+  const indexes = binder.slots.flatMap((copy, index) =>
+    copy !== null && given.has(index) ? [index] : [],
+  );
+  // Each copy is ranked once; Array.prototype.sort is stable, so equal ranks keep their binder order.
+  const sorted = indexes
+    .map((index) => {
+      const copy = binder.slots[index] as Copy;
+      return { copy, rank: rank(copy) };
+    })
+    .sort((a, b) => a.rank - b.rank);
+  if (sorted.every(({ copy }, at) => binder.slots[indexes[at]] === copy)) return binder;
+  const slots = [...binder.slots];
+  sorted.forEach(({ copy }, at) => {
+    slots[indexes[at]] = copy;
+  });
+  return { ...binder, slots };
+}
+
 /** What moving empty pages to the back did: re-addressed the filled pages, or nothing because none sits after an empty page. */
 export type EmptyPagesMove =
   | {
