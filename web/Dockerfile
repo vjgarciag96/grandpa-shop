@@ -4,7 +4,6 @@ ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
-COPY design /src/design
 COPY web ./
 # The commit the bundle reports as its version. Left empty, the build is a development build.
 ARG GRANDPA_SHOP_COMMIT=

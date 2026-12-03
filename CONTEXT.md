@@ -2,7 +2,7 @@
 
 One vocabulary for Grandpa Shop. Code, sketches, and the roadmap use these words. A new word is added here before it shows up as a type. There are no domain types in the modules yet. The model step of a slice is what turns a term into a type.
 
-The collection belongs to one person. Sync and accounts are not terms yet. The transport and the conflict model are still open. See [docs/decisions](docs/decisions/README.md).
+The collection belongs to one person. Sync and accounts are not terms yet. The transport and the conflict model are still open.
 
 ## Card
 
@@ -90,7 +90,7 @@ Attribute, monster type, level, rank, link rating, ATK, and DEF describe a monst
 
 ## Cardmarket product
 
-A printing as Cardmarket sells it, known by a stable numeric id. Cardmarket draws its product lines differently from the catalogue, so several printings can share one product, and a product can match no printing in the catalogue. The product table, generated and committed in the repo, says which product a printing has. See [0013](docs/decisions/0013-prices-come-from-cardmarket-price-guide.md).
+A printing as Cardmarket sells it, known by a stable numeric id. Cardmarket draws its product lines differently from the catalogue, so several printings can share one product, and a product can match no printing in the catalogue. The product table, generated and committed in the repo, says which product a printing has.
 
 ## Price
 

@@ -1,5 +1,5 @@
 // Named imports, so the build leaves the palette and contrast pairs, which only styles and tests read, out of the bundle.
-import { layout, motion, space } from '../../design/tokens.json';
+import { layout, motion, space } from './tokens.json';
 import type { PocketGrid } from './binder';
 
 /** The viewport width below which a spread's pages stack. CSS media queries cannot read a custom property. */

@@ -44,7 +44,7 @@ data class Generation(
 
 /**
  * Builds the product table by matching each catalogue set to the Cardmarket expansion listing the same card
- * names, then each card to its product in that expansion. See docs/decisions/0013.
+ * names, then each card to its product in that expansion.
  */
 object CardmarketProductTable {
     /** Rarities from the least to the most scarce; only the order within one card's pairing matters. */
