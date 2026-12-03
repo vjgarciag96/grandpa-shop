@@ -106,6 +106,14 @@ describe('the Sort selected copies button', () => {
 
     expect(sortButton().disabled).toBe(false);
   });
+  it('tells assistive technology it opens a dialog', async () => {
+    saveFourFrames();
+    const { user } = openApp();
+
+    await user.click(screen.getByRole('button', { name: 'Select' }));
+
+    expect(sortButton().getAttribute('aria-haspopup')).toBe('dialog');
+  });
 });
 
 describe('the sort dialog', () => {
