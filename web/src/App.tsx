@@ -43,6 +43,7 @@ import { ShelfView } from './ShelfView';
 import { HomeBrand } from './HomeBrand';
 import { BinderSettingsDialog } from './BinderSettingsDialog';
 import {
+  compactBinder,
   copyCount,
   moveEmptyPagesBack,
   firstSpreadPage,
@@ -78,6 +79,7 @@ import {
 import {
   changeConditionAt,
   clearBinderAt,
+  compactBinderAt,
   moveEmptyPagesBackAt,
   clearSelectedAt,
   selectAll,
@@ -160,6 +162,11 @@ export default function App({
     closeSettings();
   };
 
+  const compactOpenBinder = () => {
+    updateBinder(compactBinderAt);
+    closeSettings();
+  };
+
   const clearOpenBinder = () => {
     updateBinder(clearBinderAt);
     closeSettings();
@@ -211,6 +218,7 @@ export default function App({
 
   const { name, binder } = opened;
   const emptyPagesMove = moveEmptyPagesBack(binder);
+  const compaction = compactBinder(binder);
   return (
     <>
       <BinderWorkspace
@@ -233,10 +241,12 @@ export default function App({
           capacity={binder.capacity}
           copies={copyCount(binder)}
           emptyPages={emptyPagesMove.kind === 'moved' ? emptyPagesMove : null}
+          compaction={compaction.kind === 'compacted' ? compaction : null}
           suggestedName={nameForDuplicate(shelf, name)}
           onSave={(capacity) => saveCapacity(binder, capacity)}
           onDuplicate={duplicateBinder}
           onMoveEmptyPages={moveOpenBinderEmptyPages}
+          onCompact={compactOpenBinder}
           onClear={clearOpenBinder}
           onClose={closeSettings}
         />
