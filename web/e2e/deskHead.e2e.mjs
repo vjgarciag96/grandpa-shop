@@ -210,7 +210,9 @@ const wideFont = "'Verdana', 'DejaVu Sans', sans-serif";
 
 const sweep = [
   ...narrowWidths.flatMap((width) => spreads.map((spread) => ({ width, spread }))),
-  ...spreads.slice(1).map((spread) => ({ width: 320, spread, font: wideFont })),
+  ...[320, 360].flatMap((width) =>
+    spreads.slice(1).map((spread) => ({ width, spread, font: wideFont })),
+  ),
 ];
 
 for (const {

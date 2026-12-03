@@ -362,11 +362,6 @@ body {
   justify-self: start;
 }
 
-/* A one-word label, so a floor keeps All at least as wide as it is tall. */
-.selection-bar__all {
-  min-width: var(--target-size);
-}
-
 /* A short label, so a floor keeps Clear a pill with room around its word. */
 .selection-bar__clear {
   min-width: calc(var(--space-slot) * 9);
