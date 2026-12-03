@@ -17,13 +17,15 @@ type Props = {
   hasCopies: boolean;
   onSelectAll: () => void;
   onSelectPage: (page: number) => void;
+  /** Opens the sort of the selection; `opener` gets focus back when it closes. */
+  onSort: (opener: HTMLButtonElement) => void;
   onClear: (opener: HTMLButtonElement) => void;
   onDone: () => void;
 };
 
 /**
  * What the desk head shows while selecting copies: how many are selected, Select all copies, Select page for each page
- * of the open spread, Clear selected, and Done.
+ * of the open spread, Sort selected copies, Clear selected, and Done.
  */
 export function SelectionBar({
   idle,
@@ -35,6 +37,7 @@ export function SelectionBar({
   hasCopies,
   onSelectAll,
   onSelectPage,
+  onSort,
   onClear,
   onDone,
 }: Props) {
@@ -77,6 +80,17 @@ export function SelectionBar({
           </span>
         )}
       </div>
+      <button
+        type="button"
+        className="control control--outlined selection-bar__sort"
+        aria-haspopup="dialog"
+        aria-label={text.sort.action}
+        title={text.sort.action}
+        disabled={count < 2}
+        onClick={(event) => onSort(event.currentTarget)}
+      >
+        {text.sort.shown}
+      </button>
       <button
         type="button"
         className="control control--outlined selection-bar__clear"

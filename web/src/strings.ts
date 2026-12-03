@@ -1,5 +1,6 @@
 import type { Aim } from './aim';
 import type { Copy, SlotAddress } from './binder';
+import type { Frame } from './cardFrame';
 import type { MonsterStats, Price } from './catalogue';
 import type { NameProblem } from './shelf';
 
@@ -157,6 +158,20 @@ export function movedEmptyPages(moved: number, filled: number): string {
   return `Moved ${countOf(moved, 'empty page')} to the back. ${now}`;
 }
 
+/** How each frame is shown: the one place a frame's name is written. */
+const frameNames = {
+  Normal: 'Normal',
+  Effect: 'Effect',
+  Ritual: 'Ritual',
+  Fusion: 'Fusion',
+  Synchro: 'Synchro',
+  Xyz: 'Xyz',
+  Pendulum: 'Pendulum',
+  Link: 'Link',
+  Spell: 'Spell',
+  Trap: 'Trap',
+} satisfies Record<Frame, string>;
+
 // The viewer's own locale and time zone, unlike the guide date.
 const builtAtFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -242,6 +257,21 @@ export const text = {
     clear: 'Clear selected',
     clearShown: 'Clear',
     done: 'Done',
+  },
+  sort: {
+    action: 'Sort selected copies',
+    /** What the Sort button shows, short like the page buttons. */
+    shown: 'Sort',
+    title: 'Sort selected copies',
+    hint: 'Copies are sorted by frame in this order. Copies of the same frame keep their order.',
+    order: 'Frame order',
+    frames: frameNames,
+    moveUp: (frame: Frame) => `Move ${frameNames[frame]} up`,
+    moveDown: (frame: Frame) => `Move ${frameNames[frame]} down`,
+    /** "Spell is now 3 of 10." */
+    moved: (frame: Frame, position: number, total: number) =>
+      `${frameNames[frame]} is now ${position} of ${total}.`,
+    confirm: (count: number) => `Sort ${copies(count)}`,
   },
   catalogue: {
     name: 'Catalogue',

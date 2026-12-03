@@ -138,6 +138,14 @@ body {
   transform: rotate(225deg);
 }
 
+.chevron--up {
+  transform: rotate(-45deg);
+}
+
+.chevron--down {
+  transform: rotate(135deg);
+}
+
 .check-icon {
   display: inline-block;
   width: calc(var(--space-slot) * 0.5);
@@ -1155,6 +1163,35 @@ html:has(.dialog-backdrop) {
   flex-wrap: wrap;
   justify-content: end;
   gap: calc(var(--space-slot) / 2);
+}
+
+/* One row per frame: its name, then Move up and Move down at the end. */
+.sort-dialog__order {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sort-dialog__frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: calc(var(--space-slot) * 0.5);
+  border-bottom: var(--empty-slot-stroke) solid var(--color-outline-variant);
+}
+
+.sort-dialog__frame:last-child {
+  border-bottom: none;
+}
+
+.sort-dialog__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .version-dialog {
