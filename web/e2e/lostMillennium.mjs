@@ -18,11 +18,27 @@ const printings = rarities.map((rarity, index) => ({
   rarity,
   passcode: 20000001 + index,
 }));
-const cards = printings.map(({ setCode, rarity, passcode }) => ({
+/**
+ * The kind and type of each card, cycling by set code from TLM-EN001 so every frame holds some: Normal, Effect, Ritual,
+ * Fusion and Synchro 9 cards each, and Xyz, Pendulum, Link, Spell and Trap 8 each. TLM-EN010, 020, … 080 are Traps.
+ */
+const kinds = [
+  ['Monster', 'Normal Tuner Monster'],
+  ['Monster', 'Flip Effect Monster'],
+  ['Monster', 'Ritual Monster'],
+  ['Monster', 'Fusion Monster'],
+  ['Monster', 'Synchro Monster'],
+  ['Monster', 'XYZ Monster'],
+  ['Monster', 'Pendulum Normal Monster'],
+  ['Monster', 'Link Monster'],
+  ['Spell', 'Spell Card'],
+  ['Trap', 'Trap Card'],
+];
+const cards = printings.map(({ setCode, rarity, passcode }, index) => ({
   passcode,
   name: `Card ${setCode}`,
-  kind: 'Monster',
-  type: 'Effect Monster',
+  kind: kinds[index % kinds.length][0],
+  type: kinds[index % kinds.length][1],
   text: 'A card from The Lost Millennium.',
   printings: [{ setCode, setName: SET_NAME, rarity }],
 }));
