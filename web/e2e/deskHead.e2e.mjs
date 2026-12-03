@@ -389,7 +389,10 @@ test('shows the whole Grandpa Shop brand on a phone, still named Grandpa Shop', 
 
     t.diagnostic(`buttons named Grandpa Shop: ${named}; its name's box ${JSON.stringify(name)}`);
     assert.equal(named, 1, 'the brand is still the button named Grandpa Shop');
-    assert.ok(name.width >= 1 && name.height >= 1, 'its name shows on screen');
+    assert.ok(
+      name.width > 50 && name.height > 10,
+      'its name shows on screen at its own size, not clipped to a pixel',
+    );
   });
 });
 

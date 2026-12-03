@@ -48,11 +48,13 @@ export function ShelfView({
     setCreating(true);
   };
 
+  const shelfInert = creating || versionOpen;
+
   return (
     <>
-      <ShelfBrand inert={creating || versionOpen} onVersion={openVersion} />
+      <ShelfBrand inert={shelfInert} onVersion={openVersion} />
       <main className="shelf">
-        <div inert={creating || versionOpen}>
+        <div inert={shelfInert}>
           <section className="shelf__case" aria-labelledby={heading}>
             <h2 id={heading} className="shelf__title">
               {words.title} · <span className="shelf__count">{words.count(binders.length)}</span>

@@ -209,11 +209,15 @@ body {
  */
 :root {
   --brand-inset: calc(var(--space-slot) * 2);
+  --brand-mark-size: calc(var(--space-slot) * 4);
   /* The inset, the mark, and the space under it. */
-  --app-bar-height: calc(var(--brand-inset) + var(--space-slot) * 5);
+  --app-bar-height: calc(var(--brand-inset) + var(--brand-mark-size) + var(--space-slot));
 }
 
+/* The band is the height the wide desk leaves for it, whatever it holds. */
 .app-bar {
+  box-sizing: border-box;
+  height: var(--app-bar-height);
   padding: var(--brand-inset) var(--brand-inset) var(--space-slot);
 }
 
@@ -230,7 +234,7 @@ body {
   padding-top: var(--space-slot);
 }
 
-/* The desk's head: its controls in one row, under the brand's band. */
+/* The desk's head: its controls under the brand's band, in one row where the desk is wide enough. */
 .app-head {
   display: flex;
   align-items: center;
@@ -240,7 +244,6 @@ body {
 
 .app-identity {
   display: flex;
-  flex: none;
   align-items: center;
   gap: var(--space-slot);
 }
@@ -249,7 +252,7 @@ body {
   display: grid;
   place-items: center;
   flex: none;
-  width: calc(var(--space-slot) * 4);
+  width: var(--brand-mark-size);
   aspect-ratio: 1;
   border-radius: calc(var(--radius-surface) / 2);
   background: var(--color-primary-container);
@@ -292,6 +295,11 @@ body {
   padding: var(--space-slot) calc(var(--space-slot) * 1.5) var(--space-slot) var(--space-slot);
   margin: calc(var(--space-slot) * -1) calc(var(--space-slot) * -1.5) calc(var(--space-slot) * -1)
     calc(var(--space-slot) * -1);
+}
+
+/* The pill fills the band to its foot, so its focus ring is drawn inside it rather than over the head below. */
+.app-home:focus-visible {
+  outline-offset: calc(var(--empty-slot-stroke) * -2);
 }
 
 .desk__main {
@@ -564,7 +572,10 @@ body {
     --control-disabled-edge: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
   }
 
-  /* Hidden from sight but still read: the position while selecting, which still announces a turn; the page buttons show the pages. */
+  /*
+   * Hidden from sight but still read: the position while selecting, which still announces a turn; the page buttons
+   * show the pages.
+   */
   .desk__head--selecting .binder__position {
     position: absolute;
     width: 1px;

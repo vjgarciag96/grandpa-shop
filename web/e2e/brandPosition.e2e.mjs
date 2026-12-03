@@ -25,18 +25,18 @@ before(async () => {
     await withBuiltApp(viewport, serveLostMillennium, async (page) => {
       const at = `${viewport.width}×${viewport.height}`;
       await page.getByRole('list', { name: 'Binder shelf' }).waitFor();
-      runs.push({ id: `S ${at}`, width: viewport.width, ...(await measure(page)) });
+      runs.push({ id: `S ${at}`, ...(await measure(page)) });
 
       await placeElevenRares(page);
-      runs.push({ id: `DP ${at}`, width: viewport.width, ...(await measure(page)) });
+      runs.push({ id: `DP ${at}`, ...(await measure(page)) });
 
       await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
       await page.getByRole('complementary', { name: 'Catalogue' }).waitFor({ state: 'detached' });
-      runs.push({ id: `D ${at}`, width: viewport.width, ...(await measure(page)) });
+      runs.push({ id: `D ${at}`, ...(await measure(page)) });
 
       await page.getByRole('button', { name: 'Select', exact: true }).click();
       await selectionBar(page).waitFor();
-      runs.push({ id: `DS ${at}`, width: viewport.width, ...(await measure(page)) });
+      runs.push({ id: `DS ${at}`, ...(await measure(page)) });
     });
   }
 });
