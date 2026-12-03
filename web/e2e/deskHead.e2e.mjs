@@ -210,7 +210,7 @@ const wideFont = "'Verdana', 'DejaVu Sans', sans-serif";
 
 const sweep = [
   ...narrowWidths.flatMap((width) => spreads.map((spread) => ({ width, spread }))),
-  ...[320, 360].flatMap((width) =>
+  ...[320, 360, 375].flatMap((width) =>
     spreads.slice(1).map((spread) => ({ width, spread, font: wideFont })),
   ),
 ];
@@ -221,8 +221,8 @@ for (const {
   font,
 } of sweep) {
   const inFont = font ? ' in a wide font' : '';
-  // Below 360px the selecting head takes a third row, so the bar's controls never wrap under the turn controls.
-  const extraRow = width < 360 ? 56 : 0;
+  // Below 390px the selecting head takes a third row, so the bar's controls never wrap under the turn controls.
+  const extraRow = width < 390 ? 56 : 0;
   const height = extraRow ? 'one row taller than at rest' : 'at its resting height';
   test(`keeps the selecting head inside a ${width}px phone${inFont}, ${height}, on ${name} of a 200-page binder`, async (t) => {
     await withBuiltApp({ width, height: 844 }, serveLostMillennium, async (page) => {

@@ -237,7 +237,7 @@ for (const pages of [40, 200]) {
   });
 }
 
-test('puts the count, All, Page 1, and Clear selected one gap apart on a phone', async (t) => {
+test('puts the count, All, Page 1, Sort, and Clear selected one gap apart on a phone', async (t) => {
   await withBuiltApp({ width: 390, height: 844 }, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
     await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
@@ -250,22 +250,31 @@ test('puts the count, All, Page 1, and Clear selected one gap apart on a phone',
       .getByRole('button', { name: 'Select all copies', exact: true })
       .boundingBox();
     const page1 = await selectPageButton(page, 1).boundingBox();
+    const sort = await selectionBar(page)
+      .getByRole('button', { name: 'Sort selected copies', exact: true })
+      .boundingBox();
     const clear = await selectionBar(page)
       .getByRole('button', { name: 'Clear selected', exact: true })
       .boundingBox();
     const gaps = {
       countToAll: all.x - (count.x + count.width),
       allToPage1: page1.x - (all.x + all.width),
-      page1ToClear: clear.x - (page1.x + page1.width),
+      page1ToSort: sort.x - (page1.x + page1.width),
+      sortToClear: clear.x - (sort.x + sort.width),
     };
     t.diagnostic(
       `gaps: count to All ${gaps.countToAll}px, All to Page 1 ${gaps.allToPage1}px, ` +
-        `Page 1 to Clear ${gaps.page1ToClear}px`,
+        `Page 1 to Sort ${gaps.page1ToSort}px, Sort to Clear ${gaps.sortToClear}px`,
     );
     assert.deepEqual(
       gaps,
-      { countToAll: gaps.countToAll, allToPage1: gaps.countToAll, page1ToClear: gaps.countToAll },
-      'All follows the count and Page 1 follows All by one gap, and no hidden room sits between Page 1 and Clear',
+      {
+        countToAll: gaps.countToAll,
+        allToPage1: gaps.countToAll,
+        page1ToSort: gaps.countToAll,
+        sortToClear: gaps.countToAll,
+      },
+      'All follows the count, Page 1 follows All, and Clear follows Sort by one gap, and no hidden room sits between Page 1 and Sort',
     );
   });
 });
