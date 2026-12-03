@@ -138,12 +138,16 @@ body {
   transform: rotate(225deg);
 }
 
+/*
+ * Turned up or down, a chevron's two strokes fill only the half of its box towards its point, so it moves a quarter of
+ * its width the other way, which with its stroke puts an up and a down chevron on one line.
+ */
 .chevron--up {
-  transform: rotate(-45deg);
+  transform: translateY(25%) rotate(-45deg);
 }
 
 .chevron--down {
-  transform: rotate(135deg);
+  transform: translateY(-25%) rotate(135deg);
 }
 
 .check-icon {
