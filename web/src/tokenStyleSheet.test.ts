@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import tokens from '../../design/tokens.json';
+import tokens from './tokens.json';
 import { tokenStyleSheet } from './tokenStyleSheet';
 
 const sheet = tokenStyleSheet(tokens);

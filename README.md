@@ -12,19 +12,16 @@ The repo is public: [github.com/vjgarciag96/grandpa-shop](https://github.com/vjg
 
 ## Stack
 
-| Surface | Choice | Record |
-| --- | --- | --- |
-| Server | Kotlin and Ktor on JDK 21 | [0001](docs/decisions/0001-server-is-kotlin-and-ktor.md) |
-| Database | Exposed and PostgreSQL | [0002](docs/decisions/0002-persistence-is-exposed-and-postgresql.md) |
-| Web | React, TypeScript, and Vite | [0003](docs/decisions/0003-web-is-react-and-vite.md) |
-| Android | Jetpack Compose | [0004](docs/decisions/0004-android-is-jetpack-compose.md) |
-| Local database | Docker Compose, configured from the environment | [0005](docs/decisions/0005-local-database-is-docker-compose.md) |
-| Desktop window | The web app, installed | [0006](docs/decisions/0006-desktop-is-the-installed-web-app.md) |
+| Surface | Choice |
+| --- | --- |
+| Server | Kotlin and Ktor on JDK 21 |
+| Database | Exposed and PostgreSQL |
+| Web | React, TypeScript, and Vite |
+| Android | Jetpack Compose |
+| Local database | Docker Compose, configured from the environment |
+| Desktop window | The web app, installed |
 
-Open, and not to be built as if they were closed:
-
-- [Real-time transport](docs/decisions/0009-realtime-transport.md)
-- [Sync and conflict model](docs/decisions/0010-sync-and-conflict-model.md)
+The real-time transport and the sync and conflict model are open, and are not to be built as if they were closed.
 
 ## Working on it
 
@@ -66,7 +63,7 @@ It serves on `http://127.0.0.1:43123` and forwards `/api` to the server. It show
 
 ## Images
 
-CI publishes two images to GitHub Container Registry on every push to `main`, tagged with the commit SHA. See [0015](docs/decisions/0015-server-and-web-ship-as-container-images.md). To build and run them locally:
+CI publishes two images to GitHub Container Registry on every push to `main`, tagged with the commit SHA. To build and run them locally:
 
 ```sh
 docker build -f server/Dockerfile -t grandpa-shop-server .

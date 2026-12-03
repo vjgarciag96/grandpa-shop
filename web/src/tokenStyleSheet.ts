@@ -1,4 +1,4 @@
-import type tokenFile from '../../design/tokens.json';
+import type tokenFile from './tokens.json';
 
 type Tokens = typeof tokenFile;
 

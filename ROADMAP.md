@@ -2,7 +2,7 @@
 
 Frame an item before building it. An item is not done until its slice has tests and has been reviewed.
 
-Live sync is blocked. [0009](docs/decisions/0009-realtime-transport.md) and [0010](docs/decisions/0010-sync-and-conflict-model.md) are open. Do not start the sync milestone by picking a transport in a pull request.
+Live sync is blocked. The real-time transport and the sync and conflict model are open. Do not start the sync milestone by picking a transport in a pull request.
 
 ## 1. Persist one copy
 
@@ -20,7 +20,7 @@ Done when the page shows the copy from milestone 1, including an empty collectio
 
 ## 3. Fill and turn a binder spread
 
-Browse one binder of 20 sheets (40 pages of nine slots, 360 slots) spread by spread, fill a slot by searching the catalogue and picking a printing, see and edit the copy in a slot, and turn spreads with the page-turn from [design/guidelines.md](design/guidelines.md), including reduced motion. The server serves the catalogue from YGOPRODeck. Copies stay in the page's memory until milestone 1 saves them.
+Browse one binder of 20 sheets (40 pages of nine slots, 360 slots) spread by spread, fill a slot by searching the catalogue and picking a printing, see and edit the copy in a slot, and turn spreads with a page-turn, including reduced motion. The server serves the catalogue from YGOPRODeck. Copies stay in the page's memory until milestone 1 saves them.
 
 Built ahead of milestones 1 and 2, because Víctor wants to see the binder before persistence. Framed in [#1](https://github.com/vjgarciag96/grandpa-shop/issues/1). Owners: design, backend, web.
 
@@ -42,7 +42,7 @@ Done when those two decisions are accepted, and an edit made on one running clie
 
 Package the web app so it installs and opens like a desktop window.
 
-Done when the installed window shows the collection list from milestone 2. Not started. The packaging tool is not chosen. See [0006](docs/decisions/0006-desktop-is-the-installed-web-app.md).
+Done when the installed window shows the collection list from milestone 2. Not started. The packaging tool is not chosen.
 
 ## 7. File cards from a catalogue panel
 
@@ -58,7 +58,7 @@ Drag a filed copy with a mouse or pen to an empty pocket on any page, turning th
 
 ## 9. Show a filed copy's Cardmarket price
 
-A copy's detail on the web shows the price of its printing, as "40.06 € · Cardmarket, 23 Nov 2026". The server downloads Cardmarket's price guide once and keeps it under a name carrying the guide's date, and finds a printing's Cardmarket product in the product table. Ties in the table are settled when it is generated, and a wrong row is fixed by editing the table. Framed in `.work/cardmarket-price/agreement.md` under autonomous delivery. See [0013](docs/decisions/0013-prices-come-from-cardmarket-price-guide.md). Owners: lead (glossary and decision), backend (generator, product table, price route), web (the detail line).
+A copy's detail on the web shows the price of its printing, as "40.06 € · Cardmarket, 23 Nov 2026". The server downloads Cardmarket's price guide once and keeps it under a name carrying the guide's date, and finds a printing's Cardmarket product in the product table. Ties in the table are settled when it is generated, and a wrong row is fixed by editing the table. Framed in `.work/cardmarket-price/agreement.md` under autonomous delivery. Owners: lead (glossary), backend (generator, product table, price route), web (the detail line).
 
 Done when the generated product table maps SRL-029 Ultra Rare to Cardmarket product 579386 and at least 35,000 printings in all; the kept guide file is named with the guide's date; the server answers the price of SRL-029 Ultra Rare from the kept guide, 404 for a printing with no price, and 400 for a missing set code or rarity; and a filed Spell Ruler Relinquished shows that price in its detail while a copy with no price shows no price line. History, totals, refresh cadence, and corrections from the client are not in this item. In progress.
 
