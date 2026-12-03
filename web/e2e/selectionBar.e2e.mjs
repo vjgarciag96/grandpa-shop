@@ -35,6 +35,9 @@ async function selectWithElevenCopies(page) {
 const clearSelected = (page) =>
   selectionBar(page).getByRole('button', { name: 'Clear selected', exact: true });
 
+const sortSelected = (page) =>
+  selectionBar(page).getByRole('button', { name: 'Sort selected copies', exact: true });
+
 const box = (locator) => locator.boundingBox();
 
 for (const [colorScheme, colours] of Object.entries(schemes)) {
@@ -61,7 +64,7 @@ for (const [colorScheme, colours] of Object.entries(schemes)) {
     );
   });
 
-  test(`outlines Select page 1 and Clear selected on the bar in ${colorScheme}`, async (t) => {
+  test(`outlines Select page 1, Sort selected copies, and Clear selected on the bar in ${colorScheme}`, async (t) => {
     await withBuiltApp(
       laptop,
       serveLostMillennium,
@@ -73,6 +76,7 @@ for (const [colorScheme, colours] of Object.entries(schemes)) {
         const looks = {};
         for (const [name, button] of [
           ['page', selectPageButton(page, 1)],
+          ['sort', sortSelected(page)],
           ['clear', clearSelected(page)],
         ]) {
           looks[name] = await button.evaluate((element) => {
@@ -89,7 +93,7 @@ for (const [colorScheme, colours] of Object.entries(schemes)) {
         };
         assert.deepEqual(
           looks,
-          { page: outlined, clear: outlined },
+          { page: outlined, sort: outlined, clear: outlined },
           'no fill, an outline edge, and an onPrimaryContainer label',
         );
       },
@@ -97,26 +101,33 @@ for (const [colorScheme, colours] of Object.entries(schemes)) {
     );
   });
 
-  test(`mutes the disabled Clear selected to a faint edge in ${colorScheme}`, async (t) => {
+  test(`mutes the disabled Sort selected copies and Clear selected to a faint edge in ${colorScheme}`, async (t) => {
     await withBuiltApp(
       laptop,
       serveLostMillennium,
       async (page) => {
         await selectWithElevenCopies(page);
 
-        const look = await clearSelected(page).evaluate((element) => {
-          const style = getComputedStyle(element);
-          return {
-            disabled: element.disabled,
-            fill: style.backgroundColor,
-            edge: style.boxShadow,
-          };
-        });
+        const looks = {};
+        for (const [name, button] of [
+          ['sort', sortSelected(page)],
+          ['clear', clearSelected(page)],
+        ]) {
+          looks[name] = await button.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return {
+              disabled: element.disabled,
+              fill: style.backgroundColor,
+              edge: style.boxShadow,
+            };
+          });
+        }
 
-        t.diagnostic(`Clear selected at 0 selected: ${JSON.stringify(look)}`);
+        t.diagnostic(`Sort and Clear selected at 0 selected: ${JSON.stringify(looks)}`);
+        const faint = { disabled: true, fill: 'rgba(0, 0, 0, 0)', edge: colours.disabledEdge };
         assert.deepEqual(
-          look,
-          { disabled: true, fill: 'rgba(0, 0, 0, 0)', edge: colours.disabledEdge },
+          looks,
+          { sort: faint, clear: faint },
           'no fill and an onSurface edge at 12%',
         );
       },
@@ -277,14 +288,22 @@ for (const { width, font } of [{ width: 1024 }, { width: 768 }, { width: 768, fo
 }
 
 for (const viewport of [laptop, { width: 320, height: 844 }]) {
-  test(`draws Clear selected as a pill at least 72px wide at ${viewport.width}px`, async (t) => {
+  test(`draws every control of the selection bar at least 48px wide at ${viewport.width}px`, async (t) => {
     await withBuiltApp(viewport, serveLostMillennium, async (page) => {
       await selectWithElevenCopies(page);
 
-      const clear = await box(clearSelected(page));
+      const widths = await selectionBar(page).evaluate((bar) =>
+        Object.fromEntries(
+          [...bar.querySelectorAll('button')].map((control) => [
+            control.getAttribute('aria-label') ?? control.textContent,
+            control.getBoundingClientRect().width,
+          ]),
+        ),
+      );
 
-      t.diagnostic(`Clear selected is ${clear.width}px wide`);
-      assert.ok(clear.width >= 72, `Clear selected is ${clear.width}px wide, at least 72px`);
+      t.diagnostic(`control widths: ${JSON.stringify(widths)}`);
+      const narrow = Object.entries(widths).filter(([, width]) => width < 48);
+      assert.deepEqual(narrow, [], 'every control is at least the 48px target wide');
     });
   });
 }
@@ -303,12 +322,12 @@ test('ends the selection bar one padding after Done on a laptop, with the page b
   });
 });
 
-test('widens Page 1 over the room of a second page button on a laptop, so no hole opens before Clear', async (t) => {
+test('widens Page 1 over the room of a second page button on a laptop, so no hole opens before Sort', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await selectWithElevenCopies(page);
     await nextFrames(page);
     const page1 = await box(selectPageButton(page, 1));
-    const clearOnPage1 = await box(clearSelected(page));
+    const sortOnPage1 = await box(sortSelected(page));
 
     await turnToPages2And3(page);
 
@@ -319,19 +338,19 @@ test('widens Page 1 over the room of a second page button on a laptop, so no hol
       page1: {
         left: page1.x,
         right: page1.x + page1.width,
-        toClear: clearOnPage1.x - (page1.x + page1.width),
+        toSort: sortOnPage1.x - (page1.x + page1.width),
       },
       pages2And3: {
         left: page2.x,
         right: page3.x + page3.width,
-        toClear: (await box(clearSelected(page))).x - (page3.x + page3.width),
+        toSort: (await box(sortSelected(page))).x - (page3.x + page3.width),
       },
     };
     t.diagnostic(`page buttons span ${JSON.stringify(spans)}`);
     assert.deepEqual(
       spans,
-      { page1: spans.pages2And3, pages2And3: { ...spans.pages2And3, toClear: 8 } },
-      'Page 1 alone spans what Page 2 and Page 3 span together, one gap before Clear',
+      { page1: spans.pages2And3, pages2And3: { ...spans.pages2And3, toSort: 8 } },
+      'Page 1 alone spans what Page 2 and Page 3 span together, one gap before Sort',
     );
   });
 });

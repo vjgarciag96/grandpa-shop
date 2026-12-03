@@ -138,6 +138,18 @@ body {
   transform: rotate(225deg);
 }
 
+/*
+ * Turned up or down, a chevron's two strokes fill only the half of its box towards its point, so it moves a quarter of
+ * its width the other way, which with its stroke puts an up and a down chevron on one line.
+ */
+.chevron--up {
+  transform: translateY(25%) rotate(-45deg);
+}
+
+.chevron--down {
+  transform: translateY(-25%) rotate(135deg);
+}
+
 .check-icon {
   display: inline-block;
   width: calc(var(--space-slot) * 0.5);
@@ -354,17 +366,18 @@ body {
 
 .selection-bar .control {
   --control-fg: var(--color-on-primary-container);
+  min-width: var(--target-size);
   padding-inline: calc(var(--space-slot) * 1.5);
+}
+
+/* Short labels on outlined pills: a tighter padding, with the target size as their floor, leaves room for Sort. */
+.selection-bar .control--outlined {
+  padding-inline: var(--space-slot);
 }
 
 /* Where the bar is one row, it hugs its controls and ends after Done; the rest of the cell is the page. */
 .desk__bar {
   justify-self: start;
-}
-
-/* A short label, so a floor keeps Clear a pill with room around its word. */
-.selection-bar__clear {
-  min-width: calc(var(--space-slot) * 9);
 }
 
 /*
@@ -404,6 +417,11 @@ body {
 
 .selection-bar__page {
   font-variant-numeric: tabular-nums;
+}
+
+/* Its label already keeps the room of "Page 200", so a shorter page number has room around it without more padding. */
+.selection-bar .selection-bar__page {
+  padding-inline: calc(var(--space-slot) * 0.5);
 }
 
 /* The shown label and the widest page label share one cell, so every page button is one width. */
@@ -554,6 +572,11 @@ body {
     padding-inline: var(--space-slot);
   }
 
+  /* As on a laptop, a page button's label keeps the room of "Page 200", so it needs less padding than the others. */
+  .desk__bar .selection-bar__page {
+    padding-inline: calc(var(--space-slot) * 0.5);
+  }
+
   .desk__bar .selection-bar__pages {
     display: contents;
   }
@@ -580,24 +603,20 @@ body {
   .desk__brand {
     display: none;
   }
-
-  /*
-   * Where Clear and Done share the bar's second row with Undo and the turn controls, Done, a text button, keeps a
-   * target's width but less padding, so Clear keeps its floor.
-   */
-  .desk__bar .control--text {
-    min-width: var(--target-size);
-    padding-inline: calc(var(--space-slot) * 0.5);
-  }
 }
 
 /*
- * Below 21rem (a phone narrower than 360px), the selecting head takes a third row. The bar's controls fill the first
- * two rows at full width, and Undo and the turn controls move to the end of the third, so no bar control can wrap
- * under them.
+ * Below 22.875rem (a phone narrower than 390px), the selecting head takes a third row. The bar's controls fill the
+ * first two rows at full width, and Undo and the turn controls move to the end of the third, so no bar control can wrap
+ * under them. The hidden brand gives up its column here at every width, as it does below 22.5rem.
  */
-@container desk (width < 21rem) {
+@container desk (width < 22.875rem) {
+  .desk__head--selecting .desk__brand {
+    display: none;
+  }
+
   .desk__head--selecting {
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
     grid-template-rows:
       calc(var(--type-title-large) * 1.2) calc(var(--target-size) - var(--type-title-large) * 1.2)
       var(--space-slot) var(--target-size) var(--space-slot) var(--target-size);
@@ -1155,6 +1174,35 @@ html:has(.dialog-backdrop) {
   flex-wrap: wrap;
   justify-content: end;
   gap: calc(var(--space-slot) / 2);
+}
+
+/* One row per frame: its name, then Move up and Move down at the end. */
+.sort-dialog__order {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sort-dialog__frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: calc(var(--space-slot) * 0.5);
+  border-bottom: var(--empty-slot-stroke) solid var(--color-outline-variant);
+}
+
+.sort-dialog__frame:last-child {
+  border-bottom: none;
+}
+
+.sort-dialog__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .version-dialog {

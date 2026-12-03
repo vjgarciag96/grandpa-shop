@@ -1,5 +1,6 @@
 import type { Aim } from './aim';
 import type { Copy, SlotAddress } from './binder';
+import type { Frame } from './cardFrame';
 import type { MonsterStats, Price } from './catalogue';
 import type { NameProblem } from './shelf';
 
@@ -145,12 +146,34 @@ export function clearedCopies(count: number): string {
   return `Cleared ${copies(count)}.`;
 }
 
+/** What a sort that would move no copy says instead of "Sorted 12 copies.". */
+export const alreadySorted = 'The selected copies are already in this order.';
+
+/** "Sorted 12 copies." */
+export function sortedCopies(count: number): string {
+  return `Sorted ${copies(count)}.`;
+}
+
 /** "Moved 2 empty pages to the back. Pages with copies are now 1–38." */
 export function movedEmptyPages(moved: number, filled: number): string {
   const now =
     filled === 1 ? 'The page with copies is now page 1.' : `Pages with copies are now 1–${filled}.`;
   return `Moved ${countOf(moved, 'empty page')} to the back. ${now}`;
 }
+
+/** How each frame is shown: the one place a frame's name is written. */
+const frameNames = {
+  Normal: 'Normal',
+  Effect: 'Effect',
+  Ritual: 'Ritual',
+  Fusion: 'Fusion',
+  Synchro: 'Synchro',
+  Xyz: 'Xyz',
+  Pendulum: 'Pendulum',
+  Link: 'Link',
+  Spell: 'Spell',
+  Trap: 'Trap',
+} satisfies Record<Frame, string>;
 
 // The viewer's own locale and time zone, unlike the guide date.
 const builtAtFormat = new Intl.DateTimeFormat(undefined, {
@@ -237,6 +260,21 @@ export const text = {
     clear: 'Clear selected',
     clearShown: 'Clear',
     done: 'Done',
+  },
+  sort: {
+    /** The Sort button's name and the title of the dialog it opens. */
+    action: 'Sort selected copies',
+    /** What the Sort button shows, short like the page buttons. */
+    shown: 'Sort',
+    hint: 'Copies are sorted by frame in this order. Copies of the same frame keep their order.',
+    order: 'Frame order',
+    frames: frameNames,
+    moveUp: (frame: Frame) => `Move ${frameNames[frame]} up`,
+    moveDown: (frame: Frame) => `Move ${frameNames[frame]} down`,
+    /** "Spell is now 3 of 10." */
+    moved: (frame: Frame, position: number, total: number) =>
+      `${frameNames[frame]} is now ${position} of ${total}.`,
+    confirm: (count: number) => `Sort ${copies(count)}`,
   },
   catalogue: {
     name: 'Catalogue',

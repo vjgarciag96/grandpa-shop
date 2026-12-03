@@ -546,6 +546,18 @@ describe('clearing 3 selected copies over two spreads', () => {
     expect(document.activeElement).toBe(within(bar()).getByRole('button', { name: 'Done' }));
   });
 
+  it('moves focus to Done when Delete was pressed with focus on no control', async () => {
+    saveElevenCopies();
+    const { user } = openApp();
+    await selectThree(user);
+    (document.activeElement as HTMLElement).blur();
+    await user.keyboard('{Delete}');
+
+    await user.click(within(confirmation()).getByRole('button', { name: 'Clear 3 copies' }));
+
+    expect(document.activeElement).toBe(within(bar()).getByRole('button', { name: 'Done' }));
+  });
+
   it('shows 7 copies on page 1 when the app is opened again', async () => {
     saveElevenCopies();
     const first = openApp();

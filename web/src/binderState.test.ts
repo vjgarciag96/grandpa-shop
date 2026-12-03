@@ -14,12 +14,15 @@ import {
   restoredAt,
   selectAll,
   selectPage,
+  sortSelectedAt,
   startSelecting,
   stopSelecting,
   toggleSelected,
 } from './binderState';
+import { moved, FRAMES } from './cardFrame';
 import type { SetPrinting } from './catalogue';
 import { darkMagician, lostMillennium, potOfGreed } from './test/fakeCatalogue';
+import { framedCopy } from './test/framedCopy';
 
 const binderState = (binder: Binder) => ({ binder, ...binderInteraction() });
 
@@ -564,5 +567,97 @@ describe('restoring an earlier binder', () => {
     const after = restoredAt(current, before, message);
 
     expect(after.aim).toBe(aim);
+  });
+});
+
+describe('sorting the selection by frame', () => {
+  const spell = framedCopy('Pot of Greed', 'Spell', 'Spell Card');
+  const normal = framedCopy('Dark Magician', 'Monster', 'Normal Monster');
+  const effectA = framedCopy('A', 'Monster', 'Effect Monster', 'Damaged');
+  const trap = framedCopy('T', 'Trap', 'Trap Card');
+  const normalB = framedCopy('B', 'Monster', 'Normal Monster');
+  const effectC = framedCopy('C', 'Monster', 'Effect Monster');
+  /** Trap first, then the rest in default order. */
+  const trapFirst = ['Trap', ...FRAMES.slice(0, 9)] as const;
+
+  /** A 3×3 binder of two pages: Spell, Normal, A, T and B on page 1 slots 1–5, C on page 2 slot 1. */
+  const mixedFrames = (): Binder => ({
+    capacity: { grid: 3, pages: 2 },
+    // prettier-ignore
+    slots: [
+      spell, normal, effectA, trap, normalB, null, null, null, null,
+      effectC, null, null, null, null, null, null, null, null,
+    ],
+  });
+
+  /** Every copy but the Normal Dark Magician on page 1 slot 2, chosen out of binder order. */
+  const fiveSelected = () => ({
+    ...binderState(mixedFrames()),
+    selection: [
+      { page: 2, position: 0 },
+      { page: 1, position: 0 },
+      { page: 1, position: 2 },
+      { page: 1, position: 3 },
+      { page: 1, position: 4 },
+    ],
+  });
+
+  it('orders the selected copies by the given frame order in their own pockets', () => {
+    const after = sortSelectedAt(fiveSelected(), trapFirst);
+
+    expect(after.binder.slots.slice(0, 10)).toEqual([
+      trap,
+      normal,
+      normalB,
+      effectA,
+      effectC,
+      null,
+      null,
+      null,
+      null,
+      spell,
+    ]);
+  });
+
+  it('keeps the same selection', () => {
+    const before = fiveSelected();
+
+    const after = sortSelectedAt(before, trapFirst);
+
+    expect(after.selection).toBe(before.selection);
+  });
+
+  it('announces how many copies it sorted', () => {
+    const after = sortSelectedAt(fiveSelected(), trapFirst);
+
+    expect(after.moveAnnouncement.text).toBe('Sorted 5 copies.');
+  });
+
+  it('says the copies are already in order when the sort would move none', () => {
+    const sorted = sortSelectedAt(fiveSelected(), trapFirst);
+
+    const after = sortSelectedAt(sorted, trapFirst);
+
+    expect(after.moveAnnouncement.text).toBe('The selected copies are already in this order.');
+  });
+
+  it('keeps the same binder when the sort would move no copy', () => {
+    const sorted = sortSelectedAt(fiveSelected(), trapFirst);
+
+    const after = sortSelectedAt(sorted, trapFirst);
+
+    expect(after.binder).toBe(sorted.binder);
+  });
+
+  it('changes nothing with one selected copy', () => {
+    const before = { ...binderState(mixedFrames()), selection: [{ page: 1, position: 3 }] };
+
+    expect(sortSelectedAt(before, trapFirst)).toBe(before);
+  });
+
+  it('changes nothing while not selecting', () => {
+    const before = binderState(mixedFrames());
+
+    expect(sortSelectedAt(before, moved(FRAMES, 'Trap', 'up'))).toBe(before);
   });
 });

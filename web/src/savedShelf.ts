@@ -1,3 +1,4 @@
+import { browserStorage } from './browserStorage';
 import {
   CONDITIONS,
   isBinderCapacity,
@@ -15,7 +16,7 @@ const LEGACY_CAPACITY: BinderCapacity = { grid: 3, pages: 40 };
 
 export function loadShelf(): Shelf {
   try {
-    const local = storage();
+    const local = browserStorage();
     const saved = local?.getItem(SHELF_KEY);
     const shelf: unknown = JSON.parse(saved ?? 'null');
     const binders = readBinders(shelf);
@@ -30,7 +31,7 @@ export function loadShelf(): Shelf {
 
 export function initializeShelf(binders: Shelf['binders']): void {
   try {
-    const saved = storage()?.getItem(SHELF_KEY) ?? null;
+    const saved = browserStorage()?.getItem(SHELF_KEY) ?? null;
     if (saved === null) {
       saveBinders(binders);
       return;
@@ -45,7 +46,7 @@ export function initializeShelf(binders: Shelf['binders']): void {
 
 export function saveBinders(binders: Shelf['binders']): void {
   try {
-    storage()?.setItem(SHELF_KEY, JSON.stringify({ binders }));
+    browserStorage()?.setItem(SHELF_KEY, JSON.stringify({ binders }));
   } catch {
     // A full or refused storage only costs changes on the next reload.
   }
@@ -53,18 +54,9 @@ export function saveBinders(binders: Shelf['binders']): void {
 
 export function saveOpenBinder(name: string): void {
   try {
-    storage()?.setItem(OPEN_BINDER_KEY, name);
+    browserStorage()?.setItem(OPEN_BINDER_KEY, name);
   } catch {
     // The open binder is still usable when browser storage is unavailable.
-  }
-}
-
-// Reading window.localStorage itself throws when the browser blocks site data.
-function storage(): Storage | undefined {
-  try {
-    return window.localStorage;
-  } catch {
-    return undefined;
   }
 }
 

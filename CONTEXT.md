@@ -8,6 +8,10 @@ The collection belongs to one person. Sync and accounts are not terms yet. The t
 
 A Yu-Gi-Oh card as a game piece: the name, the kind (Monster, Spell, or Trap), and the text and stats that stay the same across printings.
 
+## Frame
+
+What a card is, as the colour of its printed frame shows it: Normal, Effect, Ritual, Fusion, Synchro, Xyz, Pendulum, or Link for a monster, or Spell or Trap. A pendulum monster that is also Fusion, Synchro, Xyz, or Ritual has that frame. Sorting a selection orders its copies by frame.
+
 ## Printing
 
 One printing of a card in a set. It carries the set code, the rarity, the edition, and the language. Two printings can be the same card.

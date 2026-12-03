@@ -20,13 +20,16 @@ import {
   resizeBinder,
   sameSlot,
   slotAt,
+  sortSlots,
   spreadCount,
   spreadPages,
   type Binder,
   type BinderCapacity,
   type Copy,
 } from './binder';
+import { FRAMES, frameOf } from './cardFrame';
 import { darkMagician, lostMillennium, potOfGreed } from './test/fakeCatalogue';
+import { framedCopy } from './test/framedCopy';
 
 const darkMagicianCopy: Copy = {
   card: darkMagician,
@@ -552,6 +555,67 @@ describe('clearSlots', () => {
     const clearing = clearSlots(threeCopiesOverTwoPages(), []);
 
     expect(clearing).toEqual({ kind: 'nothing-to-clear' });
+  });
+});
+
+describe('sortSlots', () => {
+  const pot = framedCopy('Pot of Greed', 'Spell', 'Spell Card');
+  const magician = framedCopy('Dark Magician', 'Monster', 'Normal Monster');
+  const effectA = framedCopy('A', 'Monster', 'Effect Monster', 'Damaged');
+  const trap = framedCopy('T', 'Trap', 'Trap Card');
+  const normalB = framedCopy('B', 'Monster', 'Normal Monster');
+  const effectC = framedCopy('C', 'Monster', 'Effect Monster');
+  const byDefaultFrameOrder = (copy: Copy) => FRAMES.indexOf(frameOf(copy.card));
+
+  /** A 3×3 binder of two pages: Pot, Dark Magician, A, T and B on page 1 slots 1–5, C on page 2 slot 1. */
+  const mixedFrames = (): Binder => ({
+    capacity: { grid: 3, pages: 2 },
+    // prettier-ignore
+    slots: [
+      pot, magician, effectA, trap, normalB, null, null, null, null,
+      effectC, null, null, null, null, null, null, null, null,
+    ],
+  });
+
+  /** Every filled slot but Dark Magician's, out of binder order, with the empty page 2 slot 2 and page 1 slot 1 twice. */
+  const addresses = [
+    { page: 2, position: 0 },
+    { page: 1, position: 0 },
+    { page: 2, position: 1 },
+    { page: 1, position: 2 },
+    { page: 1, position: 3 },
+    { page: 1, position: 4 },
+    { page: 1, position: 0 },
+  ];
+
+  it('orders the given copies by rank in their own slots and keeps the others', () => {
+    const sorted = sortSlots(mixedFrames(), addresses, byDefaultFrameOrder);
+
+    expect(sorted.slots.slice(0, 11)).toEqual([
+      normalB,
+      magician,
+      effectA,
+      effectC,
+      pot,
+      null,
+      null,
+      null,
+      null,
+      trap,
+      null,
+    ]);
+  });
+
+  it('moves the same copy objects, with their condition', () => {
+    const sorted = sortSlots(mixedFrames(), addresses, byDefaultFrameOrder);
+
+    expect(slotAt(sorted, { page: 1, position: 2 })).toBe(effectA);
+  });
+
+  it('returns the binder itself when the copies are already in order', () => {
+    const binder = sortSlots(mixedFrames(), addresses, byDefaultFrameOrder);
+
+    expect(sortSlots(binder, addresses, byDefaultFrameOrder)).toBe(binder);
   });
 });
 

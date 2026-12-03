@@ -13,6 +13,9 @@ import { chooseSlot, choosePrinting, runStart, type Aim } from './aim';
 import { BinderSpread } from './BinderSpread';
 import { CataloguePanel } from './CataloguePanel';
 import { ClearConfirmation } from './ClearConfirmation';
+import { SortDialog } from './SortDialog';
+import type { Frame } from './cardFrame';
+import { loadFrameOrder, saveFrameOrder } from './savedFrameOrder';
 import { CopyDetail } from './CopyDetail';
 import { SelectionBar } from './SelectionBar';
 import { keepFocusInBar } from './selectionBarFocus';
@@ -79,6 +82,7 @@ import {
   clearSelectedAt,
   selectAll,
   selectPage,
+  sortSelectedAt,
   moveAt,
   placeAt,
   placeRunAt,
@@ -241,6 +245,10 @@ export default function App({
   );
 }
 
+/** The dialog the selection bar has open over the desk: the clear's confirmation, or the sort with its starting order. */
+type BarDialog =
+  { readonly kind: 'clear' } | { readonly kind: 'sort'; readonly order: readonly Frame[] };
+
 type WorkspaceProps = {
   name: string;
   state: BinderState;
@@ -272,13 +280,13 @@ function BinderWorkspace({
   const [detail, setDetail] = useState<SlotAddress | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelFocus, setPanelFocus] = useState(0);
-  const [confirming, setConfirming] = useState(false);
+  const [barDialog, setBarDialog] = useState<BarDialog | null>(null);
   const closeDetail = useCallback(() => setDetail(null), []);
   const addCards = useRef<HTMLButtonElement>(null);
   const selectButton = useRef<HTMLButtonElement>(null);
   const selectionBar = useRef<HTMLDivElement>(null);
   const doneButton = useRef<HTMLButtonElement>(null);
-  const clearOpener = useRef<Element | null>(null);
+  const barDialogOpener = useRef<Element | null>(null);
   const selecting = selection !== null;
   const selectedCount = selection === null ? 0 : countSelected(selection, binder);
 
@@ -327,7 +335,7 @@ function BinderWorkspace({
     [setBinderState],
   );
 
-  const workspaceInert = detail !== null || modalOpen || confirming;
+  const workspaceInert = detail !== null || modalOpen || barDialog !== null;
   const returnFocus = useFocusReturn(workspaceInert);
 
   const startSelectingFromTools = () => {
@@ -344,22 +352,35 @@ function BinderWorkspace({
 
   /** Asks before clearing the selection; `opener` gets focus back if the clear is cancelled. */
   const askToClear = useCallback((opener: Element | null) => {
-    clearOpener.current = opener;
-    setConfirming(true);
+    barDialogOpener.current = opener;
+    setBarDialog({ kind: 'clear' });
   }, []);
 
-  const cancelClear = () => {
-    setConfirming(false);
-    returnFocus(() => clearOpener.current as HTMLElement | null);
+  /** Opens the sort on the saved frame order, read now so a change made in another tab shows. */
+  const askToSort = (opener: HTMLButtonElement) => {
+    barDialogOpener.current = opener;
+    setBarDialog({ kind: 'sort', order: loadFrameOrder() });
+  };
+
+  /** Closes the bar's dialog and gives focus back to what opened it, or to Done once that is disabled. */
+  const closeBarDialog = () => {
+    setBarDialog(null);
+    returnFocus(() => {
+      const opener = barDialogOpener.current;
+      return opener instanceof HTMLButtonElement && !opener.disabled ? opener : doneButton.current;
+    });
   };
 
   const clearSelected = () => {
     setBinderState(clearSelectedAt);
-    setConfirming(false);
-    returnFocus(() => {
-      const opener = clearOpener.current;
-      return opener instanceof HTMLButtonElement && !opener.disabled ? opener : doneButton.current;
-    });
+    closeBarDialog();
+  };
+
+  /** Keeps `order` for the next sort, sorts the selection by it, and gives Sort focus back. */
+  const sortSelected = (order: readonly Frame[]) => {
+    saveFrameOrder(order);
+    setBinderState((current) => sortSelectedAt(current, order));
+    closeBarDialog();
   };
 
   useEffect(() => {
@@ -614,6 +635,7 @@ function BinderWorkspace({
                 hasCopies={copyCount(binder) > 0}
                 onSelectAll={() => setBinderState(selectAll)}
                 onSelectPage={(page) => setBinderState((current) => selectPage(current, page))}
+                onSort={askToSort}
                 onClear={askToClear}
                 onDone={endSelecting}
               />
@@ -734,7 +756,7 @@ function BinderWorkspace({
           }}
         />
       )}
-      {confirming && (
+      {barDialog?.kind === 'clear' && (
         <ClearConfirmation
           title={
             scope?.kind === 'page'
@@ -743,7 +765,15 @@ function BinderWorkspace({
           }
           count={selectedCount}
           onConfirm={clearSelected}
-          onClose={cancelClear}
+          onClose={closeBarDialog}
+        />
+      )}
+      {barDialog?.kind === 'sort' && (
+        <SortDialog
+          count={selectedCount}
+          initialOrder={barDialog.order}
+          onSort={sortSelected}
+          onClose={closeBarDialog}
         />
       )}
     </main>
