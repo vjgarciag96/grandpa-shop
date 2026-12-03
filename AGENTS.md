@@ -17,7 +17,7 @@ These match [CONTRIBUTING.md](CONTRIBUTING.md):
 - A commit or PR title is one plain imperative sentence in domain words. No prefix, no trailing period.
 - Test behaviour a caller can observe, not the implementation. Never weaken a test to go green.
 - End-to-end checks hit the real artifact and state numbers.
-- No new dependency without a file in [docs/decisions](docs/decisions/README.md).
+- No new dependency without saying why in its pull request.
 - One glossary, [CONTEXT.md](CONTEXT.md). Model the domain in types.
 - All I/O crosses a narrow boundary. Clients do not reach into the database. The server does not render a page.
 - `.work/` is scratch and is never committed.
@@ -31,4 +31,4 @@ These match [CONTRIBUTING.md](CONTRIBUTING.md):
 
 ## Open decisions
 
-Do not build live sync until [0009](docs/decisions/0009-realtime-transport.md) and [0010](docs/decisions/0010-sync-and-conflict-model.md) are accepted. They are frames, not settled choices.
+Do not build live sync until the real-time transport and the sync and conflict model are framed and agreed. Do not add a WebSocket, a server-sent-events stream, last-write-wins, version columns, or an offline queue before then.

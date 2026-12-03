@@ -5,7 +5,7 @@ import { withBuiltApp } from './builtSite.mjs';
 import { openLostMillennium, serveLostMillennium } from './lostMillennium.mjs';
 
 const laptop = { width: 1440, height: 900 };
-const tokens = JSON.parse(await readFile(new URL('../../design/tokens.json', import.meta.url)));
+const tokens = JSON.parse(await readFile(new URL('../src/tokens.json', import.meta.url)));
 
 /** `#224B87` as a browser reports a computed colour: `rgb(34, 75, 135)`. */
 function computed(hex) {

@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
-import tokens from '../design/tokens.json' with { type: 'json' };
+import tokens from './src/tokens.json' with { type: 'json' };
 import type { BuildRecord } from './src/build';
 import { tokenStyleSheet } from './src/tokenStyleSheet.ts';
 
@@ -18,8 +18,6 @@ export default defineConfig(({ command, mode }) => {
       host: '127.0.0.1',
       port: 43123,
       strictPort: true,
-      // The design tokens live beside web/, in design/.
-      fs: { allow: ['..'] },
       proxy: { '/api': 'http://127.0.0.1:43124' },
     },
     test: {
