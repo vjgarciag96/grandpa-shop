@@ -62,7 +62,7 @@ export function SortDialog({ count, initialOrder, onSort, onClose }: Props) {
 
   return (
     <Confirmation
-      title={words.title}
+      title={words.action}
       body={words.hint}
       confirm={words.confirm(count)}
       tone="filled"

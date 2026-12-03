@@ -262,10 +262,10 @@ export const text = {
     done: 'Done',
   },
   sort: {
+    /** The Sort button's name and the title of the dialog it opens. */
     action: 'Sort selected copies',
     /** What the Sort button shows, short like the page buttons. */
     shown: 'Sort',
-    title: 'Sort selected copies',
     hint: 'Copies are sorted by frame in this order. Copies of the same frame keep their order.',
     order: 'Frame order',
     frames: frameNames,
