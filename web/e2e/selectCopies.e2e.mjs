@@ -291,15 +291,17 @@ test('lays the resting desk head out in one row at 1920×1080', async (t) => {
     await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
     await nextFrames(page);
 
-    const title = await page.locator('.desk .app-identity').boundingBox();
-    const actions = await page.locator('.desk__actions').boundingBox();
+    const back = await page
+      .getByRole('button', { name: 'Back to shelf', exact: true })
+      .boundingBox();
+    const turns = await page.locator('.desk__actions .binder__turns').boundingBox();
 
     t.diagnostic(
-      `title ${title.y}–${title.y + title.height}px, actions ${actions.y}–${actions.y + actions.height}px`,
+      `Back to shelf ${back.y}–${back.y + back.height}px, turn controls ${turns.y}–${turns.y + turns.height}px`,
     );
     assert.ok(
-      actions.y < title.y + title.height && title.y < actions.y + actions.height,
-      'the title and the actions share one row',
+      turns.y < back.y + back.height && back.y < turns.y + turns.height,
+      'Back to shelf, at the start of the head, and the turn controls, at its end, share one row',
     );
   });
 });

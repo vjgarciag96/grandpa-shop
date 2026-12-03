@@ -11,14 +11,16 @@ const laptop = { width: 1440, height: 900 };
 /** A binder name of 40 characters, longer than the head has room for on a phone or a laptop. */
 const longName = 'Lost Millennium master set, every rarity';
 
-test('starts the spread of Binder 1 at most 150px from the top of a 390×844 phone', async (t) => {
+test('starts the spread of Binder 1 at most 190px from the top of a 390×844 phone', async (t) => {
   await withBuiltApp(phone, serveLostMillennium, async (page) => {
     await openBinder1(page);
 
     const spread = await page.getByTestId('spread').boundingBox();
 
-    t.diagnostic(`spread top edge: ${spread.y}px (284px before the compact head)`);
-    assert.ok(spread.y <= 150, `the spread starts at ${spread.y}px, at most 150px`);
+    t.diagnostic(
+      `spread top edge: ${spread.y}px (284px before the compact head, 146px before the brand's band)`,
+    );
+    assert.ok(spread.y <= 190, `the spread starts at ${spread.y}px, at most 190px`);
   });
 });
 
@@ -153,30 +155,36 @@ test(`keeps the Grandpa Shop brand clear of the selection bar on a laptop`, asyn
   });
 });
 
-test(`goes home from the Grandpa Shop brand while selecting on a laptop`, async (t) => {
-  await withBuiltApp(laptop, serveLostMillennium, async (page) => {
-    await openWithElevenCopies(page);
-    await page.getByRole('button', { name: 'Select', exact: true }).click();
-    await selectionBar(page).waitFor();
+for (const [at, viewport] of [
+  ['a laptop', laptop],
+  ['a 390×844 phone', phone],
+]) {
+  test(`goes home from the Grandpa Shop brand while selecting on ${at}`, async (t) => {
+    await withBuiltApp(viewport, serveLostMillennium, async (page) => {
+      await openWithElevenCopies(page);
+      await page.getByRole('button', { name: 'Select', exact: true }).click();
+      await selectionBar(page).waitFor();
 
-    await page.getByRole('button', { name: 'Grandpa Shop', exact: true }).click();
+      await page.getByRole('button', { name: 'Grandpa Shop', exact: true }).click();
 
-    const shelf = await page.getByRole('list', { name: 'Binder shelf' }).count();
-    t.diagnostic(`binder shelves shown: ${shelf}`);
-    assert.equal(shelf, 1, 'the shelf shows');
+      const shelf = await page.getByRole('list', { name: 'Binder shelf' }).count();
+      t.diagnostic(`binder shelves shown: ${shelf}`);
+      assert.equal(shelf, 1, 'the shelf shows');
+    });
   });
-});
+}
 
-test('hides the Grandpa Shop brand while selecting on a phone, where the bar takes its row', async (t) => {
+test('keeps the Grandpa Shop brand while selecting on a phone, above the bar', async (t) => {
   await withBuiltApp(phone, serveLostMillennium, async (page) => {
     await openWithElevenCopies(page);
 
     await page.getByRole('button', { name: 'Select', exact: true }).click();
 
     await selectionBar(page).waitFor();
-    const brand = await page.getByRole('button', { name: 'Grandpa Shop', exact: true }).count();
-    t.diagnostic(`Grandpa Shop buttons shown: ${brand}`);
-    assert.equal(brand, 0, 'the brand is hidden until selecting ends');
+    const brand = page.getByRole('button', { name: 'Grandpa Shop', exact: true });
+    const shown = { count: await brand.count(), visible: await brand.isVisible() };
+    t.diagnostic(`Grandpa Shop buttons: ${JSON.stringify(shown)}`);
+    assert.deepEqual(shown, { count: 1, visible: true }, 'the brand stays while selecting');
   });
 });
 
@@ -371,7 +379,7 @@ test('draws Binder settings as a round icon with no label', async (t) => {
   });
 });
 
-test('shows only the mark of the Grandpa Shop brand on a phone, still named Grandpa Shop', async (t) => {
+test('shows the whole Grandpa Shop brand on a phone, still named Grandpa Shop', async (t) => {
   await withBuiltApp(phone, serveLostMillennium, async (page) => {
     await openBinder1(page);
 
@@ -381,7 +389,7 @@ test('shows only the mark of the Grandpa Shop brand on a phone, still named Gran
 
     t.diagnostic(`buttons named Grandpa Shop: ${named}; its name's box ${JSON.stringify(name)}`);
     assert.equal(named, 1, 'the brand is still the button named Grandpa Shop');
-    assert.ok(name.width <= 1 && name.height <= 1, 'its name takes no room on screen');
+    assert.ok(name.width >= 1 && name.height >= 1, 'its name shows on screen');
   });
 });
 

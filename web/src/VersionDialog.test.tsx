@@ -125,6 +125,25 @@ describe('opening the version dialog from the logo mark', () => {
 
     expect(newBinder.closest('[inert]')).not.toBeNull();
   });
+
+  it('leaves the Grandpa Shop heading behind it inert', () => {
+    openVersionDialog(fakeDeployment({ answer: latest }).deployment);
+
+    const brand = screen.getByRole('heading', { level: 1, name: 'Grandpa Shop', hidden: true });
+
+    expect(brand.closest('[inert]')).not.toBeNull();
+  });
+});
+
+describe('the new binder dialog', () => {
+  it('leaves the Grandpa Shop heading behind it inert', () => {
+    showShelf(fakeDeployment({ answer: latest }).deployment);
+
+    fireEvent.click(screen.getByRole('button', { name: 'New binder' }));
+
+    const brand = screen.getByRole('heading', { level: 1, name: 'Grandpa Shop', hidden: true });
+    expect(brand.closest('[inert]')).not.toBeNull();
+  });
 });
 
 describe('the version dialog', () => {

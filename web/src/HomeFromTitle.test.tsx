@@ -62,6 +62,32 @@ describe('going home by the app name in an open binder', () => {
     expect(heading.contains(homeButton())).toBe(true);
   });
 
+  it('keeps the Grandpa Shop heading out of the binder’s main region', () => {
+    openApp();
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Grandpa Shop' });
+
+    expect(screen.getByRole('main').contains(heading)).toBe(false);
+  });
+
+  it('leaves the Grandpa Shop button inert while Binder settings is open', async () => {
+    const { user } = openApp();
+
+    await user.click(screen.getByRole('button', { name: 'Binder settings' }));
+
+    const home = screen.getByRole('button', { name: 'Grandpa Shop', hidden: true });
+    expect(home.closest('[inert]')).not.toBeNull();
+  });
+
+  it('lets the Grandpa Shop button be used again once Binder settings is closed', async () => {
+    const { user } = openApp();
+    await user.click(screen.getByRole('button', { name: 'Binder settings' }));
+
+    await user.keyboard('{Escape}');
+
+    expect(homeButton().closest('[inert]')).toBeNull();
+  });
+
   it('goes home while copies are being selected, leaving the selection behind', async () => {
     saveBinderWith({ 0: savedPlayedSdyDarkMagician });
     const { user } = openApp();

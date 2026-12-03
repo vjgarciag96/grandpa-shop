@@ -49,59 +49,61 @@ export function ShelfView({
   };
 
   return (
-    <main className="shelf">
-      <div inert={creating || versionOpen}>
-        <header className="app-head">
-          <ShelfBrand onVersion={openVersion} />
-        </header>
-        <section className="shelf__case" aria-labelledby={heading}>
-          <h2 id={heading} className="shelf__title">
-            {words.title} · <span className="shelf__count">{words.count(binders.length)}</span>
-          </h2>
-          <p className="shelf__storage">{words.storage}</p>
-          <ul className="shelf__boards" aria-label={words.title}>
-            {binders.map(({ name }, index) => {
-              const isLastOpened = index === lastOpened;
-              return (
-                <li
-                  key={name}
-                  className={isLastOpened ? 'shelf__slot shelf__slot--last-opened' : 'shelf__slot'}
-                >
-                  <button
-                    ref={isLastOpened ? lastOpenedSpine : undefined}
-                    type="button"
-                    className="spine"
-                    title={name}
-                    aria-describedby={isLastOpened ? mark : undefined}
-                    onClick={() => onOpen(index)}
+    <>
+      <ShelfBrand inert={creating || versionOpen} onVersion={openVersion} />
+      <main className="shelf">
+        <div inert={creating || versionOpen}>
+          <section className="shelf__case" aria-labelledby={heading}>
+            <h2 id={heading} className="shelf__title">
+              {words.title} · <span className="shelf__count">{words.count(binders.length)}</span>
+            </h2>
+            <p className="shelf__storage">{words.storage}</p>
+            <ul className="shelf__boards" aria-label={words.title}>
+              {binders.map(({ name }, index) => {
+                const isLastOpened = index === lastOpened;
+                return (
+                  <li
+                    key={name}
+                    className={
+                      isLastOpened ? 'shelf__slot shelf__slot--last-opened' : 'shelf__slot'
+                    }
                   >
-                    <span className="spine__name">{name}</span>
-                  </button>
-                  {isLastOpened && (
-                    <span className="spine__mark" id={mark}>
-                      {words.lastOpened}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-            <li className="shelf__slot">
-              <button
-                ref={newBinderButton}
-                type="button"
-                className="shelf__new"
-                aria-haspopup="dialog"
-                onClick={startCreating}
-              >
-                <span className="shelf__plus" aria-hidden="true" />
-                <span className="shelf__new-label">{words.newBinder}</span>
-              </button>
-            </li>
-          </ul>
-        </section>
-      </div>
-      {creating && <NewBinderDialog onCreate={onCreate} onClose={() => setCreating(false)} />}
-      {versionOpen && <VersionDialog deployment={deployment} onClose={closeVersion} />}
-    </main>
+                    <button
+                      ref={isLastOpened ? lastOpenedSpine : undefined}
+                      type="button"
+                      className="spine"
+                      title={name}
+                      aria-describedby={isLastOpened ? mark : undefined}
+                      onClick={() => onOpen(index)}
+                    >
+                      <span className="spine__name">{name}</span>
+                    </button>
+                    {isLastOpened && (
+                      <span className="spine__mark" id={mark}>
+                        {words.lastOpened}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+              <li className="shelf__slot">
+                <button
+                  ref={newBinderButton}
+                  type="button"
+                  className="shelf__new"
+                  aria-haspopup="dialog"
+                  onClick={startCreating}
+                >
+                  <span className="shelf__plus" aria-hidden="true" />
+                  <span className="shelf__new-label">{words.newBinder}</span>
+                </button>
+              </li>
+            </ul>
+          </section>
+        </div>
+        {creating && <NewBinderDialog onCreate={onCreate} onClose={() => setCreating(false)} />}
+        {versionOpen && <VersionDialog deployment={deployment} onClose={closeVersion} />}
+      </main>
+    </>
   );
 }

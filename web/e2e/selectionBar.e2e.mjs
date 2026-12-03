@@ -142,7 +142,7 @@ test('lays the selection bar over the first row of a 390×844 phone head, no tal
     await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
     await nextFrames(page);
     const resting = await box(page.locator('.desk .app-head'));
-    const firstRow = await box(page.locator('.desk .app-identity'));
+    const firstRow = await box(page.getByRole('button', { name: 'Back to shelf', exact: true }));
 
     await page.getByRole('button', { name: 'Select', exact: true }).click();
 
