@@ -161,6 +161,15 @@ export function movedEmptyPages(moved: number, filled: number): string {
   return `Moved ${countOf(moved, 'empty page')} to the back. ${now}`;
 }
 
+/** "Moved 79 copies up to close the gaps. Copies now fill page 1, slot 1 to page 10, slot 2." */
+export function compactedBinder(moved: number, count: number, last: SlotAddress): string {
+  const now =
+    count === 1
+      ? 'The copy is now in page 1, slot 1.'
+      : `Copies now fill page 1, slot 1 to ${slotNameInSentence(last)}.`;
+  return `Moved ${copies(moved)} up to close the gaps. ${now}`;
+}
+
 /** How each frame is shown: the one place a frame's name is written. */
 const frameNames = {
   Normal: 'Normal',
@@ -246,6 +255,15 @@ export const text = {
         ? 'The page with copies becomes page 1.'
         : `The ${filled} pages with copies become pages 1–${filled}, in the same order.`,
     confirm: (moved: number) => `Move ${countOf(moved, 'page')}`,
+  },
+  compact: {
+    action: 'Compact binder',
+    title: (moved: number) => `Move ${copies(moved)} up to close the gaps?`,
+    body: (count: number, last: SlotAddress) =>
+      count === 1
+        ? 'The copy moves to page 1, slot 1.'
+        : `The ${count} copies fill page 1, slot 1 to ${slotNameInSentence(last)}, in the same order.`,
+    confirm: (moved: number) => `Move ${copies(moved)}`,
   },
   selection: {
     start: 'Select',

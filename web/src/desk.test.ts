@@ -4,6 +4,7 @@ import { copyCount, emptyBinder, place, slotAt, type Binder, type Copy } from '.
 import {
   changeConditionAt,
   clearBinderAt,
+  compactBinderAt,
   moveAt,
   placeAt,
   placeRunAt,
@@ -127,6 +128,20 @@ describe("a desk's history", () => {
     ]);
   });
 
+  it('records one step for compacting the binder', () => {
+    const gapped = place(
+      place(emptyBinder(), first, sphinxCopy),
+      { page: 2, position: 0 },
+      sentinelCopy,
+    );
+
+    const after = updatedDesk(deskWith(gapped), compactBinderAt);
+
+    expect(after.history.map((step) => step.message)).toEqual([
+      'Moved 1 copy up to close the gaps. Copies now fill page 1, slot 1 to page 1, slot 2.',
+    ]);
+  });
+
   it('names a condition change by its announcement', () => {
     const filled = place(emptyBinder(), first, sphinxCopy);
 
@@ -211,6 +226,34 @@ describe('undoing on a desk', () => {
     const after = undoneDesk(desk);
 
     expect(canUndo(after)).toBe(false);
+  });
+
+  it('puts back the exact binder with its gap after compacting', () => {
+    const before = place(
+      place(emptyBinder(), first, sphinxCopy),
+      { page: 2, position: 0 },
+      sentinelCopy,
+    );
+    const desk = updatedDesk(deskWith(before), compactBinderAt);
+
+    const after = undoneDesk(desk);
+
+    expect(openBinderOf(after)).toBe(before);
+  });
+
+  it('announces the compacting it took back', () => {
+    const before = place(
+      place(emptyBinder(), first, sphinxCopy),
+      { page: 2, position: 0 },
+      sentinelCopy,
+    );
+    const desk = updatedDesk(deskWith(before), compactBinderAt);
+
+    const after = undoneDesk(desk);
+
+    expect(after.interaction.moveAnnouncement.text).toBe(
+      'Undid: Moved 1 copy up to close the gaps. Copies now fill page 1, slot 1 to page 1, slot 2.',
+    );
   });
 
   it('records no step for the undo itself', () => {
