@@ -572,6 +572,11 @@ body {
     padding-inline: var(--space-slot);
   }
 
+  /* As on a laptop, a page button's label keeps the room of "Page 200", so it needs less padding than the others. */
+  .desk__bar .selection-bar__page {
+    padding-inline: calc(var(--space-slot) * 0.5);
+  }
+
   .desk__bar .selection-bar__pages {
     display: contents;
   }
