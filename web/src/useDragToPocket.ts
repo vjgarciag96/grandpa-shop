@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { sameSlot, type Copy, type SlotAddress, type TurnDirection } from './binder';
 import {
   coveredMost,
@@ -118,7 +118,10 @@ export function useDragToPocket(
     };
 
     const active = press.current;
-    if (active && !mayDrag(active.origin, allowed)) {
+    if (
+      active &&
+      (!mayDrag(active.origin, allowed) || turnedUnderCopyPress(active, allowed.spread))
+    ) {
       cancel();
     } else if (active && (active.spread !== allowed.spread || active.turning !== allowed.turning)) {
       // A turn starts or ends under the card: nothing is a target until the pointer moves after it.
@@ -225,7 +228,13 @@ export function useDragToPocket(
     return true;
   };
 
-  return { drag, start };
+  /** Whether a press, dragged or not yet, is held now. Read it in an event, not while rendering. */
+  const pressing = useCallback(
+    () => press.current !== null && press.current.phase !== 'canceled',
+    [],
+  );
+
+  return { drag, start, pressing };
 }
 
 type Allowed = {
@@ -296,6 +305,14 @@ function dropAddress(
     return filled && pointerType === 'touch' ? null : address;
   }
   return sameSlot(address, origin.from) ? null : address;
+}
+
+/**
+ * Whether the spread turned under a copy pressed but not yet dragged. Its button now shows another pocket, so the press
+ * ends and its release clicks nothing.
+ */
+function turnedUnderCopyPress(press: Press, spread: number): boolean {
+  return press.origin.kind === 'copy' && press.phase === 'pressed' && press.spread !== spread;
 }
 
 /** Whether this kind of origin may be dragged now. */

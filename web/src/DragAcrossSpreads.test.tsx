@@ -211,6 +211,53 @@ describe('a held card when the spread turns', () => {
   });
 });
 
+// A press that has not moved far enough to drag is not a drag. React keeps its button for page 2, slot 1, where Pot of
+// Greed is filed, so the browser clicks that button on release.
+describe('a copy pressed but not dragged when the spread turns', () => {
+  it('opens nothing when released after the spread cuts', () => {
+    openOnPages4And5({ 9: savedPotOfGreed });
+    const source = slot('Page 4, slot 1: Dark Magician');
+    pressAt(source, 150, 173);
+    turn('ArrowLeft');
+
+    release(source, 150, 173);
+
+    expect([screen.queryByRole('dialog'), binderAnnouncement(), position()]).toEqual([
+      null,
+      '',
+      'Pages 2–3',
+    ]);
+  });
+
+  it('opens nothing when released after the page flips', () => {
+    openOnPages4And5({ 9: savedPotOfGreed }, false);
+    const source = slot('Page 4, slot 1: Dark Magician');
+    pressAt(source, 150, 173);
+    turn('ArrowLeft');
+    wait(PAGE_FLIP_MS);
+
+    release(source, 150, 173);
+
+    expect([screen.queryByRole('dialog'), binderAnnouncement(), position()]).toEqual([
+      null,
+      '',
+      'Pages 2–3',
+    ]);
+  });
+
+  it('leaves the copy in its pocket', () => {
+    openOnPages4And5({ 9: savedPotOfGreed });
+    const source = slot('Page 4, slot 1: Dark Magician');
+    pressAt(source, 150, 173);
+    turn('ArrowLeft');
+    release(source, 150, 173);
+
+    turn('ArrowRight');
+
+    expect(labelOf('Page 4, slot 1')).toBe('Page 4, slot 1: Dark Magician');
+  });
+});
+
 describe('a held card while a page is turning', () => {
   it('lights no pocket and never shows the removal cue', () => {
     openOnPages4And5({}, false);
@@ -534,6 +581,18 @@ async function openDarkMagicianOnPages2And3() {
 }
 
 describe("a printing held at the binder's edge", () => {
+  // The row stays where it was, so a tap on it after a turn still picks the printing up.
+  it('picks the printing up when pressed but not dragged as the spread turns', async () => {
+    await openDarkMagicianOnPages2And3();
+    const row = screen.getByRole('button', { name: /SDY-006/ });
+    press(row);
+    turn('ArrowRight');
+
+    release(row, 900, 300);
+
+    expect([row.getAttribute('aria-pressed'), position()]).toEqual(['true', 'Pages 4–5']);
+  });
+
   it('turns the spread and places the printing on the page it turned to, with a mouse', async () => {
     await openDarkMagicianOnPages2And3();
     const row = screen.getByRole('button', { name: /SDY-006/ });

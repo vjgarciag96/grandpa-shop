@@ -179,7 +179,7 @@ Printing rows and pockets are buttons, so each step works by tapping, by clickin
 ### Dragging a filed copy
 
 - A filed copy can be dragged with a mouse or pen, with the panel open or closed. Touch never drags a copy: a touch press opens its detail, and a touch swipe turns the spread.
-- A press on a copy becomes a drag once the pointer moves `motion.dragStartPx`. A shorter movement is a tap, which opens its detail.
+- A press on a copy becomes a drag once the pointer moves `motion.dragStartPx`. A shorter movement is a tap, which opens its detail. If the spread turns before the press becomes a drag, the press ends: its pocket is no longer under it, so the release opens nothing.
 - While dragging, every empty pocket on the open spread shows the `primary` outline.
 - The copy's own pocket is never a target: while the card covers it most, nothing is lit and a release changes nothing.
 - Releasing on an empty target on the open spread, from any page, moves the copy there. The original pocket becomes empty, the copy keeps its printing and condition, and the move is announced as "Moved SDY-006 to page 1, slot 3".
