@@ -167,20 +167,22 @@ export function sortSlots(
   rank: (copy: Copy) => number,
 ): Binder {
   const given = new Set(addresses.map((address) => indexOf(binder.capacity, address)));
-  const indexes = binder.slots.flatMap((copy, index) =>
+  // The filled slots to sort, in binder order. The sorted copies refill them in this same order.
+  const targetSlots = binder.slots.flatMap((copy, index) =>
     copy !== null && given.has(index) ? [index] : [],
   );
   // Each copy is ranked once; Array.prototype.sort is stable, so equal ranks keep their binder order.
-  const sorted = indexes
+  const sortedCopies = targetSlots
     .map((index) => {
       const copy = binder.slots[index] as Copy;
       return { copy, rank: rank(copy) };
     })
-    .sort((a, b) => a.rank - b.rank);
-  if (sorted.every(({ copy }, at) => binder.slots[indexes[at]] === copy)) return binder;
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ copy }) => copy);
+  if (sortedCopies.every((copy, at) => binder.slots[targetSlots[at]] === copy)) return binder;
   const slots = [...binder.slots];
-  sorted.forEach(({ copy }, at) => {
-    slots[indexes[at]] = copy;
+  targetSlots.forEach((index, at) => {
+    slots[index] = sortedCopies[at];
   });
   return { ...binder, slots };
 }
