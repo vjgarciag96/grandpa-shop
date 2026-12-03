@@ -27,3 +27,9 @@ export const DROP_MIN_COVER_SHARE = layout.dropMinCoverShare;
 
 /** How far a press on a printing moves before it becomes a drag rather than a tap. */
 export const DRAG_START_PX = motion.dragStartPx;
+
+/** How far in from each side of the binder's board a held card's pointer turns the spread. */
+export const TURN_EDGE_PX = layout.turnEdgePx;
+
+/** How long a held card's pointer stays at a turn edge before the spread turns. */
+export const DRAG_TURN_DWELL_MS = motion.dragTurnDwellMs;

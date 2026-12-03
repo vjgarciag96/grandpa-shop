@@ -51,6 +51,7 @@ import { announced, silenced } from './announcement';
 import { LiveRegion } from './LiveRegion';
 import { panelBesideFrom, STACK_BELOW_PX } from './tokens';
 import { useMediaQuery, useMinimumViewportWidth } from './useMediaQuery';
+import { boardMarker } from './pocketsOnPage';
 import { useDragToPocket } from './useDragToPocket';
 import { useFocusReturn } from './useFocusReturn';
 import { useShelfPersistence } from './useShelfPersistence';
@@ -406,49 +407,66 @@ function BinderWorkspace({
     setBinderState((current) => placeAt(current, address, card, printing));
 
   const canDragPrinting = panelOpen && beside && !workspaceInert;
-  const canMoveCopy = turn === null && !workspaceInert && !selecting;
+  const canMoveCopy = !workspaceInert && !selecting;
+  const turning = turn !== null;
 
-  const visible = (page: number) => page === left || page === right;
+  const onSpread = (page: number) => page === left || page === right;
 
-  const moveVisibleCopy = (to: SlotAddress, from: SlotAddress, copy: Copy) => {
-    if (!canMoveCopy || !visible(from.page) || !visible(to.page)) return;
+  /** Moves a held copy to a pocket on the open spread, from wherever its own pocket now is. */
+  const moveHeldCopy = (to: SlotAddress, from: SlotAddress, copy: Copy) => {
+    if (!canMoveCopy || !onSpread(to.page)) return;
 
     setBinderState((current) => moveAt(current, to, from, copy));
   };
 
   /** Takes a dragged copy out of the binder. A catalogue target on its pocket stays, now empty. */
-  const removeVisibleCopy = (from: SlotAddress, copy: Copy) => {
-    if (!canMoveCopy || !visible(from.page)) return;
+  const removeHeldCopy = (from: SlotAddress, copy: Copy) => {
+    if (!canMoveCopy) return;
 
     setBinderState((current) => removeAt(current, from, copy));
   };
 
   const allowedDrags = useMemo(
-    () => ({ canDragPrinting, canMoveCopy, spread }),
-    [canDragPrinting, canMoveCopy, spread],
+    () => ({
+      canDragPrinting,
+      canMoveCopy,
+      spread,
+      turning,
+      canTurnBack: canGoBack,
+      canTurnForward: canGoForward,
+    }),
+    [canDragPrinting, canMoveCopy, spread, turning, canGoBack, canGoForward],
   );
-  const { drag, start: startDrag } = useDragToPocket(allowedDrags, (drop) => {
-    switch (drop.kind) {
-      case 'place':
-        return fileCopy(drop.to, drop.card, drop.printing);
-      case 'move':
-        return moveVisibleCopy(drop.to, drop.from, drop.copy);
-      case 'remove':
-        return removeVisibleCopy(drop.from, drop.copy);
-    }
-  });
+  const {
+    drag,
+    start: startDrag,
+    pressing,
+  } = useDragToPocket(
+    allowedDrags,
+    (drop) => {
+      switch (drop.kind) {
+        case 'place':
+          return fileCopy(drop.to, drop.card, drop.printing);
+        case 'move':
+          return moveHeldCopy(drop.to, drop.from, drop.copy);
+        case 'remove':
+          return removeHeldCopy(drop.from, drop.copy);
+      }
+    },
+    turnSpread,
+  );
   /**
-   * Takes back the last change, except mid-drag or mid-turn. A focused control the change back disables, such as Select
+   * Takes back the last change, except while a press or drag is held or a page turns. A focused control the change back disables, such as Select
    * page for a page left empty, hands focus to Done while selecting and to Add cards otherwise.
    */
   const undo = useCallback(() => {
-    if (drag !== null || turn !== null) return;
+    if (drag !== null || turn !== null || pressing()) return;
     const focused = document.activeElement;
     onUndo();
     returnFocus(() =>
       focused?.matches(':disabled') ? (selecting ? doneButton.current : addCards.current) : null,
     );
-  }, [drag, turn, onUndo, returnFocus, selecting]);
+  }, [drag, turn, pressing, onUndo, returnFocus, selecting]);
 
   // Ctrl+Z in a text field is the field's own undo. An open dialog, detail, or confirmation makes the workspace inert.
   useEffect(() => {
@@ -625,6 +643,7 @@ function BinderWorkspace({
         <div className="desk__binder">
           <div
             className="binder"
+            {...boardMarker()}
             style={{ '--pocket-columns': binder.capacity.grid } as CSSProperties}
           >
             <BinderSpread
@@ -636,6 +655,7 @@ function BinderWorkspace({
               dropTarget={drag?.drop && drag.drop.kind !== 'remove' ? drag.drop.to : null}
               movingCopy={origin?.kind === 'copy'}
               pocketBeingEmptied={pocketBeingEmptied}
+              turnEdge={drag?.edge ?? null}
               selection={selection}
               catalogue={catalogue}
               onSlot={onSlot}

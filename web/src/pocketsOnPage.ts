@@ -4,6 +4,7 @@ import { visiblePart, type Pocket, type Rect, type Size } from './pocketGeometry
 const pocketAttribute = 'data-pocket';
 const filledAttribute = 'data-filled';
 const binderAttribute = 'data-binder';
+const boardAttribute = 'data-board';
 
 /** Attributes that let a drag find this pocket. */
 export function pocketMarker(
@@ -52,6 +53,27 @@ export function binderOnScreen(): Rect[] {
   return Array.from(document.querySelectorAll(`[${binderAttribute}]`)).flatMap(
     (element) => visiblePart(element.getBoundingClientRect(), area) ?? [],
   );
+}
+
+/** Attributes that let a drag find the binder's board, the pages and the spine with the board around them. */
+export function boardMarker(): Record<string, string> {
+  return { [boardAttribute]: '' };
+}
+
+/**
+ * The board as laid out, as wide as it is even where the window hides a side, and only as tall as shows above the
+ * bottom sheet. Null when no board is marked or none of its height shows.
+ */
+export function boardOnScreen(): Rect | null {
+  const board = document.querySelector(`[${boardAttribute}]`);
+  if (!board) return null;
+  const { left, top, width, height } = board.getBoundingClientRect();
+  const area = visibleArea();
+  const shownTop = Math.max(top, area.top);
+  const shownBottom = Math.min(top + height, area.top + area.height);
+  return shownBottom > shownTop
+    ? { left, top: shownTop, width, height: shownBottom - shownTop }
+    : null;
 }
 
 /** The window, above the catalogue's bottom sheet when it is open. */

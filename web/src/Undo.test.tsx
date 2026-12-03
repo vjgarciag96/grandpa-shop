@@ -8,8 +8,8 @@ import {
   type User,
 } from './test/app';
 import { detailOf, saveBinderWith, savedDarkMagician, savedPotOfGreed } from './test/binder';
-import { dragCopy, moveCopyWithMouse } from './test/drag';
-import { stubLayout } from './test/layout';
+import { dragCopy, moveCopyWithMouse, pressAt } from './test/drag';
+import { centreOf, stubLayout } from './test/layout';
 import { prefersReducedMotion } from './test/media';
 
 const undoButton = () => screen.getByRole('button', { name: 'Undo' });
@@ -277,6 +277,41 @@ describe('Ctrl+Z', () => {
     dragCopy(pocket('Page 1, slot 1: Pot of Greed'), pocket('Page 1, slot 3, empty'));
 
     await pressCtrlZ(user);
+
+    expect(announcement()).toBe(
+      'Swapped LOB-EN005 to page 1, slot 2 and LOB-EN119 to page 1, slot 1.',
+    );
+  });
+
+  it('does nothing while a dragged copy is held across a turn', () => {
+    saveBinderWith({ 0: savedDarkMagician, 1: savedPotOfGreed });
+    openApp();
+    moveCopyWithMouse(
+      pocket('Page 1, slot 1: Dark Magician'),
+      pocket('Page 1, slot 2: Pot of Greed'),
+    );
+    dragCopy(pocket('Page 1, slot 1: Pot of Greed'), pocket('Page 1, slot 3, empty'));
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+
+    expect(announcement()).toBe(
+      'Swapped LOB-EN005 to page 1, slot 2 and LOB-EN119 to page 1, slot 1.',
+    );
+  });
+
+  it('does nothing while a copy is pressed but not yet dragged', () => {
+    saveBinderWith({ 0: savedDarkMagician, 1: savedPotOfGreed });
+    openApp();
+    moveCopyWithMouse(
+      pocket('Page 1, slot 1: Dark Magician'),
+      pocket('Page 1, slot 2: Pot of Greed'),
+    );
+    const pressed = pocket('Page 1, slot 1: Pot of Greed');
+    const { x, y } = centreOf(pressed);
+    pressAt(pressed, x, y);
+
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
 
     expect(announcement()).toBe(
       'Swapped LOB-EN005 to page 1, slot 2 and LOB-EN119 to page 1, slot 1.',

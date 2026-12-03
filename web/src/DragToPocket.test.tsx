@@ -1240,7 +1240,7 @@ describe('moving a filed copy', () => {
     ]);
   });
 
-  it('cancels a drag when reduced motion immediately cuts to a new spread', async () => {
+  it('keeps holding a copy when reduced motion cuts to a new spread, with nothing lit until the pointer moves', async () => {
     const user = await fileDarkMagician();
     viewportWidth(1200, true);
     const source = slot('Page 1, slot 1: Dark Magician');
@@ -1249,11 +1249,16 @@ describe('moving a filed copy', () => {
     expect(target.classList.contains('slot--drop')).toBe(true);
 
     fireEvent.keyDown(document, { key: 'ArrowRight' });
-    expect(document.querySelector('.drag-ghost')).toBeNull();
+    const held = document.querySelector('.drag-ghost') !== null;
     const nextSpread = slot('Page 2, slot 1, empty');
+    const lit = nextSpread.classList.contains('slot--drop');
     fireEvent.pointerUp(nextSpread, { pointerId: 1, ...pointAt(nextSpread) });
 
-    expect(nextSpread.getAttribute('aria-label')).toBe('Page 2, slot 1, empty');
+    expect([held, lit, nextSpread.getAttribute('aria-label')]).toEqual([
+      true,
+      false,
+      'Page 2, slot 1, empty',
+    ]);
     await user.click(slot('Previous spread'));
     expect(slot('Page 1, slot 1: Dark Magician')).toBeTruthy();
   });

@@ -15,6 +15,7 @@ const RIGHT_GRID = 450;
 const GAP = 10;
 const COLUMNS = 3;
 const PAGE_PADDING = 12;
+const BOARD_PADDING = 18;
 
 /**
  * jsdom does no layout, so this lays the binder out in fixed numbers. Pockets are [pocket] in size,
@@ -22,10 +23,11 @@ const PAGE_PADDING = 12;
  * (even) page start their grid at x 100; a right (odd) page after page 1 starts at x 450.
  * A page is its grid with a 12px padding: x 88–432 on the left and 438–782 on the right, y 88–570,
  * with the default pockets. The spine fills the space between the two, x 432–438.
+ * The board, `.binder`, is the two pages with 18px around them: x 70–800, y 70–588.
  * The stub draws a lone page on the left, so an inside cover takes the right page's box.
  * A catalogue printing row is 320×56 centred on (900, 300), at the panel's side of the screen.
  * Elements given a box with `place` keep it; everything else is 0×0.
- * Shifting the pockets shifts the pages, the spine and the cover too.
+ * Shifting the pockets shifts the pages, the spine, the cover and the board too.
  * The shared test setup restores the real method after each test.
  */
 export function stubLayout(pocket: Size = { width: 100, height: 146 }): Layout {
@@ -73,8 +75,18 @@ function pocketRect(element: Element, { width, height }: Size): Rect | null {
   };
 }
 
-/** A page is found by its "Page N" label, the spine and an inside cover by their class. */
+/** A page is found by its "Page N" label, the board, the spine and an inside cover by their class. */
 function binderPartRect(element: Element, pocket: Size): Rect | null {
+  if (element.classList.contains('binder')) {
+    const left = pageRect(LEFT_GRID, pocket);
+    const right = pageRect(RIGHT_GRID, pocket);
+    return {
+      left: left.left - BOARD_PADDING,
+      top: left.top - BOARD_PADDING,
+      width: right.left + right.width - left.left + 2 * BOARD_PADDING,
+      height: left.height + 2 * BOARD_PADDING,
+    };
+  }
   if (element.classList.contains('spine')) {
     const left = pageRect(LEFT_GRID, pocket);
     const right = pageRect(RIGHT_GRID, pocket);

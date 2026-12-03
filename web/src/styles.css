@@ -808,9 +808,29 @@ body {
 }
 
 .page {
+  position: relative;
   background: var(--color-binder-page);
   border-radius: var(--radius-card);
   padding: var(--page-padding);
+}
+
+/* The edge a held card waits at to turn the spread: a bar inside the page's outer edge, with no motion. */
+.page__turn-edge {
+  position: absolute;
+  inset-block: 0;
+  width: calc(var(--aim-stroke) * 2);
+  background: var(--color-primary);
+  pointer-events: none;
+}
+
+.page__turn-edge--back {
+  left: 0;
+  border-radius: var(--radius-card) 0 0 var(--radius-card);
+}
+
+.page__turn-edge--forward {
+  right: 0;
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
 }
 
 .page__grid {

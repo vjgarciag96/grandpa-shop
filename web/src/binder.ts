@@ -244,6 +244,9 @@ export function pageSlots(binder: Binder, page: number): ReadonlyArray<Copy | nu
   return binder.slots.slice(start, start + slotsPerPage(binder.capacity));
 }
 
+/** Which way a turn moves through the binder's spreads. */
+export type TurnDirection = 'forward' | 'back';
+
 export function spreadCount({ pages }: BinderCapacity): number {
   return Math.floor(pages / 2) + 1;
 }
