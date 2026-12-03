@@ -57,7 +57,12 @@ export function withPage(selection: Selection, binder: Binder, page: number): Se
 /** Adds every filled pocket of the binder that is not yet selected, in binder order; never takes one out. */
 export function withAll(selection: Selection, binder: Binder): Selection {
   const pages = Array.from({ length: binder.capacity.pages }, (_, index) => index + 1);
-  return pages.reduce((selected, page) => withPage(selected, binder, page), selection);
+  // A set, so a binder of thousands of copies is checked in one pass rather than rescanning the selection per pocket.
+  const selected = new Set(selection.map(slotKey));
+  const added = pages
+    .flatMap((page) => filledOn(binder, page))
+    .filter((address) => !selected.has(slotKey(address)));
+  return added.length === 0 ? selection : [...selection, ...added];
 }
 
 /** Ctrl+A or Cmd+A, without Shift or Alt. */
@@ -102,4 +107,8 @@ function filledOn(binder: Binder, page: number): SlotAddress[] {
   return pageSlots(binder, page).flatMap((copy, position) =>
     copy === null ? [] : [{ page, position }],
   );
+}
+
+function slotKey({ page, position }: SlotAddress): string {
+  return `${page}:${position}`;
 }
