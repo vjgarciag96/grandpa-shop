@@ -210,7 +210,9 @@ const wideFont = "'Verdana', 'DejaVu Sans', sans-serif";
 
 const sweep = [
   ...narrowWidths.flatMap((width) => spreads.map((spread) => ({ width, spread }))),
-  ...spreads.slice(1).map((spread) => ({ width: 320, spread, font: wideFont })),
+  ...[320, 360].flatMap((width) =>
+    spreads.slice(1).map((spread) => ({ width, spread, font: wideFont })),
+  ),
 ];
 
 for (const {
@@ -219,7 +221,10 @@ for (const {
   font,
 } of sweep) {
   const inFont = font ? ' in a wide font' : '';
-  test(`keeps the selecting head inside a ${width}px phone${inFont}, at its resting height, on ${name} of a 200-page binder`, async (t) => {
+  // Below 360px the selecting head takes a third row, so the bar's controls never wrap under the turn controls.
+  const extraRow = width < 360 ? 56 : 0;
+  const height = extraRow ? 'one row taller than at rest' : 'at its resting height';
+  test(`keeps the selecting head inside a ${width}px phone${inFont}, ${height}, on ${name} of a 200-page binder`, async (t) => {
     await withBuiltApp({ width, height: 844 }, serveLostMillennium, async (page) => {
       if (font) await page.addStyleTag({ content: `:root { --font-body: ${font} !important; }` });
       await openWithElevenCopies(page);
@@ -237,8 +242,8 @@ for (const {
       );
       assert.deepEqual(
         { clashes, selecting },
-        { clashes: [], selecting: resting },
-        'every visible control sits whole in the head and the viewport, clear of the others, with no sideways scroll, and the head keeps its height',
+        { clashes: [], selecting: resting + extraRow },
+        `every visible control sits whole in the head and the viewport, clear of the others, with no sideways scroll, and the head is ${height}`,
       );
     });
   });

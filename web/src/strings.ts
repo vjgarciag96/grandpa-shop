@@ -228,6 +228,9 @@ export const text = {
     start: 'Select',
     bar: 'Selecting copies',
     selected: (count: number) => `${count} selected`,
+    all: 'Select all copies',
+    /** What the Select all button shows, short like the page buttons. */
+    allShown: 'All',
     page: (page: number) => `Select page ${page}`,
     /** What a Select page button shows, short so the bar fits the head beside the spread turns. */
     pageShown: (page: number) => `Page ${page}`,

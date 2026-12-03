@@ -13,14 +13,17 @@ type Props = {
   pages: SpreadChoices;
   barRef: Ref<HTMLDivElement>;
   doneRef: Ref<HTMLButtonElement>;
+  /** Whether the binder holds a copy, so All has something to select. */
+  hasCopies: boolean;
+  onSelectAll: () => void;
   onSelectPage: (page: number) => void;
   onClear: (opener: HTMLButtonElement) => void;
   onDone: () => void;
 };
 
 /**
- * What the desk head shows while selecting copies: how many are selected, Select page for each page of the open
- * spread, Clear selected, and Done.
+ * What the desk head shows while selecting copies: how many are selected, Select all copies, Select page for each page
+ * of the open spread, Clear selected, and Done.
  */
 export function SelectionBar({
   idle,
@@ -29,6 +32,8 @@ export function SelectionBar({
   pages: [first, second],
   barRef,
   doneRef,
+  hasCopies,
+  onSelectAll,
   onSelectPage,
   onClear,
   onDone,
@@ -48,6 +53,16 @@ export function SelectionBar({
       <span className="selection-bar__count" role="status">
         {words.selected(count)}
       </span>
+      <button
+        type="button"
+        className="control control--outlined"
+        aria-label={words.all}
+        title={words.all}
+        disabled={!hasCopies}
+        onClick={onSelectAll}
+      >
+        {words.allShown}
+      </button>
       <div className="selection-bar__pages">
         <PageButton key={first.page} choice={first} onSelectPage={onSelectPage} />
         {/* A one-page spread keeps the second button's room, so turning never resizes the bar. */}

@@ -12,6 +12,7 @@ import {
   placeRunAt,
   removeAt,
   restoredAt,
+  selectAll,
   selectPage,
   startSelecting,
   stopSelecting,
@@ -387,6 +388,44 @@ it('changes nothing when selecting a page while not selecting', () => {
   const before = binderState(threeCopies());
 
   const after = selectPage(before, 1);
+
+  expect(after).toBe(before);
+});
+
+it('adds every copy of the binder to an empty selection', () => {
+  const before = { ...binderState(threeCopies()), selection: [] };
+
+  const after = selectAll(before);
+
+  expect(after.selection).toEqual([first, third, onPage2]);
+});
+
+it('selects all without changing the binder, the aim, or the announcements', () => {
+  const before = {
+    ...binderState(threeCopies()),
+    aim: { kind: 'target', address: second } as const,
+    moveAnnouncement: { text: 'Cleared 2 copies.', count: 3 },
+    announcement: { text: 'Placed LOB-EN119 in page 1, slot 1.', count: 5 },
+    selection: [],
+  };
+
+  const after = selectAll(before);
+
+  expect({ ...after, selection: before.selection }).toEqual(before);
+});
+
+it('changes nothing when selecting all with every copy already selected', () => {
+  const before = { ...binderState(threeCopies()), selection: [onPage2, first, third] };
+
+  const after = selectAll(before);
+
+  expect(after).toBe(before);
+});
+
+it('changes nothing when selecting all while not selecting', () => {
+  const before = binderState(threeCopies());
+
+  const after = selectAll(before);
 
   expect(after).toBe(before);
 });

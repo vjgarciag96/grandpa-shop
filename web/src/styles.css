@@ -591,6 +591,30 @@ body {
   }
 }
 
+/*
+ * Below 21rem (a phone narrower than 360px), the selecting head takes a third row. The bar's controls fill the first
+ * two rows at full width, and Undo and the turn controls move to the end of the third, so no bar control can wrap
+ * under them.
+ */
+@container desk (width < 21rem) {
+  .desk__head--selecting {
+    grid-template-rows:
+      calc(var(--type-title-large) * 1.2) calc(var(--target-size) - var(--type-title-large) * 1.2)
+      var(--space-slot) var(--target-size) var(--space-slot) var(--target-size);
+    grid-template-areas:
+      'back  name     name     undo     settings'
+      'back  position position undo     settings'
+      '.     .        .        .        .'
+      'start start    start    start    start'
+      '.     .        .        .        .'
+      '.     .        .        previous next';
+  }
+
+  .desk__head--selecting .desk__undo {
+    grid-row: previous;
+  }
+}
+
 /* Each wrapped row of the list is one board: the board is painted at the foot of every row. */
 .shelf__case {
   display: grid;

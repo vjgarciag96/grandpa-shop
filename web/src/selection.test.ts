@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { emptyBinder, place, remove, type Copy } from './binder';
 import {
   countSelected,
+  isSelectAllKey,
   isSelected,
   clearScope,
   pruned,
   selectionPress,
   spreadChoices,
   toggled,
+  withAll,
   withPage,
   type Selection,
 } from './selection';
@@ -156,6 +158,46 @@ describe('withPage', () => {
   });
 });
 
+const page1Slot5 = { page: 1, position: 4 };
+const page2Slot1 = { page: 2, position: 0 };
+const page3Slot9 = { page: 3, position: 8 };
+
+/** A 3×3 binder of three pages holding copies in page 1 slots 2 and 5, page 2 slot 1, and page 3 slot 9. */
+const fourCopiesOverThreePages = () =>
+  place(
+    place(
+      place(place(emptyBinder({ grid: 3, pages: 3 }), page1Slot2, magician), page1Slot5, pot),
+      page2Slot1,
+      magician,
+    ),
+    page3Slot9,
+    pot,
+  );
+
+describe('withAll', () => {
+  it('adds every filled pocket of the binder after those selected, in binder order', () => {
+    const selection = withAll([page2Slot1], fourCopiesOverThreePages());
+
+    expect(selection).toEqual([page2Slot1, page1Slot2, page1Slot5, page3Slot9]);
+  });
+
+  it('returns the same selection when every copy is already selected', () => {
+    const before: Selection = [page3Slot9, page1Slot2, page2Slot1, page1Slot5];
+
+    const selection = withAll(before, fourCopiesOverThreePages());
+
+    expect(selection).toBe(before);
+  });
+
+  it('returns the same empty selection for an empty binder', () => {
+    const before: Selection = [];
+
+    const selection = withAll(before, emptyBinder({ grid: 3, pages: 3 }));
+
+    expect(selection).toBe(before);
+  });
+});
+
 describe('clearScope', () => {
   it('is the page when exactly its copies are selected', () => {
     expect(clearScope([page1Slot3, page1Slot1], threeCopiesOverThreePages())).toEqual({
@@ -211,5 +253,29 @@ describe('spreadChoices', () => {
     const binder = emptyBinder({ grid: 4, pages: 4 });
 
     expect(spreadChoices(binder, 2)).toEqual([{ page: 4, hasCopies: false }]);
+  });
+});
+
+describe('the select all key', () => {
+  const press = { key: 'a', ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
+
+  it('is Ctrl+A', () => {
+    expect(isSelectAllKey({ ...press, ctrlKey: true })).toBe(true);
+  });
+
+  it('is Cmd+A with Caps Lock on', () => {
+    expect(isSelectAllKey({ ...press, key: 'A', metaKey: true })).toBe(true);
+  });
+
+  it('is not Ctrl+Shift+A', () => {
+    expect(isSelectAllKey({ ...press, key: 'A', ctrlKey: true, shiftKey: true })).toBe(false);
+  });
+
+  it('is not Ctrl+Alt+A', () => {
+    expect(isSelectAllKey({ ...press, ctrlKey: true, altKey: true })).toBe(false);
+  });
+
+  it('is not Ctrl+Z', () => {
+    expect(isSelectAllKey({ ...press, key: 'z', ctrlKey: true })).toBe(false);
   });
 });

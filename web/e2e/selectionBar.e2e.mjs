@@ -170,7 +170,7 @@ for (const { width, font } of narrowDesks) {
     ['page 1', async () => {}],
     ['pages 2–3', turnToPages2And3],
   ]) {
-    test(`tints both rows of the head behind every bar control and both turn controls at ${width}px${inFont} on ${name}`, async (t) => {
+    test(`tints the head behind every bar control and both turn controls at ${width}px${inFont} on ${name}`, async (t) => {
       await withBuiltApp({ width, height: 844 }, serveLostMillennium, async (page) => {
         if (font) await page.addStyleTag({ content: `:root { --font-body: ${font} !important; }` });
         await selectWithElevenCopies(page);
@@ -191,7 +191,7 @@ for (const { width, font } of narrowDesks) {
 }
 
 /**
- * What is wrong with the tint of a two-row head while selecting: a visible bar control or turn control outside it, a
+ * What is wrong with the tint of the head while selecting: a visible bar control or turn control outside it, a
  * bar control on a turn control, or a tint that leaves the viewport. Empty when nothing is.
  */
 function tintProblems(page) {

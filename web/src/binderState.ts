@@ -30,7 +30,7 @@ import {
 } from './binder';
 import { announced, silence, silenced, type Announcement } from './announcement';
 import type { Card, Printing, SetPrinting } from './catalogue';
-import { clearScope, pruned, toggled, withPage, type Selection } from './selection';
+import { clearScope, pruned, toggled, withAll, withPage, type Selection } from './selection';
 
 export type BinderInteraction = {
   aim: Aim | null;
@@ -247,6 +247,13 @@ export function stopSelecting(current: BinderState): BinderState {
 export function selectPage(current: BinderState, page: number): BinderState {
   if (current.selection === null) return current;
   const selection = withPage(current.selection, current.binder, page);
+  return selection === current.selection ? current : { ...current, selection };
+}
+
+/** Adds every copy of the binder to the selection while selecting; a second press takes none out. */
+export function selectAll(current: BinderState): BinderState {
+  if (current.selection === null) return current;
+  const selection = withAll(current.selection, current.binder);
   return selection === current.selection ? current : { ...current, selection };
 }
 

@@ -7,6 +7,7 @@ import {
   type BinderState,
 } from './binderState';
 import { openedBinder, replaceOpenBinder, type Shelf } from './shelf';
+import { isShortcut, type ShortcutPress } from './shortcut';
 
 /** How many changes to the open binder can be taken back. */
 const HISTORY_LIMIT = 100;
@@ -78,15 +79,8 @@ export function canUndo(desk: DeskState): boolean {
 }
 
 /** Ctrl+Z or Cmd+Z, without Shift or Alt. */
-export function isUndoKey(
-  event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>,
-): boolean {
-  return (
-    (event.ctrlKey || event.metaKey) &&
-    !event.shiftKey &&
-    !event.altKey &&
-    event.key.toLowerCase() === 'z'
-  );
+export function isUndoKey(event: ShortcutPress): boolean {
+  return isShortcut(event, 'z');
 }
 
 /** What a change announced: in the binder's live region, or else the catalogue's, which placing uses. */
