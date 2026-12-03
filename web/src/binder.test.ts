@@ -763,9 +763,10 @@ describe('moveEmptyPagesBack', () => {
 });
 
 describe('compactBinder', () => {
-  const copyA: Copy = { ...darkMagicianCopy };
-  const copyB: Copy = { ...darkMagicianCopy };
-  const copyC: Copy = { ...darkMagicianCopy };
+  // Each copy is in its own condition, so a swap or a clone of one fails the checks below.
+  const copyA: Copy = { ...darkMagicianCopy, condition: 'Near Mint' };
+  const copyB: Copy = { ...darkMagicianCopy, condition: 'Lightly Played' };
+  const copyC: Copy = { ...darkMagicianCopy, condition: 'Moderately Played' };
   const twoByTwo = { grid: 2, pages: 3 } as const;
   /** 2×2 grid, 3 pages: A in page 1 slot 2, B in page 1 slot 4, C in page 2 slot 3. */
   const scattered = () =>
@@ -826,20 +827,22 @@ describe('compactBinder', () => {
   });
 
   it('keeps the 2×2, 3-page capacity and the very same copies in order', () => {
+    const sources = [copyA, copyB, copyC];
+
     const { binder } = compacted(scattered());
 
     expect({
       capacity: binder.capacity,
       copies: copyCount(binder),
-      sameCopies: [
+      sources: [
         slotAt(binder, { page: 1, position: 0 }),
         slotAt(binder, { page: 1, position: 1 }),
         slotAt(binder, { page: 1, position: 2 }),
-      ],
-    }).toStrictEqual({
+      ].map((copy) => sources.findIndex((source) => source === copy)),
+    }).toEqual({
       capacity: { grid: 2, pages: 3 },
       copies: 3,
-      sameCopies: [copyA, copyB, copyC],
+      sources: [0, 1, 2],
     });
   });
 
