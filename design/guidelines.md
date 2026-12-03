@@ -105,7 +105,7 @@ Use pill shapes for filled, tonal, and outlined actions, circles for icon contro
 | Filled | `primary`, `onPrimary` label | `disabledContainer` fill, label at 54% | Add cards, Save binder, Create binder, a move's confirm, such as Move 2 pages |
 | Tonal | `neutralContainer`, `onNeutralContainer` label | as filled | Select, Replace, Try again, Reload |
 | Outlined | no fill, `outline` edge `layout.emptySlotStrokePx` wide, `primary` label; `onPrimaryContainer` on the selection bar | edge `onSurface` at 12%, label at 54% | The selection bar's page buttons and Clear, Place all N |
-| Text | no fill, `primary` label; `onPrimaryContainer` on the selection bar | no fill, label at 54% | Cancel, Done, Back to results, Move empty pages to the back, a filter's Clear |
+| Text | no fill, `primary` label; `onPrimaryContainer` on the selection bar | no fill, label at 54% | Cancel, Done, Back to results, Move empty pages to the back, Compact binder, a filter's Clear |
 | Icon | no fill, `onSurfaceVariant` glyph, a circle | no fill, glyph at 54% | Close, clear search, Back to shelf, Binder settings |
 | Icon and tonal | as tonal, a circle | as filled | Previous spread, Next spread |
 | Danger | no fill, `error` label | no fill, label at 54% | Clear binder, Remove from slot, a clear's confirm |
@@ -206,11 +206,19 @@ Clearing empties many pockets at once. The cleared copies leave the binder, as w
 
 ## Empty pages
 
-Moving empty pages to the back closes every gap in a binder at once. Each page that holds at least one copy keeps its order and each copy keeps its slot on its page; every empty page goes after them. No copy leaves the binder, the capacity stays, and copies are never packed into empty slots. There is no undo.
+Moving empty pages to the back closes every gap in a binder at once. Each page that holds at least one copy keeps its order and each copy keeps its slot on its page; every empty page goes after them. No copy leaves the binder, the capacity stays, and copies keep their slots; packing them into empty slots is Compacting. There is no undo.
 
 - A text "Move empty pages to the back" action sits in Binder settings, below the capacity form, after an `outlineVariant` divider, and above Clear binder, outside the danger zone. It is disabled when no empty page sits before a page holding copies: in an empty binder, a full one, or one whose empty pages are all at the back already.
 - It first asks in a confirmation stacked over Binder settings. The title counts only the empty pages that will move, such as "Move 2 empty pages to the back?", and the body says "The 38 pages with copies become pages 1–38, in the same order. This can't be undone.", or "The page with copies becomes page 1. This can't be undone." when only one page holds copies. A text "Cancel" comes first and a filled "Move 2 pages" last. Focus starts on the close button. Escape, Cancel, or the close button closes only the confirmation and returns focus to the action.
 - Confirming closes the confirmation and Binder settings, returns focus to Binder settings, and keeps the open spread, which now shows other pages. A catalogue target is dropped, since its pocket now holds other content; a held printing stays held. The move is announced as "Moved 2 empty pages to the back. Pages with copies are now 1–38.", or "… The page with copies is now page 1." when only one page holds copies.
+
+## Compacting
+
+Compacting closes every gap in a binder at once. Each copy that sits after an empty slot shifts back, so the binder's copies fill its first slots in the order they were in, page 1 slot 1 first, and every later slot is empty. No copy leaves the binder, each keeps its printing and condition, and the capacity stays. Compacting is one Undo step.
+
+- A text "Compact binder" action sits in Binder settings, right below Move empty pages to the back and above Duplicate binder, outside the danger zone. It is disabled when no copy sits after an empty slot: in an empty binder, a full one, or one whose copies already fill its first slots.
+- It first asks in a confirmation stacked over Binder settings. The title counts only the copies that change slot, such as "Move 79 copies up to close the gaps?", and the body says "The 83 copies fill page 1, slot 1 to page 10, slot 2, in the same order.", or "The copy moves to page 1, slot 1." when the binder holds one copy. A text "Cancel" comes first and a filled "Move 79 copies" last. Focus starts on the close button. Escape, Cancel, or the close button closes only the confirmation and returns focus to the action.
+- Confirming closes the confirmation and Binder settings, returns focus to Binder settings, and keeps the open spread. A catalogue target is dropped, since its pocket now holds other content; a held printing stays held. The move is announced as "Moved 79 copies up to close the gaps. Copies now fill page 1, slot 1 to page 10, slot 2.", or "Moved 1 copy up to close the gaps. The copy is now in page 1, slot 1." when the binder holds one copy. Undo puts back every gap and announces "Undid: Moved 79 copies up to close the gaps. …".
 
 ## What clients must not do
 
