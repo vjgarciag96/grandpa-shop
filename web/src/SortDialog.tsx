@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { moved, type Frame, type MoveDirection } from './cardFrame';
 import { announced, silence, type Announcement } from './announcement';
-import { Dialog } from './Dialog';
+import { Confirmation } from './Confirmation';
 import { LiveRegion } from './LiveRegion';
 import { text } from './strings';
 
@@ -61,29 +61,26 @@ export function SortDialog({ count, initialOrder, onSort, onClose }: Props) {
   };
 
   return (
-    <Dialog title={words.title} className="confirm-dialog sort-dialog" onClose={onClose}>
-      <div className="confirm-dialog__body">
-        <p className="confirm-dialog__text">{words.hint}</p>
-        <ol className="sort-dialog__order" aria-label={words.order}>
-          {order.map((frame, index) => (
-            <li key={frame} className="sort-dialog__frame">
-              <span className="sort-dialog__name">{words.frames[frame]}</span>
-              {moveButton(frame, 'up', index === 0)}
-              {moveButton(frame, 'down', index === order.length - 1)}
-            </li>
-          ))}
-        </ol>
-        <LiveRegion className="sort-dialog__status" announcement={status} />
-        <div className="confirm-dialog__actions">
-          <button type="button" className="control control--text" onClick={onClose}>
-            {text.confirmation.cancel}
-          </button>
-          <button type="button" className="control control--filled" onClick={() => onSort(order)}>
-            {words.confirm(count)}
-          </button>
-        </div>
-      </div>
-    </Dialog>
+    <Confirmation
+      title={words.title}
+      body={words.hint}
+      confirm={words.confirm(count)}
+      tone="filled"
+      className="sort-dialog"
+      onConfirm={() => onSort(order)}
+      onClose={onClose}
+    >
+      <ol className="sort-dialog__order" aria-label={words.order}>
+        {order.map((frame, index) => (
+          <li key={frame} className="sort-dialog__frame">
+            <span className="sort-dialog__name">{words.frames[frame]}</span>
+            {moveButton(frame, 'up', index === 0)}
+            {moveButton(frame, 'down', index === order.length - 1)}
+          </li>
+        ))}
+      </ol>
+      <LiveRegion className="sort-dialog__status" announcement={status} />
+    </Confirmation>
   );
 }
 
