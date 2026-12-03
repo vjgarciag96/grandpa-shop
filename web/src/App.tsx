@@ -367,8 +367,7 @@ function BinderWorkspace({
     setBarDialog(null);
     returnFocus(() => {
       const opener = barDialogOpener.current;
-      if (opener instanceof HTMLButtonElement && opener.disabled) return doneButton.current;
-      return opener as HTMLElement | null;
+      return opener instanceof HTMLButtonElement && !opener.disabled ? opener : doneButton.current;
     });
   };
 
