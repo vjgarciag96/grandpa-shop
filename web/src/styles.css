@@ -203,15 +203,38 @@ body {
   transform: rotate(-45deg);
 }
 
+/*
+ * The brand's band: the app's mark and name, inset from the window's own top-left corner on every screen. The desk's
+ * home pill reaches into its padding, so the band holds it whole.
+ */
+:root {
+  --brand-inset: calc(var(--space-slot) * 2);
+  --brand-mark-size: calc(var(--space-slot) * 4);
+  /* The inset, the mark, and the space under it. */
+  --app-bar-height: calc(var(--brand-inset) + var(--brand-mark-size) + var(--space-slot));
+}
+
+/* The band is the height the wide desk leaves for it, whatever it holds. */
+.app-bar {
+  box-sizing: border-box;
+  height: var(--app-bar-height);
+  padding: var(--brand-inset) var(--brand-inset) var(--space-slot);
+}
+
+/* The band supplies the top, so the brand's place never follows the window's width. */
 .desk,
 .shelf {
   max-width: calc(var(--space-slot) * 135);
   margin: 0 auto;
-  padding: clamp(calc(var(--space-slot) * 2), 3vw, calc(var(--space-slot) * 4))
-    clamp(calc(var(--space-slot) * 1.5), 3vw, calc(var(--space-slot) * 3));
+  padding: 0 clamp(calc(var(--space-slot) * 1.5), 3vw, calc(var(--space-slot) * 3))
+    clamp(calc(var(--space-slot) * 2), 3vw, calc(var(--space-slot) * 4));
 }
 
-/* A head starts with the app's brand: its mark and name, small. */
+.shelf {
+  padding-top: var(--space-slot);
+}
+
+/* The desk's head: its controls under the brand's band, in one row where the desk is wide enough. */
 .app-head {
   display: flex;
   align-items: center;
@@ -221,7 +244,6 @@ body {
 
 .app-identity {
   display: flex;
-  flex: none;
   align-items: center;
   gap: var(--space-slot);
 }
@@ -230,7 +252,7 @@ body {
   display: grid;
   place-items: center;
   flex: none;
-  width: calc(var(--space-slot) * 4);
+  width: var(--brand-mark-size);
   aspect-ratio: 1;
   border-radius: calc(var(--radius-surface) / 2);
   background: var(--color-primary-container);
@@ -257,7 +279,7 @@ body {
   transform: translate(25%, -8%) rotate(8deg);
 }
 
-.app-head h1 {
+.app-identity h1 {
   margin: 0;
   color: var(--color-on-surface-variant);
   font-size: var(--type-body-small);
@@ -265,9 +287,19 @@ body {
   line-height: 1.25;
 }
 
-/* In an open binder, the mark and name are one control that goes home. */
+/*
+ * In an open binder, the mark and name are one control that goes home. Its pill reaches out around them, so they sit
+ * where they sit on the shelf.
+ */
 .app-home {
-  padding-inline: var(--space-slot) calc(var(--space-slot) * 1.5);
+  padding: var(--space-slot) calc(var(--space-slot) * 1.5) var(--space-slot) var(--space-slot);
+  margin: calc(var(--space-slot) * -1) calc(var(--space-slot) * -1.5) calc(var(--space-slot) * -1)
+    calc(var(--space-slot) * -1);
+}
+
+/* The pill fills the band to its foot, so its focus ring is drawn inside it rather than over the head below. */
+.app-home:focus-visible {
+  outline-offset: calc(var(--empty-slot-stroke) * -2);
 }
 
 .desk__main {
@@ -439,27 +471,28 @@ body {
 }
 
 /*
- * Where the desk is too narrow for one row, the head takes two rows of controls: the brand's mark, Back to shelf, the
- * binder's name over the spread's position, Undo, and Binder settings; then Add cards and Select, and the turn controls
- * at the end, under Undo and Binder settings. Each control takes its own cell of one grid, and the second row never
- * wraps. The fourth column is empty at rest; while selecting, Undo moves into it, left of the turn controls.
+ * Where the desk is too narrow for one row, the head takes two rows of controls: Back to shelf, the binder's name over
+ * the spread's position, Undo, and Binder settings; then Add cards and Select, and the turn controls at the end, under
+ * Undo and Binder settings. Each control takes its own cell of one grid, and the second row never wraps. The fourth
+ * column is empty at rest; while selecting, Undo moves into it, left of the turn controls.
  */
 @container desk (width < 56rem) {
   .desk__head {
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
     /* The name's line, then the rest of a target's height for the position under it, a gap, and the second row. */
     grid-template-rows:
       calc(var(--type-title-large) * 1.2) calc(var(--target-size) - var(--type-title-large) * 1.2)
       var(--space-slot) var(--target-size);
     grid-template-areas:
-      'brand back name     name     undo     settings'
-      'brand back position position undo     settings'
-      '.     .    .        .        .        .'
-      'start start start   start    previous next';
+      'back  name     name     undo     settings'
+      'back  position position undo     settings'
+      '.     .        .        .        .'
+      'start start    start    previous next';
     align-items: center;
     gap: 0 var(--space-slot);
-    padding: 0 0 var(--space-slot);
+    /* Room above for the selection bar's tint, which reaches half a gap above the head, under the home pill. */
+    padding: calc(var(--space-slot) * 0.5) 0 var(--space-slot);
   }
 
   /*
@@ -468,10 +501,6 @@ body {
    */
   .desk__head :is(.desk__actions, .desk__swap, .desk__tools, .binder__turns) {
     display: contents;
-  }
-
-  .desk__brand {
-    grid-area: brand;
   }
 
   .desk__back {
@@ -526,7 +555,7 @@ body {
   /*
    * While selecting, the bar's tint is one block over both rows and the full width of the head, reaching into the
    * desk's side padding. Its controls wrap onto the second row before the turn controls, which stay at the end of that
-   * row and paint over the tint, since they come after the bar. The brand is hidden under it.
+   * row and paint over the tint, since they come after the bar.
    */
   .desk__bar {
     grid-row: 1 / -1;
@@ -543,15 +572,10 @@ body {
     --control-disabled-edge: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
   }
 
-  .desk__head--selecting .desk__brand {
-    visibility: hidden;
-  }
-
   /*
-   * Hidden from sight but still read: the brand's name, which stays the button's name, and the position while
-   * selecting, which still announces a turn; the page buttons show the pages.
+   * Hidden from sight but still read: the position while selecting, which still announces a turn; the page buttons
+   * show the pages.
    */
-  .desk__brand-name,
   .desk__head--selecting .binder__position {
     position: absolute;
     width: 1px;
@@ -587,34 +611,11 @@ body {
 }
 
 /*
- * Where the name's column with Undo beside it could not hold "Pages 100–101" on one line, the brand's mark gives up its
- * column. Back to shelf, beside it, goes to the same place.
- */
-@container desk (width < 22.5rem) {
-  .desk__head {
-    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-    grid-template-areas:
-      'back  name     name     undo     settings'
-      'back  position position undo     settings'
-      '.     .        .        .        .'
-      'start start    start    previous next';
-  }
-
-  .desk__brand {
-    display: none;
-  }
-}
-
-/*
  * Below 22.875rem (a phone narrower than 390px), the selecting head takes a third row. The bar's controls fill the
  * first two rows at full width, and Undo and the turn controls move to the end of the third, so no bar control can wrap
- * under them. The hidden brand gives up its column here at every width, as it does below 22.5rem.
+ * under them.
  */
 @container desk (width < 22.875rem) {
-  .desk__head--selecting .desk__brand {
-    display: none;
-  }
-
   .desk__head--selecting {
     grid-template-columns: auto minmax(0, 1fr) auto auto auto;
     grid-template-rows:
@@ -1377,7 +1378,7 @@ html:has(.dialog-backdrop) {
 .desk--wide {
   --desk-gap: calc(var(--space-slot) * 3);
   max-width: none;
-  padding-block: calc(var(--space-slot) * 2);
+  padding-block: 0 calc(var(--space-slot) * 2);
 }
 
 .desk--wide.desk--panel-open {
@@ -1393,14 +1394,14 @@ html:has(.dialog-backdrop) {
 }
 
 /*
- * The binder fills the height under the desk head, and its width follows from that height so the whole
- * spread stays in view. A page is its padding, pocket rows and their gaps; the pockets' width over
+ * The binder fills the height under the brand's band and the desk head, and its width follows from that height so the
+ * whole spread stays in view. A page is its padding, pocket rows and their gaps; the pockets' width over
  * height is the pocket aspect.
  */
 .desk--wide .desk__main {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--space-slot) * 4);
+  height: calc(100dvh - var(--app-bar-height) - var(--space-slot) * 2);
 }
 
 .desk--wide .desk__binder {
@@ -1446,7 +1447,7 @@ html:has(.dialog-backdrop) {
 .catalogue--beside {
   position: sticky;
   top: calc(var(--space-slot) * 2);
-  height: calc(100dvh - var(--space-slot) * 4);
+  height: calc(100dvh - var(--app-bar-height) - var(--space-slot) * 2);
   border-radius: var(--radius-surface);
 }
 

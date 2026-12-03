@@ -580,213 +580,215 @@ function BinderWorkspace({
   const deskLayout = `${beside ? ' desk--wide' : ''}${panelOpen ? ' desk--panel-open' : ''}`;
 
   return (
-    <main className={`desk${deskLayout}`}>
-      <div className="desk__main" inert={workspaceInert}>
-        <header className={`app-head desk__head${selecting ? ' desk__head--selecting' : ''}`}>
-          <HomeBrand onHome={onBack} className="desk__brand" nameClassName="desk__brand-name" />
-          <div className="desk__actions">
-            {/* The tools and the selection bar share one cell, so swapping them never resizes the head. */}
-            <div className="desk__swap">
-              <div
-                className={`desk__tools desk__swap-item${selecting ? ' desk__swap-item--idle' : ''}`}
-                inert={selecting}
-                aria-hidden={selecting || undefined}
-              >
-                <button
-                  type="button"
-                  className="control control--icon desk__back"
-                  aria-label={text.shelf.back}
-                  title={text.shelf.back}
-                  onClick={onBack}
+    <>
+      <HomeBrand inert={workspaceInert} onHome={onBack} />
+      <main className={`desk${deskLayout}`}>
+        <div className="desk__main" inert={workspaceInert}>
+          <header className={`app-head desk__head${selecting ? ' desk__head--selecting' : ''}`}>
+            <div className="desk__actions">
+              {/* The tools and the selection bar share one cell, so swapping them never resizes the head. */}
+              <div className="desk__swap">
+                <div
+                  className={`desk__tools desk__swap-item${selecting ? ' desk__swap-item--idle' : ''}`}
+                  inert={selecting}
+                  aria-hidden={selecting || undefined}
                 >
-                  <span className="back-arrow" aria-hidden="true" />
-                </button>
-                <h2 ref={nameHeading} className="desk__binder-name" tabIndex={-1} title={name}>
-                  {name}
-                </h2>
-                <button
-                  ref={settingsButton}
-                  type="button"
-                  className="control control--icon desk__settings"
-                  aria-haspopup="dialog"
-                  aria-label={text.binderSettings.title}
-                  title={text.binderSettings.title}
-                  onClick={onSettings}
-                >
-                  <GearIcon />
-                </button>
-                <div className="desk__start">
                   <button
-                    ref={addCards}
                     type="button"
-                    className="control control--filled"
-                    onClick={() => openPanel(null)}
+                    className="control control--icon desk__back"
+                    aria-label={text.shelf.back}
+                    title={text.shelf.back}
+                    onClick={onBack}
                   >
-                    <span aria-hidden="true">+</span> {text.binder.addCards}
+                    <span className="back-arrow" aria-hidden="true" />
                   </button>
+                  <h2 ref={nameHeading} className="desk__binder-name" tabIndex={-1} title={name}>
+                    {name}
+                  </h2>
                   <button
-                    ref={selectButton}
+                    ref={settingsButton}
                     type="button"
-                    className="control control--tonal"
-                    disabled={copyCount(binder) === 0}
-                    onClick={startSelectingFromTools}
+                    className="control control--icon desk__settings"
+                    aria-haspopup="dialog"
+                    aria-label={text.binderSettings.title}
+                    title={text.binderSettings.title}
+                    onClick={onSettings}
                   >
-                    {text.selection.start}
+                    <GearIcon />
                   </button>
+                  <div className="desk__start">
+                    <button
+                      ref={addCards}
+                      type="button"
+                      className="control control--filled"
+                      onClick={() => openPanel(null)}
+                    >
+                      <span aria-hidden="true">+</span> {text.binder.addCards}
+                    </button>
+                    <button
+                      ref={selectButton}
+                      type="button"
+                      className="control control--tonal"
+                      disabled={copyCount(binder) === 0}
+                      onClick={startSelectingFromTools}
+                    >
+                      {text.selection.start}
+                    </button>
+                  </div>
                 </div>
+                <SelectionBar
+                  idle={!selecting}
+                  className={`desk__bar desk__swap-item${selecting ? '' : ' desk__swap-item--idle'}`}
+                  count={selectedCount}
+                  pages={pageChoices}
+                  barRef={selectionBar}
+                  doneRef={doneButton}
+                  hasCopies={copyCount(binder) > 0}
+                  onSelectAll={() => setBinderState(selectAll)}
+                  onSelectPage={(page) => setBinderState((current) => selectPage(current, page))}
+                  onSort={askToSort}
+                  onClear={askToClear}
+                  onDone={endSelecting}
+                />
               </div>
-              <SelectionBar
-                idle={!selecting}
-                className={`desk__bar desk__swap-item${selecting ? '' : ' desk__swap-item--idle'}`}
-                count={selectedCount}
-                pages={pageChoices}
-                barRef={selectionBar}
-                doneRef={doneButton}
-                hasCopies={copyCount(binder) > 0}
-                onSelectAll={() => setBinderState(selectAll)}
-                onSelectPage={(page) => setBinderState((current) => selectPage(current, page))}
-                onSort={askToSort}
-                onClear={askToClear}
-                onDone={endSelecting}
+              <button
+                type="button"
+                className="control control--icon control--tonal desk__undo"
+                aria-label={text.binder.undo}
+                title={text.binder.undo}
+                aria-keyshortcuts="Control+Z Meta+Z"
+                aria-disabled={!undoable || undefined}
+                onClick={undo}
+              >
+                <UndoIcon />
+              </button>
+              <nav className="binder__turns" aria-label={text.binder.turns}>
+                <button
+                  type="button"
+                  className="control control--icon control--tonal desk__previous"
+                  aria-label={text.binder.previousSpread}
+                  disabled={!canGoBack}
+                  onClick={() => turnSpread('back')}
+                >
+                  <span className="chevron chevron--previous" aria-hidden="true" />
+                </button>
+                <span className="binder__position" aria-live="polite">
+                  {pagesLabel(left, right)}
+                </span>
+                <button
+                  type="button"
+                  className="control control--icon control--tonal desk__next"
+                  aria-label={text.binder.nextSpread}
+                  disabled={!canGoForward}
+                  onClick={() => turnSpread('forward')}
+                >
+                  <span className="chevron" aria-hidden="true" />
+                </button>
+              </nav>
+            </div>
+          </header>
+          <div className="desk__binder">
+            <div
+              className="binder"
+              {...boardMarker()}
+              style={{ '--pocket-columns': binder.capacity.grid } as CSSProperties}
+            >
+              <BinderSpread
+                binder={binder}
+                spread={spread}
+                stacked={stacked}
+                turn={turn}
+                aim={shownAim}
+                dropTarget={drag?.drop && drag.drop.kind !== 'remove' ? drag.drop.to : null}
+                movingCopy={origin?.kind === 'copy'}
+                pocketBeingEmptied={pocketBeingEmptied}
+                turnEdge={drag?.edge ?? null}
+                selection={selection}
+                catalogue={catalogue}
+                onSlot={onSlot}
+                onCopyPress={(from, copy, event) => startDrag({ kind: 'copy', from, copy }, event)}
+                onSwipe={turnSpread}
               />
             </div>
-            <button
-              type="button"
-              className="control control--icon control--tonal desk__undo"
-              aria-label={text.binder.undo}
-              title={text.binder.undo}
-              aria-keyshortcuts="Control+Z Meta+Z"
-              aria-disabled={!undoable || undefined}
-              onClick={undo}
-            >
-              <UndoIcon />
-            </button>
-            <nav className="binder__turns" aria-label={text.binder.turns}>
-              <button
-                type="button"
-                className="control control--icon control--tonal desk__previous"
-                aria-label={text.binder.previousSpread}
-                disabled={!canGoBack}
-                onClick={() => turnSpread('back')}
-              >
-                <span className="chevron chevron--previous" aria-hidden="true" />
-              </button>
-              <span className="binder__position" aria-live="polite">
-                {pagesLabel(left, right)}
-              </span>
-              <button
-                type="button"
-                className="control control--icon control--tonal desk__next"
-                aria-label={text.binder.nextSpread}
-                disabled={!canGoForward}
-                onClick={() => turnSpread('forward')}
-              >
-                <span className="chevron" aria-hidden="true" />
-              </button>
-            </nav>
-          </div>
-        </header>
-        <div className="desk__binder">
-          <div
-            className="binder"
-            {...boardMarker()}
-            style={{ '--pocket-columns': binder.capacity.grid } as CSSProperties}
-          >
-            <BinderSpread
-              binder={binder}
-              spread={spread}
-              stacked={stacked}
-              turn={turn}
-              aim={shownAim}
-              dropTarget={drag?.drop && drag.drop.kind !== 'remove' ? drag.drop.to : null}
-              movingCopy={origin?.kind === 'copy'}
-              pocketBeingEmptied={pocketBeingEmptied}
-              turnEdge={drag?.edge ?? null}
-              selection={selection}
-              catalogue={catalogue}
-              onSlot={onSlot}
-              onCopyPress={(from, copy, event) => startDrag({ kind: 'copy', from, copy }, event)}
-              onSwipe={turnSpread}
-            />
           </div>
         </div>
-      </div>
-      {panelOpen && (
-        <CataloguePanel
-          catalogue={catalogue}
-          aim={shownAim}
-          replacing={aim?.kind === 'target' ? slotAt(binder, aim.address) : null}
-          announcement={announcement}
-          beside={beside}
-          inert={workspaceInert}
-          focusRequest={panelFocus}
-          onPrintingPress={
-            canDragPrinting
-              ? (card, printing, event) => startDrag({ kind: 'printing', card, printing }, event)
-              : undefined
-          }
-          onChoose={onPrinting}
-          onPlaceAll={placeListed}
-          onClose={closePanel}
-        />
-      )}
-      <LiveRegion className="binder__announcement" announcement={moveAnnouncement} />
-      {drag?.ghost && origin && (
-        <img
-          className={pocketBeingEmptied ? 'drag-ghost drag-ghost--removing' : 'drag-ghost'}
-          src={catalogue.imageUrl(
-            (origin.kind === 'printing' ? origin.card : origin.copy.card).passcode,
-          )}
-          alt=""
-          style={{
-            left: drag.ghost.left,
-            top: drag.ghost.top,
-            width: drag.ghost.width,
-            height: drag.ghost.height,
-          }}
-        />
-      )}
-      {detail && copy && (
-        <CopyDetail
-          copy={copy}
-          title={slotName(detail)}
-          catalogue={catalogue}
-          onClose={closeDetail}
-          onCondition={(condition) =>
-            setBinderState((current) => changeConditionAt(current, detail, condition))
-          }
-          onReplace={() => {
-            returnFocus(null);
-            setDetail(null);
-            openPanel({ kind: 'target', address: detail });
-          }}
-          onRemove={() => {
-            setBinderState((current) => removeAt(current, detail, copy));
-            closeDetail();
-          }}
-        />
-      )}
-      {barDialog?.kind === 'clear' && (
-        <ClearConfirmation
-          title={
-            scope?.kind === 'page'
-              ? text.clear.pageTitle(scope.page)
-              : text.clear.copiesTitle(selectedCount)
-          }
-          count={selectedCount}
-          onConfirm={clearSelected}
-          onClose={closeBarDialog}
-        />
-      )}
-      {barDialog?.kind === 'sort' && (
-        <SortDialog
-          count={selectedCount}
-          initialOrder={barDialog.order}
-          onSort={sortSelected}
-          onClose={closeBarDialog}
-        />
-      )}
-    </main>
+        {panelOpen && (
+          <CataloguePanel
+            catalogue={catalogue}
+            aim={shownAim}
+            replacing={aim?.kind === 'target' ? slotAt(binder, aim.address) : null}
+            announcement={announcement}
+            beside={beside}
+            inert={workspaceInert}
+            focusRequest={panelFocus}
+            onPrintingPress={
+              canDragPrinting
+                ? (card, printing, event) => startDrag({ kind: 'printing', card, printing }, event)
+                : undefined
+            }
+            onChoose={onPrinting}
+            onPlaceAll={placeListed}
+            onClose={closePanel}
+          />
+        )}
+        <LiveRegion className="binder__announcement" announcement={moveAnnouncement} />
+        {drag?.ghost && origin && (
+          <img
+            className={pocketBeingEmptied ? 'drag-ghost drag-ghost--removing' : 'drag-ghost'}
+            src={catalogue.imageUrl(
+              (origin.kind === 'printing' ? origin.card : origin.copy.card).passcode,
+            )}
+            alt=""
+            style={{
+              left: drag.ghost.left,
+              top: drag.ghost.top,
+              width: drag.ghost.width,
+              height: drag.ghost.height,
+            }}
+          />
+        )}
+        {detail && copy && (
+          <CopyDetail
+            copy={copy}
+            title={slotName(detail)}
+            catalogue={catalogue}
+            onClose={closeDetail}
+            onCondition={(condition) =>
+              setBinderState((current) => changeConditionAt(current, detail, condition))
+            }
+            onReplace={() => {
+              returnFocus(null);
+              setDetail(null);
+              openPanel({ kind: 'target', address: detail });
+            }}
+            onRemove={() => {
+              setBinderState((current) => removeAt(current, detail, copy));
+              closeDetail();
+            }}
+          />
+        )}
+        {barDialog?.kind === 'clear' && (
+          <ClearConfirmation
+            title={
+              scope?.kind === 'page'
+                ? text.clear.pageTitle(scope.page)
+                : text.clear.copiesTitle(selectedCount)
+            }
+            count={selectedCount}
+            onConfirm={clearSelected}
+            onClose={closeBarDialog}
+          />
+        )}
+        {barDialog?.kind === 'sort' && (
+          <SortDialog
+            count={selectedCount}
+            initialOrder={barDialog.order}
+            onSort={sortSelected}
+            onClose={closeBarDialog}
+          />
+        )}
+      </main>
+    </>
   );
 }
 
