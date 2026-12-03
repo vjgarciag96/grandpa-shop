@@ -1,11 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { moved, type Frame } from './cardFrame';
+import { moved, type Frame, type MoveDirection } from './cardFrame';
 import { announced, silence, type Announcement } from './announcement';
 import { Dialog } from './Dialog';
 import { LiveRegion } from './LiveRegion';
 import { text } from './strings';
-
-type Direction = 'up' | 'down';
 
 type Props = {
   /** How many selected copies the sort reorders. */
@@ -20,7 +18,7 @@ export function SortDialog({ count, initialOrder, onSort, onClose }: Props) {
   const words = text.sort;
   const [order, setOrder] = useState(initialOrder);
   const [status, setStatus] = useState<Announcement>(silence);
-  const [lastMove, setLastMove] = useState<{ frame: Frame; direction: Direction } | null>(null);
+  const [lastMove, setLastMove] = useState<{ frame: Frame; direction: MoveDirection } | null>(null);
   const moveButtons = useRef(new Map<string, HTMLButtonElement>());
 
   // A keyed reorder can take the pressed button out of the page, so focus is put back on it, or on the other button of
@@ -33,7 +31,7 @@ export function SortDialog({ count, initialOrder, onSort, onClose }: Props) {
     (pressed?.disabled ? other : pressed)?.focus();
   }, [order, lastMove]);
 
-  const move = (frame: Frame, direction: Direction) => {
+  const move = (frame: Frame, direction: MoveDirection) => {
     const next = moved(order, frame, direction);
     setOrder(next);
     setLastMove({ frame, direction });
@@ -42,7 +40,7 @@ export function SortDialog({ count, initialOrder, onSort, onClose }: Props) {
     );
   };
 
-  const moveButton = (frame: Frame, direction: Direction, disabled: boolean) => {
+  const moveButton = (frame: Frame, direction: MoveDirection, disabled: boolean) => {
     const name = direction === 'up' ? words.moveUp(frame) : words.moveDown(frame);
     return (
       <button
@@ -89,6 +87,6 @@ export function SortDialog({ count, initialOrder, onSort, onClose }: Props) {
   );
 }
 
-function buttonKey(frame: Frame, direction: Direction): string {
+function buttonKey(frame: Frame, direction: MoveDirection): string {
   return `${frame} ${direction}`;
 }

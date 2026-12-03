@@ -39,11 +39,14 @@ export function frameOf({ kind, type }: Pick<Card, 'kind' | 'type'>): Frame {
   return NAMED_MONSTER_FRAMES.find((frame) => words.has(frame.toLowerCase())) ?? 'Effect';
 }
 
+/** Which way a frame moves in a frame order: one place earlier or later. */
+export type MoveDirection = 'up' | 'down';
+
 /** `order` with `frame` one place earlier or later; `order` itself when it is already first or last. */
 export function moved(
   order: readonly Frame[],
   frame: Frame,
-  direction: 'up' | 'down',
+  direction: MoveDirection,
 ): readonly Frame[] {
   const from = order.indexOf(frame);
   const to = direction === 'up' ? from - 1 : from + 1;
