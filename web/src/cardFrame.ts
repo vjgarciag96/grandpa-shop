@@ -39,16 +39,6 @@ export function frameOf({ kind, type }: Pick<Card, 'kind' | 'type'>): Frame {
   return NAMED_MONSTER_FRAMES.find((frame) => words.has(frame.toLowerCase())) ?? 'Effect';
 }
 
-/**
- * A full frame order from a saved value: known frames in their saved order, unknown and repeated ones dropped, missing
- * ones added in default order; the default for anything that is not an array.
- */
-export function frameOrderFrom(value: unknown): readonly Frame[] {
-  if (!Array.isArray(value)) return FRAMES;
-  const saved = new Set(value.filter(isFrame));
-  return [...saved, ...FRAMES.filter((frame) => !saved.has(frame))];
-}
-
 /** `order` with `frame` one place earlier or later; `order` itself when it is already first or last. */
 export function moved(
   order: readonly Frame[],
@@ -62,8 +52,4 @@ export function moved(
   next[from] = order[to];
   next[to] = frame;
   return next;
-}
-
-function isFrame(value: unknown): value is Frame {
-  return FRAMES.some((frame) => frame === value);
 }

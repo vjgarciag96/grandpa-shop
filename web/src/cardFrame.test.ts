@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { FRAMES, frameOf, frameOrderFrom, moved } from './cardFrame';
+import { FRAMES, frameOf, moved } from './cardFrame';
 
 describe('frameOf', () => {
   it.each([
@@ -32,53 +32,6 @@ describe('frameOf', () => {
 
   it('frames a Trap Card as Trap', () => {
     expect(frameOf({ kind: 'Trap', type: 'Trap Card' })).toBe('Trap');
-  });
-});
-
-describe('frameOrderFrom', () => {
-  it.each([null, 'x', {}])('gives the default order for %j', (value) => {
-    expect(frameOrderFrom(value)).toEqual([
-      'Normal',
-      'Effect',
-      'Ritual',
-      'Fusion',
-      'Synchro',
-      'Xyz',
-      'Pendulum',
-      'Link',
-      'Spell',
-      'Trap',
-    ]);
-  });
-
-  it('keeps the saved frames first and adds the missing ones in default order', () => {
-    expect(frameOrderFrom(['Trap', 'Normal'])).toEqual([
-      'Trap',
-      'Normal',
-      'Effect',
-      'Ritual',
-      'Fusion',
-      'Synchro',
-      'Xyz',
-      'Pendulum',
-      'Link',
-      'Spell',
-    ]);
-  });
-
-  it('drops an unknown frame and a repeated one', () => {
-    expect(frameOrderFrom(['Spell', 'Token', 'Spell', 'Normal'])).toEqual([
-      'Spell',
-      'Normal',
-      'Effect',
-      'Ritual',
-      'Fusion',
-      'Synchro',
-      'Xyz',
-      'Pendulum',
-      'Link',
-      'Trap',
-    ]);
   });
 });
 
