@@ -215,7 +215,6 @@ export function moveEmptyPagesBack(binder: Binder): EmptyPagesMove {
   return { kind: 'moved', binder: { ...binder, slots }, moved, filled: filled.length };
 }
 
-/** How many copies are filed in `binder`. */
 /** What compacting did: shifted every copy after the first empty slot back, or nothing because none sits after one. */
 export type Compaction =
   | {
@@ -247,6 +246,7 @@ export function compactBinder(binder: Binder): Compaction {
   };
 }
 
+/** How many copies are filed in `binder`. */
 export function copyCount(binder: Binder): number {
   return binder.slots.filter((copy) => copy !== null).length;
 }
