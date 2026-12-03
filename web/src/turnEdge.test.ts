@@ -53,6 +53,28 @@ describe('the edge a held card turns the spread from', () => {
     expect(turnEdgeAt({ x: 80, y: 600 }, board, band, bothWays, true)).toBeNull();
   });
 
+  it("is back on the board's top edge", () => {
+    expect(turnEdgeAt({ x: 80, y: 70 }, board, band, bothWays, true)).toBe('back');
+  });
+
+  it('is none just above the board', () => {
+    expect(turnEdgeAt({ x: 80, y: 69.9 }, board, band, bothWays, true)).toBeNull();
+  });
+
+  it("is back on the board's bottom edge", () => {
+    expect(turnEdgeAt({ x: 80, y: 588 }, board, band, bothWays, true)).toBe('back');
+  });
+
+  it('is none just below the board', () => {
+    expect(turnEdgeAt({ x: 80, y: 588.1 }, board, band, bothWays, true)).toBeNull();
+  });
+
+  it('is back where both bands overlap on a board narrower than two bands', () => {
+    const narrow = { left: 0, top: 0, width: 80, height: 200 };
+
+    expect(turnEdgeAt({ x: 40, y: 100 }, narrow, band, bothWays, true)).toBe('back');
+  });
+
   it('is none at the left edge of the first spread', () => {
     const forwardOnly = { back: false, forward: true };
 
