@@ -16,7 +16,13 @@ import { ClearConfirmation } from './ClearConfirmation';
 import { CopyDetail } from './CopyDetail';
 import { SelectionBar } from './SelectionBar';
 import { keepFocusInBar } from './selectionBarFocus';
-import { clearScope, countSelected, selectionPress, spreadChoices } from './selection';
+import {
+  clearScope,
+  countSelected,
+  isSelectAllKey,
+  selectionPress,
+  spreadChoices,
+} from './selection';
 import { loadShelf } from './savedShelf';
 import {
   addBinder,
@@ -60,7 +66,6 @@ import { useSpreadTurns, type Turn } from './useSpreadTurns';
 import {
   canUndo,
   initialDesk,
-  isSelectAllKey,
   isUndoKey,
   resetWorkspace,
   undoneDesk,

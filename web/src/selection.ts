@@ -1,4 +1,5 @@
 import { pageSlots, sameSlot, slotAt, spreadPages, type Binder, type SlotAddress } from './binder';
+import { isShortcut, type ShortcutPress } from './shortcut';
 
 /** The filled pockets chosen to clear together, in the order they were chosen. Never saved. */
 export type Selection = readonly SlotAddress[];
@@ -56,10 +57,12 @@ export function withPage(selection: Selection, binder: Binder, page: number): Se
 /** Adds every filled pocket of the binder that is not yet selected, in binder order; never takes one out. */
 export function withAll(selection: Selection, binder: Binder): Selection {
   const pages = Array.from({ length: binder.capacity.pages }, (_, index) => index + 1);
-  const added = pages
-    .flatMap((page) => filledOn(binder, page))
-    .filter((address) => !isSelected(selection, address));
-  return added.length === 0 ? selection : [...selection, ...added];
+  return pages.reduce((selected, page) => withPage(selected, binder, page), selection);
+}
+
+/** Ctrl+A or Cmd+A, without Shift or Alt. */
+export function isSelectAllKey(event: ShortcutPress): boolean {
+  return isShortcut(event, 'a');
 }
 
 /** What a clear of the selection empties: every copy on one page and no other copy, or some copies. */

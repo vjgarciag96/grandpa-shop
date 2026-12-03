@@ -55,7 +55,7 @@ export function SelectionBar({
       </span>
       <button
         type="button"
-        className="control control--outlined"
+        className="control control--outlined selection-bar__all"
         aria-label={words.all}
         title={words.all}
         disabled={!hasCopies}

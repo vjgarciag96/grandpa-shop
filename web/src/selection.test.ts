@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyBinder, place, remove, type Copy } from './binder';
 import {
   countSelected,
+  isSelectAllKey,
   isSelected,
   clearScope,
   pruned,
@@ -252,5 +253,29 @@ describe('spreadChoices', () => {
     const binder = emptyBinder({ grid: 4, pages: 4 });
 
     expect(spreadChoices(binder, 2)).toEqual([{ page: 4, hasCopies: false }]);
+  });
+});
+
+describe('the select all key', () => {
+  const press = { key: 'a', ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
+
+  it('is Ctrl+A', () => {
+    expect(isSelectAllKey({ ...press, ctrlKey: true })).toBe(true);
+  });
+
+  it('is Cmd+A with Caps Lock on', () => {
+    expect(isSelectAllKey({ ...press, key: 'A', metaKey: true })).toBe(true);
+  });
+
+  it('is not Ctrl+Shift+A', () => {
+    expect(isSelectAllKey({ ...press, key: 'A', ctrlKey: true, shiftKey: true })).toBe(false);
+  });
+
+  it('is not Ctrl+Alt+A', () => {
+    expect(isSelectAllKey({ ...press, ctrlKey: true, altKey: true })).toBe(false);
+  });
+
+  it('is not Ctrl+Z', () => {
+    expect(isSelectAllKey({ ...press, key: 'z', ctrlKey: true })).toBe(false);
   });
 });
