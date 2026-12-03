@@ -146,6 +146,9 @@ export function clearedCopies(count: number): string {
   return `Cleared ${copies(count)}.`;
 }
 
+/** What a sort that would move no copy says instead of "Sorted 12 copies.". */
+export const alreadySorted = 'The selected copies are already in this order.';
+
 /** "Sorted 12 copies." */
 export function sortedCopies(count: number): string {
   return `Sorted ${copies(count)}.`;

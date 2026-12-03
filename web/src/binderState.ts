@@ -9,6 +9,7 @@ import {
   placedRun,
   refusedRun,
   removedPrinting,
+  alreadySorted,
   sortedCopies,
   undid,
 } from './strings';
@@ -288,18 +289,22 @@ export function clearSelectedAt(current: BinderState): BinderState {
 
 /**
  * Sorts the selected copies by their frame's place in `order` and announces it, keeping the selection on the same
- * pockets. Announced even when the copies were already in that order. Nothing while not selecting or with fewer than
- * two selected copies.
+ * pockets. When no copy would move, the binder stays the same, so there is nothing to undo, and it says so. Nothing
+ * while not selecting or with fewer than two selected copies.
  */
 export function sortSelectedAt(current: BinderState, order: readonly Frame[]): BinderState {
   if (current.selection === null) return current;
   const count = countSelected(current.selection, current.binder);
   if (count < 2) return current;
+  const binder = sortSlots(current.binder, current.selection, (copy) =>
+    order.indexOf(frameOf(copy.card)),
+  );
   return {
     ...current,
-    binder: sortSlots(current.binder, current.selection, (copy) =>
-      order.indexOf(frameOf(copy.card)),
+    binder,
+    moveAnnouncement: announced(
+      current.moveAnnouncement,
+      binder === current.binder ? alreadySorted : sortedCopies(count),
     ),
-    moveAnnouncement: announced(current.moveAnnouncement, sortedCopies(count)),
   };
 }

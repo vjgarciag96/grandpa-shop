@@ -633,15 +633,20 @@ describe('sorting the selection by frame', () => {
     expect(after.moveAnnouncement.text).toBe('Sorted 5 copies.');
   });
 
-  it('announces the sort when the copies were already in that order', () => {
+  it('says the copies are already in order when the sort would move none', () => {
     const sorted = sortSelectedAt(fiveSelected(), trapFirst);
 
     const after = sortSelectedAt(sorted, trapFirst);
 
-    expect([after.binder, after.moveAnnouncement]).toEqual([
-      sorted.binder,
-      { text: 'Sorted 5 copies.', count: 2 },
-    ]);
+    expect(after.moveAnnouncement.text).toBe('The selected copies are already in this order.');
+  });
+
+  it('keeps the same binder when the sort would move no copy', () => {
+    const sorted = sortSelectedAt(fiveSelected(), trapFirst);
+
+    const after = sortSelectedAt(sorted, trapFirst);
+
+    expect(after.binder).toBe(sorted.binder);
   });
 
   it('changes nothing with one selected copy', () => {

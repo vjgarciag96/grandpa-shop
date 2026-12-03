@@ -57,6 +57,7 @@ const firstFour = () =>
 
 const pocket = (name: string) => screen.getByRole('button', { name });
 
+/** Starts selecting and selects every copy of the binder. */
 async function selectAllFour(user: User) {
   await user.click(screen.getByRole('button', { name: 'Select' }));
   await user.click(within(bar()).getByRole('button', { name: 'Select all copies' }));
@@ -295,6 +296,35 @@ describe('confirming the sort', () => {
       ['Pot of Greed', 'Dark Magician', 'Relinquished', 'Ancient Sphinx'],
       'Undid: Sorted 4 copies.',
     ]);
+  });
+});
+
+describe('confirming a sort that moves no copy', () => {
+  /** Dark Magician (Normal) on page 1 slot 1 and Pot of Greed (Spell) on slot 2: already in the default order. */
+  function saveNormalThenSpell() {
+    saveBinderWith({ 0: savedDarkMagician, 1: savedPotOfGreed });
+  }
+
+  it('says the selected copies are already in this order', async () => {
+    saveNormalThenSpell();
+    const { user } = openApp();
+    await selectAllFour(user);
+    await openSort(user);
+
+    await user.click(inDialog('Sort 2 copies'));
+
+    expect(announcement()).toBe('The selected copies are already in this order.');
+  });
+
+  it('leaves nothing to undo', async () => {
+    saveNormalThenSpell();
+    const { user } = openApp();
+    await selectAllFour(user);
+    await openSort(user);
+
+    await user.click(inDialog('Sort 2 copies'));
+
+    expect(screen.getByRole('button', { name: 'Undo' }).getAttribute('aria-disabled')).toBe('true');
   });
 });
 
