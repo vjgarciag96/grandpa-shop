@@ -4,13 +4,13 @@ import { ClearConfirmation } from './ClearConfirmation';
 import { Confirmation } from './Confirmation';
 import { Dialog } from './Dialog';
 import { DuplicateBinderDialog } from './DuplicateBinderDialog';
-import type { BinderCapacity } from './binder';
+import type { BinderCapacity, SlotAddress } from './binder';
 import type { NameProblem } from './shelf';
 import { text } from './strings';
 import { useFocusReturn } from './useFocusReturn';
 
 /** A dialog that stacks over the settings, named for the action that opens it. */
-type Stacked = 'move' | 'duplicate' | 'clear';
+type Stacked = 'move' | 'compact' | 'duplicate' | 'clear';
 
 type Props = {
   name: string;
@@ -18,12 +18,19 @@ type Props = {
   copies: number;
   /** What moving empty pages to the back would do; null when no empty page sits before a page with copies. */
   emptyPages: { readonly moved: number; readonly filled: number } | null;
+  /** What compacting would do; null when no copy sits after an empty slot. */
+  compaction: {
+    readonly moved: number;
+    readonly copies: number;
+    readonly last: SlotAddress;
+  } | null;
   /** The name a duplicate is offered under. */
   suggestedName: string;
   onSave: (capacity: BinderCapacity) => string | undefined;
   /** Duplicates the binder as `name`; a problem keeps the duplicate dialog open. */
   onDuplicate: (name: string) => NameProblem | undefined;
   onMoveEmptyPages: () => void;
+  onCompact: () => void;
   onClear: () => void;
   onClose: () => void;
 };
@@ -33,22 +40,29 @@ export function BinderSettingsDialog({
   capacity,
   copies,
   emptyPages,
+  compaction,
   suggestedName,
   onSave,
   onDuplicate,
   onMoveEmptyPages,
+  onCompact,
   onClear,
   onClose,
 }: Props) {
   const words = text.binderSettings;
   const [opened, setOpened] = useState<Stacked | null>(null);
-  // A move confirmation with nothing left to move is not shown, so settings never stays inert behind no dialog.
-  const stacked = opened === 'move' && emptyPages === null ? null : opened;
+  // A confirmation with nothing left to do is not shown, so settings never stays inert behind no dialog.
+  const stacked =
+    (opened === 'move' && emptyPages === null) || (opened === 'compact' && compaction === null)
+      ? null
+      : opened;
   const moveButton = useRef<HTMLButtonElement>(null);
+  const compactButton = useRef<HTMLButtonElement>(null);
   const duplicateButton = useRef<HTMLButtonElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
   const openers: Record<Stacked, RefObject<HTMLButtonElement | null>> = {
     move: moveButton,
+    compact: compactButton,
     duplicate: duplicateButton,
     clear: clearButton,
   };
@@ -85,6 +99,18 @@ export function BinderSettingsDialog({
           </div>
           <div className="binder-dialog__action">
             <button
+              ref={compactButton}
+              type="button"
+              className="control control--text"
+              aria-haspopup="dialog"
+              disabled={compaction === null}
+              onClick={() => setOpened('compact')}
+            >
+              {text.compact.action}
+            </button>
+          </div>
+          <div className="binder-dialog__action">
+            <button
               ref={duplicateButton}
               type="button"
               className="control control--text"
@@ -115,6 +141,16 @@ export function BinderSettingsDialog({
           confirm={text.emptyPages.confirm(emptyPages.moved)}
           tone="filled"
           onConfirm={onMoveEmptyPages}
+          onClose={cancel}
+        />
+      )}
+      {stacked === 'compact' && compaction && (
+        <Confirmation
+          title={text.compact.title(compaction.moved)}
+          body={text.compact.body(compaction.copies, compaction.last)}
+          confirm={text.compact.confirm(compaction.moved)}
+          tone="filled"
+          onConfirm={onCompact}
           onClose={cancel}
         />
       )}

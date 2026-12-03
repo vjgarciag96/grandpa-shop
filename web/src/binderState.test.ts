@@ -6,6 +6,7 @@ import {
   changeConditionAt,
   clearBinderAt,
   clearSelectedAt,
+  compactBinderAt,
   moveAt,
   moveEmptyPagesBackAt,
   placeAt,
@@ -244,6 +245,76 @@ it('changes nothing when no empty page sits before a page with copies', () => {
   const before = binderState(place(emptyBinder(), first, magician));
 
   const after = moveEmptyPagesBackAt(before);
+
+  expect(after).toBe(before);
+});
+
+/** Dark Magician in page 1 slot 1, Pot of Greed in page 1 slot 3, Dark Magician in page 2 slot 2. */
+const withGapAfterFirst = () =>
+  place(
+    place(place(emptyBinder(), first, magician), { page: 1, position: 2 }, pot),
+    { page: 2, position: 1 },
+    magician,
+  );
+
+it('shifts the copies after the gap back to fill page 1, slots 1–3', () => {
+  const before = binderState(withGapAfterFirst());
+
+  const after = compactBinderAt(before);
+
+  expect(after.binder).toEqual(
+    place(
+      place(place(emptyBinder(), first, magician), second, pot),
+      { page: 1, position: 2 },
+      magician,
+    ),
+  );
+});
+
+it('announces the 2 copies moved up and the slots the copies now fill', () => {
+  const before = binderState(withGapAfterFirst());
+
+  const after = compactBinderAt(before);
+
+  expect(after.moveAnnouncement.text).toBe(
+    'Moved 2 copies up to close the gaps. Copies now fill page 1, slot 1 to page 1, slot 3.',
+  );
+});
+
+it('announces a lone copy moved up to page 1, slot 1', () => {
+  const before = binderState(place(emptyBinder(), onPage3, magician));
+
+  const after = compactBinderAt(before);
+
+  expect(after.moveAnnouncement.text).toBe(
+    'Moved 1 copy up to close the gaps. The copy is now in page 1, slot 1.',
+  );
+});
+
+it('drops a catalogue target when compacting, since its pocket holds other content', () => {
+  const before = {
+    ...binderState(withGapAfterFirst()),
+    aim: { kind: 'target' as const, address: second },
+  };
+
+  const after = compactBinderAt(before);
+
+  expect(after.aim).toBeNull();
+});
+
+it('keeps a held printing when compacting', () => {
+  const aim = { kind: 'holding' as const, card: potOfGreed, printing: potOfGreed.printings[0] };
+  const before = { ...binderState(withGapAfterFirst()), aim };
+
+  const after = compactBinderAt(before);
+
+  expect(after.aim).toBe(aim);
+});
+
+it('changes nothing when the copies already fill the first slots', () => {
+  const before = binderState(place(place(emptyBinder(), first, magician), second, pot));
+
+  const after = compactBinderAt(before);
 
   expect(after).toBe(before);
 });

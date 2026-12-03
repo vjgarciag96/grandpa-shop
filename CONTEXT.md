@@ -32,6 +32,8 @@ The named binders in the collection, in the order they were added. At most one b
 
 A physical binder of pages. Duplicating a binder makes a new binder with the same capacity and a new copy, of the same printing and condition, in each slot that held one.
 
+Compacting a binder moves every copy that sits after an empty slot back, so its copies fill the first slots in the order they were in, and every later slot is empty.
+
 ## Page
 
 One side of a binder sheet. Pages in a binder have an order.

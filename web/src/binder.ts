@@ -215,6 +215,37 @@ export function moveEmptyPagesBack(binder: Binder): EmptyPagesMove {
   return { kind: 'moved', binder: { ...binder, slots }, moved, filled: filled.length };
 }
 
+/** What compacting did: shifted every copy after the first empty slot back, or nothing because none sits after one. */
+export type Compaction =
+  | {
+      readonly kind: 'compacted';
+      readonly binder: Binder;
+      /** Copies whose slot changed: every copy after the first empty slot. At least 1. */
+      readonly moved: number;
+      /** Copies in the binder: they now fill slots 1 to `copies` in binder order. */
+      readonly copies: number;
+      /** Where the last copy now sits: slot `copies` in binder order. */
+      readonly last: SlotAddress;
+    }
+  | { readonly kind: 'nothing-to-compact' };
+
+/** Fills the first slots with the binder's copies in binder order, page by page, and leaves every later slot empty. */
+export function compactBinder(binder: Binder): Compaction {
+  const firstGap = binder.slots.indexOf(null);
+  const copies = binder.slots.filter((copy): copy is Copy => copy !== null);
+  const moved = firstGap === -1 ? 0 : copies.length - firstGap;
+  if (moved === 0) return { kind: 'nothing-to-compact' };
+
+  const slots = [...copies, ...Array<Copy | null>(binder.slots.length - copies.length).fill(null)];
+  return {
+    kind: 'compacted',
+    binder: { ...binder, slots },
+    moved,
+    copies: copies.length,
+    last: addressAt(binder.capacity, copies.length - 1),
+  };
+}
+
 /** How many copies are filed in `binder`. */
 export function copyCount(binder: Binder): number {
   return binder.slots.filter((copy) => copy !== null).length;

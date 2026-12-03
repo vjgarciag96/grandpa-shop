@@ -3,6 +3,7 @@ import {
   clearedBinder,
   clearedCopies,
   clearedPage,
+  compactedBinder,
   movedEmptyPages,
   movedPrinting,
   placedPrinting,
@@ -18,6 +19,7 @@ import {
   changeCondition,
   clearBinder,
   clearSlots,
+  compactBinder,
   moveCopy,
   moveEmptyPagesBack,
   place,
@@ -210,6 +212,21 @@ export function moveEmptyPagesBackAt(current: BinderState): BinderState {
     binder: move.binder,
     aim: current.aim?.kind === 'target' ? null : current.aim,
     moveAnnouncement: announced(current.moveAnnouncement, movedEmptyPages(move.moved, move.filled)),
+  };
+}
+
+/** Compacts the binder and announces it. Drops a catalogue target, whose pocket now holds other content, and keeps a held printing. */
+export function compactBinderAt(current: BinderState): BinderState {
+  const compaction = compactBinder(current.binder);
+  if (compaction.kind === 'nothing-to-compact') return current;
+  return {
+    ...current,
+    binder: compaction.binder,
+    aim: current.aim?.kind === 'target' ? null : current.aim,
+    moveAnnouncement: announced(
+      current.moveAnnouncement,
+      compactedBinder(compaction.moved, compaction.copies, compaction.last),
+    ),
   };
 }
 
