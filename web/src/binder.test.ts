@@ -4,6 +4,7 @@ import {
   changeCondition,
   clearBinder,
   clearSlots,
+  compactBinder,
   copyCount,
   DEFAULT_BINDER_CAPACITY,
   duplicateBinderContents,
@@ -758,5 +759,145 @@ describe('moveEmptyPagesBack', () => {
     const move = moveEmptyPagesBack(withFilledPages(fortyPages, pagesFrom(1, 10)));
 
     expect(move).toEqual({ kind: 'nothing-to-move' });
+  });
+});
+
+describe('compactBinder', () => {
+  const copyA: Copy = { ...darkMagicianCopy };
+  const copyB: Copy = { ...darkMagicianCopy };
+  const copyC: Copy = { ...darkMagicianCopy };
+  const twoByTwo = { grid: 2, pages: 3 } as const;
+  /** 2×2 grid, 3 pages: A in page 1 slot 2, B in page 1 slot 4, C in page 2 slot 3. */
+  const scattered = () =>
+    place(
+      place(
+        place(emptyBinder(twoByTwo), { page: 1, position: 1 }, copyA),
+        { page: 1, position: 3 },
+        copyB,
+      ),
+      { page: 2, position: 2 },
+      copyC,
+    );
+  /** 2×2 grid, 3 pages: A, an empty slot, B, C on page 1. */
+  const oneGapAfterA = () =>
+    place(
+      place(
+        place(emptyBinder(twoByTwo), { page: 1, position: 0 }, copyA),
+        { page: 1, position: 2 },
+        copyB,
+      ),
+      { page: 1, position: 3 },
+      copyC,
+    );
+
+  const compacted = (binder: Binder) => {
+    const compaction = compactBinder(binder);
+    if (compaction.kind !== 'compacted') throw new Error('Expected the binder to compact');
+    return compaction;
+  };
+
+  it('fills page 1 slots 1–3 with A, B, C and leaves every other slot empty', () => {
+    const { binder } = compacted(scattered());
+
+    expect(binder.slots).toEqual([
+      copyA,
+      copyB,
+      copyC,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it('reports 3 moved and 3 copies, the last on page 1, slot 3', () => {
+    const { moved, copies, last } = compacted(scattered());
+
+    expect({ moved, copies, last }).toEqual({
+      moved: 3,
+      copies: 3,
+      last: { page: 1, position: 2 },
+    });
+  });
+
+  it('keeps the 2×2, 3-page capacity and the very same copies in order', () => {
+    const { binder } = compacted(scattered());
+
+    expect({
+      capacity: binder.capacity,
+      copies: copyCount(binder),
+      sameCopies: [
+        slotAt(binder, { page: 1, position: 0 }),
+        slotAt(binder, { page: 1, position: 1 }),
+        slotAt(binder, { page: 1, position: 2 }),
+      ],
+    }).toStrictEqual({
+      capacity: { grid: 2, pages: 3 },
+      copies: 3,
+      sameCopies: [copyA, copyB, copyC],
+    });
+  });
+
+  it('keeps A in page 1, slot 1 and shifts B and C back one slot', () => {
+    const { binder } = compacted(oneGapAfterA());
+
+    expect([
+      slotAt(binder, { page: 1, position: 0 }),
+      slotAt(binder, { page: 1, position: 1 }),
+      slotAt(binder, { page: 1, position: 2 }),
+      slotAt(binder, { page: 1, position: 3 }),
+    ]).toEqual([copyA, copyB, copyC, null]);
+  });
+
+  it('counts only B and C as moved when A is already in place', () => {
+    const { moved, copies } = compacted(oneGapAfterA());
+
+    expect({ moved, copies }).toEqual({ moved: 2, copies: 3 });
+  });
+
+  it('keeps the very same copy objects when shifting B and C back', () => {
+    const { binder } = compacted(oneGapAfterA());
+
+    expect(slotAt(binder, { page: 1, position: 2 })).toBe(copyC);
+  });
+
+  it('keeps the capacity and copy count when shifting B and C back', () => {
+    const { binder } = compacted(oneGapAfterA());
+
+    expect({ capacity: binder.capacity, copies: copyCount(binder) }).toEqual({
+      capacity: { grid: 2, pages: 3 },
+      copies: 3,
+    });
+  });
+
+  it('has nothing to compact in an empty binder', () => {
+    const compaction = compactBinder(emptyBinder(twoByTwo));
+
+    expect(compaction).toEqual({ kind: 'nothing-to-compact' });
+  });
+
+  it('has nothing to compact in a full binder', () => {
+    const full = { ...emptyBinder({ grid: 2, pages: 1 }), slots: [copyA, copyB, copyC, copyA] };
+
+    const compaction = compactBinder(full);
+
+    expect(compaction).toEqual({ kind: 'nothing-to-compact' });
+  });
+
+  it('has nothing to compact when the copies already fill the first slots', () => {
+    const packed = place(
+      place(emptyBinder(twoByTwo), { page: 1, position: 0 }, copyA),
+      { page: 1, position: 1 },
+      copyB,
+    );
+
+    const compaction = compactBinder(packed);
+
+    expect(compaction).toEqual({ kind: 'nothing-to-compact' });
   });
 });
