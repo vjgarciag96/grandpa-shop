@@ -247,7 +247,7 @@ export default function App({
 
 /** The dialog the selection bar has open over the desk: the clear's confirmation, or the sort with its starting order. */
 type BarDialog =
-  { readonly kind: 'clear' } | { readonly kind: 'sort'; readonly from: readonly Frame[] };
+  { readonly kind: 'clear' } | { readonly kind: 'sort'; readonly order: readonly Frame[] };
 
 type WorkspaceProps = {
   name: string;
@@ -359,29 +359,29 @@ function BinderWorkspace({
   /** Opens the sort on the saved frame order, read now so a change made in another tab shows. */
   const askToSort = (opener: HTMLButtonElement) => {
     barDialogOpener.current = opener;
-    setBarDialog({ kind: 'sort', from: loadFrameOrder() });
+    setBarDialog({ kind: 'sort', order: loadFrameOrder() });
   };
 
-  const cancelBarDialog = () => {
+  /** Closes the bar's dialog and gives focus back to what opened it, or to Done once that is disabled. */
+  const closeBarDialog = () => {
     setBarDialog(null);
-    returnFocus(() => barDialogOpener.current as HTMLElement | null);
+    returnFocus(() => {
+      const opener = barDialogOpener.current;
+      if (opener instanceof HTMLButtonElement && opener.disabled) return doneButton.current;
+      return opener as HTMLElement | null;
+    });
   };
 
   const clearSelected = () => {
     setBinderState(clearSelectedAt);
-    setBarDialog(null);
-    returnFocus(() => {
-      const opener = barDialogOpener.current;
-      return opener instanceof HTMLButtonElement && !opener.disabled ? opener : doneButton.current;
-    });
+    closeBarDialog();
   };
 
   /** Keeps `order` for the next sort, sorts the selection by it, and gives Sort focus back. */
   const sortSelected = (order: readonly Frame[]) => {
     saveFrameOrder(order);
     setBinderState((current) => sortSelectedAt(current, order));
-    setBarDialog(null);
-    returnFocus(() => barDialogOpener.current as HTMLElement | null);
+    closeBarDialog();
   };
 
   useEffect(() => {
@@ -766,15 +766,15 @@ function BinderWorkspace({
           }
           count={selectedCount}
           onConfirm={clearSelected}
-          onClose={cancelBarDialog}
+          onClose={closeBarDialog}
         />
       )}
       {barDialog?.kind === 'sort' && (
         <SortDialog
           count={selectedCount}
-          initialOrder={barDialog.from}
+          initialOrder={barDialog.order}
           onSort={sortSelected}
-          onClose={cancelBarDialog}
+          onClose={closeBarDialog}
         />
       )}
     </main>
