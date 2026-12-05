@@ -69,7 +69,6 @@ async function pages1And2(page) {
 test('clears the 9 copies on page 1 and keeps the 2 on page 2', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
     await page.getByRole('button', { name: 'Select', exact: true }).click();
 
     await selectPageButton(page, 1).click();
@@ -97,7 +96,6 @@ test('clears the 9 copies on page 1 and keeps the 2 on page 2', async (t) => {
 test('disables Select page 2 once page 2 is cleared', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
     await page.getByRole('button', { name: 'Select', exact: true }).click();
     await turnToPages2And3(page);
     const before = await selectPageButton(page, 2).isDisabled();
@@ -141,7 +139,6 @@ for (const pages of [40, 200]) {
 test('keeps the spread and the head one size while selecting pages on both spreads', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
 
     for (const viewport of viewports) {
       await page.setViewportSize(viewport);
@@ -186,7 +183,6 @@ test('keeps the spread and the head one size while selecting pages on both sprea
 test('keeps Clear selected the same distance from the count while turning a 200-page binder from page 1 to pages 100–101', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
     await resizeOpenBinder(page, 200);
     await page.getByRole('button', { name: 'Select', exact: true }).click();
     const lefts = {};
@@ -248,7 +244,6 @@ for (const [fontName, font] of [
     await withBuiltApp({ width: 390, height: 844 }, serveLostMillennium, async (page) => {
       if (font) await page.addStyleTag({ content: `:root { --font-body: ${font} !important; }` });
       await placeElevenRares(page);
-      await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
 
       await page.getByRole('button', { name: 'Select', exact: true }).click();
 
@@ -302,7 +297,6 @@ for (const [name, setUp, from, key, expected] of [
   test(`keeps focus in the selection bar when ${key} turns from ${from} to ${name}`, async (t) => {
     await withBuiltApp(laptop, serveLostMillennium, async (page) => {
       await placeElevenRares(page);
-      await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
       await page.getByRole('button', { name: 'Select', exact: true }).click();
       await setUp(page);
       await selectionBar(page).getByRole('button', { name: from, exact: true }).focus();
@@ -322,7 +316,6 @@ for (const [name, setUp, from, key, expected] of [
 test('returns focus to Select page 1 after a turn and a cancelled Delete', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
     await page.getByRole('button', { name: 'Select', exact: true }).click();
     await turnToPages2And3(page);
     await selectPageButton(page, 2).click();

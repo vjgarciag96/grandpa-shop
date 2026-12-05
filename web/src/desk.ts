@@ -28,7 +28,7 @@ export function initialDesk(shelf: Shelf): DeskState {
   return { shelf, interaction: binderInteraction(), history: [], workspaceVersion: 0 };
 }
 
-/** Shows `shelf` on a fresh workspace: page 1, the catalogue closed, no history, and stale desk callbacks ignored. */
+/** Shows `shelf` on a fresh workspace: page 1, a fresh catalogue search, no history, and stale desk callbacks ignored. */
 export function resetWorkspace(desk: DeskState, shelf: Shelf): DeskState {
   return {
     ...desk,

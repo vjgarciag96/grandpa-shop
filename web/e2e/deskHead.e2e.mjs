@@ -46,31 +46,29 @@ test('shows the spread position under the binder name, in the first row of the p
   });
 });
 
-test('puts Add cards, Select, and both turn controls in one second row of the phone head', async (t) => {
+test('puts Select and both turn controls in one second row of the phone head', async (t) => {
   await withBuiltApp(phone, serveLostMillennium, async (page) => {
     await openBinder1(page);
 
     const tops = await buttonTops(page, [
       'Back to shelf',
-      'Add cards',
       'Select',
       'Previous spread',
       'Next spread',
     ]);
 
     t.diagnostic(`button tops: ${JSON.stringify(tops)}`);
-    const second = tops['Add cards'];
+    const second = tops.Select;
     assert.ok(second > tops['Back to shelf'], 'the second row is under Back to shelf');
     assert.deepEqual(
       tops,
       {
         'Back to shelf': tops['Back to shelf'],
-        'Add cards': second,
         Select: second,
         'Previous spread': second,
         'Next spread': second,
       },
-      'Add cards, Select, and the turn controls share one row',
+      'Select and the turn controls share one row',
     );
   });
 });
@@ -135,7 +133,7 @@ for (const [at, viewport] of [
 
 test(`keeps the Grandpa Shop brand clear of the selection bar on a laptop`, async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
-    await openWithElevenCopies(page);
+    await placeElevenRares(page);
 
     await page.getByRole('button', { name: 'Select', exact: true }).click();
 
@@ -161,7 +159,7 @@ for (const [at, viewport] of [
 ]) {
   test(`goes home from the Grandpa Shop brand while selecting on ${at}`, async (t) => {
     await withBuiltApp(viewport, serveLostMillennium, async (page) => {
-      await openWithElevenCopies(page);
+      await placeElevenRares(page);
       await page.getByRole('button', { name: 'Select', exact: true }).click();
       await selectionBar(page).waitFor();
 
@@ -176,7 +174,7 @@ for (const [at, viewport] of [
 
 test('keeps the Grandpa Shop brand while selecting on a phone, above the bar', async (t) => {
   await withBuiltApp(phone, serveLostMillennium, async (page) => {
-    await openWithElevenCopies(page);
+    await placeElevenRares(page);
 
     await page.getByRole('button', { name: 'Select', exact: true }).click();
 
@@ -190,7 +188,7 @@ test('keeps the Grandpa Shop brand while selecting on a phone, above the bar', a
 
 test('still reads out the spread position after a turn while selecting on a phone', async (t) => {
   await withBuiltApp(phone, serveLostMillennium, async (page) => {
-    await openWithElevenCopies(page);
+    await placeElevenRares(page);
     await page.getByRole('button', { name: 'Select', exact: true }).click();
 
     await page.getByRole('button', { name: 'Next spread', exact: true }).click();
@@ -235,7 +233,7 @@ for (const {
   test(`keeps the selecting head inside a ${width}px phone${inFont}, ${height}, on ${name} of a 200-page binder`, async (t) => {
     await withBuiltApp({ width, height: 844 }, serveLostMillennium, async (page) => {
       if (font) await page.addStyleTag({ content: `:root { --font-body: ${font} !important; }` });
-      await openWithElevenCopies(page);
+      await placeElevenRares(page);
       await resizeOpenBinder(page, 200);
       await turnUntil(page, last);
       const resting = await headHeight(page);
@@ -264,7 +262,7 @@ for (const [fontName, font] of [
   test(`keeps "Pages 100–101" on one line beside Undo on a 320px phone in ${fontName}`, async (t) => {
     await withBuiltApp({ width: 320, height: 844 }, serveLostMillennium, async (page) => {
       if (font) await page.addStyleTag({ content: `:root { --font-body: ${font} !important; }` });
-      await openWithElevenCopies(page);
+      await placeElevenRares(page);
       await resizeOpenBinder(page, 200);
       await turnUntil(page, 101);
 
@@ -286,7 +284,7 @@ for (const [state, select] of [
 ]) {
   test(`shows Undo inside the head on a 390px phone ${state}`, async (t) => {
     await withBuiltApp(phone, serveLostMillennium, async (page) => {
-      await openWithElevenCopies(page);
+      await placeElevenRares(page);
       if (select) {
         await page.getByRole('button', { name: 'Select', exact: true }).click();
         await selectionBar(page).waitFor();
@@ -327,38 +325,6 @@ for (const width of [320, 768, 1024]) {
   });
 }
 
-for (const [at, viewport] of [
-  ['768px', { width: 768, height: 900 }],
-  ['1440px', laptop],
-]) {
-  test(`keeps Add cards and Select side by side at ${at}`, async (t) => {
-    await withBuiltApp(viewport, serveLostMillennium, async (page) => {
-      await openBinder1(page);
-
-      const add = await page.getByRole('button', { name: 'Add cards', exact: true }).boundingBox();
-      const select = await page.getByRole('button', { name: 'Select', exact: true }).boundingBox();
-      const gap = select.x - (add.x + add.width);
-
-      t.diagnostic(`Add cards ends at ${add.x + add.width}px, Select starts at ${select.x}px`);
-      assert.ok(gap >= 0 && gap <= 16, `Select follows Add cards ${gap}px after it`);
-      assert.equal(select.y, add.y, 'Select sits in the row of Add cards');
-    });
-  });
-}
-
-test('fills Add cards with the primary colour', async (t) => {
-  await withBuiltApp(laptop, serveLostMillennium, async (page) => {
-    await openBinder1(page);
-
-    const add = await page
-      .getByRole('button', { name: 'Add cards', exact: true })
-      .evaluate((button) => getComputedStyle(button).backgroundColor);
-
-    t.diagnostic(`Add cards ${add}`);
-    assert.equal(add, 'rgb(34, 75, 135)', 'Add cards is filled with primary');
-  });
-});
-
 test('draws Binder settings as a round icon with no label', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await openBinder1(page);
@@ -395,12 +361,6 @@ test('shows the whole Grandpa Shop brand on a phone, still named Grandpa Shop', 
     );
   });
 });
-
-/** Fills Binder 1 with The Lost Millennium's 11 rares and closes the catalogue. */
-async function openWithElevenCopies(page) {
-  await placeElevenRares(page);
-  await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
-}
 
 /** Creates and opens a binder named `name` from the shelf. */
 async function createBinder(page, name) {

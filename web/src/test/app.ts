@@ -34,47 +34,42 @@ export const shownPages = () => screen.queryAllByRole('region', { name: /^Page \
 
 export type User = ReturnType<typeof userEvent.setup>;
 
-const addCards = (user: User) => user.click(screen.getByRole('button', { name: 'Add cards' }));
-
-/**
- * Opens the catalogue with `openPanel` ("Add cards" unless given), searches for `query`, and opens the result named
- * `result`.
- */
+/** Searches for `query` and opens the result named `result`, after aiming with `aimFirst` when given. */
 export async function openCatalogueResult(
   user: User,
   query: string,
   result: RegExp,
-  openPanel: (user: User) => Promise<void> = addCards,
+  aimFirst?: (user: User) => Promise<void>,
 ) {
-  await openPanel(user);
+  await aimFirst?.(user);
   await user.type(screen.getByRole('searchbox', { name: 'Search cards and sets' }), query);
   await user.click(await screen.findByRole('button', { name: result }));
 }
 
 /**
  * Renders the app on a catalogue of `cards` (Dark Magician, Pot of Greed, and the five-printing The Lost Millennium
- * unless given), opens Binder 1 and the catalogue with `openPanel` ("Add cards" unless given), searches for `query`,
- * and opens the set result named `set`.
+ * unless given), opens Binder 1, aims with `aimFirst` when given, searches for `query`, and opens the set result named
+ * `set`.
  */
 export async function openSet(
   query: string,
   set: RegExp,
   {
-    openPanel = addCards,
+    aimFirst,
     cards = [darkMagician, potOfGreed, ...lostMillennium],
-  }: { openPanel?: (user: User) => Promise<void>; cards?: Card[] } = {},
+  }: { aimFirst?: (user: User) => Promise<void>; cards?: Card[] } = {},
 ) {
   render(createElement(App, { catalogue: fakeCatalogue(cards).catalogue }));
   openFirstBinder();
   const user = userEvent.setup();
-  await openCatalogueResult(user, query, set, openPanel);
+  await openCatalogueResult(user, query, set, aimFirst);
   await screen.findByRole('list', { name: 'Printings' });
   return user;
 }
 
-/** Opens The Lost Millennium from a "lost" search, opening the catalogue with `openPanel` when given. */
-export const openLostMillennium = (openPanel?: (user: User) => Promise<void>) =>
-  openSet('lost', /The Lost Millennium/, { openPanel });
+/** Opens The Lost Millennium from a "lost" search, after aiming with `aimFirst` when given. */
+export const openLostMillennium = (aimFirst?: (user: User) => Promise<void>) =>
+  openSet('lost', /The Lost Millennium/, { aimFirst });
 
 /** Opens the eight-printing Legend of Blue Eyes White Dragon, alone in the catalogue, from a "legend" search. */
 export const openLegendOfBlueEyes = () =>

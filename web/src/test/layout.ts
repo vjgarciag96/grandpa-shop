@@ -16,6 +16,7 @@ const GAP = 10;
 const COLUMNS = 3;
 const PAGE_PADDING = 12;
 const BOARD_PADDING = 18;
+const SHEET_TOP = 600;
 
 /**
  * jsdom does no layout, so this lays the binder out in fixed numbers. Pockets are [pocket] in size,
@@ -26,6 +27,8 @@ const BOARD_PADDING = 18;
  * The board, `.binder`, is the two pages with 18px around them: x 70–800, y 70–588.
  * The stub draws a lone page on the left, so an inside cover takes the right page's box.
  * A catalogue printing row is 320×56 centred on (900, 300), at the panel's side of the screen.
+ * The catalogue's bottom sheet, always open on a narrow screen, starts at y 600, under the board, as when the desk is
+ * scrolled to lift the binder above it; place the sheet to raise it over the board.
  * Elements given a box with `place` keep it; everything else is 0×0.
  * Shifting the pockets shifts the pages, the spine, the cover and the board too.
  * The shared test setup restores the real method after each test.
@@ -42,6 +45,9 @@ export function stubLayout(pocket: Size = { width: 100, height: 146 }): Layout {
     }
     if (this.classList.contains('catalogue__printing')) {
       return new DOMRect(740, 272, 320, 56);
+    }
+    if (this.classList.contains('catalogue--sheet')) {
+      return new DOMRect(0, SHEET_TOP, window.innerWidth, window.innerHeight - SHEET_TOP);
     }
     return new DOMRect(0, 0, 0, 0);
   });

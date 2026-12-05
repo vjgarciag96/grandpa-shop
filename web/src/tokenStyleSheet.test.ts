@@ -61,6 +61,7 @@ describe('the token style sheet', () => {
       ['--sheet-height', '50dvh'],
       ['--drag-ghost-opacity', '0.85'],
       ['--drag-ghost-removing-opacity', '0.5'],
+      ['--idle-panel-opacity', '0.5'],
       ['--page-flip', '480ms'],
       ['--easing', 'cubic-bezier(0.2, 0.8, 0.2, 1)'],
     ]);

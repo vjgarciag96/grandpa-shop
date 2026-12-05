@@ -11,7 +11,6 @@ const allLostMillennium = [9, 9, 9, 9, 9, 9, 9, 9, 9, 4, ...Array(30).fill(0)];
 test('duplicates Binder 1 holding all of Lost Millennium as Binder 1 (2), and keeps both after a reload', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeAllLostMillennium(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
 
     await page.getByRole('button', { name: 'Binder settings', exact: true }).click();
     await page

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { withBuiltApp } from './builtSite.mjs';
+import { nextFrames, openBinder1 } from './desk.mjs';
+import { selectionBar } from './selectionBar.mjs';
 import {
   chooseSuperAndUltra,
   openLostMillennium,
+  placeElevenRares,
   pocketNamed,
   serveLostMillennium,
 } from './lostMillennium.mjs';
@@ -141,6 +144,201 @@ async function wheelPrintings(page, panel, head) {
   };
 }
 
+const catalogueOf = (page) => page.getByRole('complementary', { name: 'Catalogue' });
+
+const catalogueTitle = (page) =>
+  catalogueOf(page).getByRole('heading', { level: 2 }).first().textContent();
+
+test('opens Binder 1 at 1440×900 with the catalogue beside it, no Add cards or Close catalogue, and focus on its name', async (t) => {
+  await withBuiltApp(laptop, serveLostMillennium, async (page) => {
+    await openBinder1(page);
+
+    const seen = {
+      catalogues: await catalogueOf(page).count(),
+      addCards: await page.getByRole('button', { name: 'Add cards', exact: true }).count(),
+      closeCatalogue: await page
+        .getByRole('button', { name: 'Close catalogue', exact: true })
+        .count(),
+      focused: await page.evaluate(
+        () => `${document.activeElement.tagName} ${document.activeElement.textContent}`,
+      ),
+    };
+
+    t.diagnostic(JSON.stringify(seen));
+    assert.deepEqual(
+      seen,
+      { catalogues: 1, addCards: 0, closeCatalogue: 0, focused: 'H2 Binder 1' },
+      'one Catalogue, no Add cards or Close catalogue button, and the binder name heading focused',
+    );
+  });
+});
+
+for (const [way, drop] of [
+  [
+    'Stop adding',
+    (page) => catalogueOf(page).getByRole('button', { name: 'Stop adding', exact: true }).click(),
+  ],
+  ['Escape', (page) => page.keyboard.press('Escape')],
+]) {
+  test(`drops a target on page 1, slot 3 with ${way} at 1440×900`, async (t) => {
+    await withBuiltApp(laptop, serveLostMillennium, async (page) => {
+      await openBinder1(page);
+      await page.getByRole('button', { name: 'Page 1, slot 3, empty', exact: true }).click();
+      await catalogueOf(page)
+        .getByRole('heading', { name: 'Adding to page 1, slot 3', exact: true })
+        .waitFor();
+      const aimed = await catalogueTitle(page);
+
+      await drop(page);
+
+      await catalogueOf(page).getByRole('heading', { name: 'Add cards', exact: true }).waitFor();
+      const dropped = await catalogueTitle(page);
+      t.diagnostic(`title "${aimed}" while aimed, "${dropped}" after ${way}`);
+      assert.deepEqual(
+        [aimed, dropped],
+        ['Adding to page 1, slot 3', 'Add cards'],
+        `the title names the target, then reads Add cards after ${way}`,
+      );
+    });
+  });
+}
+
+test('keeps the 390×844 catalogue sheet 422px tall and lets page 1, slot 9 scroll above it', async (t) => {
+  await withBuiltApp(phone, serveLostMillennium, async (page) => {
+    await openBinder1(page);
+    const sheet = await catalogueOf(page).boundingBox();
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await nextFrames(page);
+
+    const slot9 = await page
+      .getByRole('button', { name: 'Page 1, slot 9, empty', exact: true })
+      .boundingBox();
+    const sheetTop = (await catalogueOf(page).boundingBox()).y;
+    t.diagnostic(
+      `sheet ${sheet.height}px tall from ${sheet.y}px; scrolled to the end, slot 9 ends at ` +
+        `${slot9.y + slot9.height}px and the sheet starts at ${sheetTop}px`,
+    );
+    assert.ok(Math.abs(sheet.height - 422) <= 1, `the sheet is ${sheet.height}px tall, 422 ±1`);
+    assert.ok(
+      slot9.y + slot9.height <= sheetTop,
+      `slot 9 ends at ${slot9.y + slot9.height}px, above the sheet's top at ${sheetTop}px`,
+    );
+  });
+});
+
+/** How opaque `locator` shows on screen: its own opacity times every ancestor's. */
+const shownOpacity = (locator) =>
+  locator.evaluate((element) => {
+    let opacity = 1;
+    for (let node = element; node; node = node.parentElement) {
+      opacity *= Number(getComputedStyle(node).opacity);
+    }
+    return opacity;
+  });
+
+const selectedCount = (page) => selectionBar(page).getByRole('status').textContent();
+
+test('dims what the catalogue shows to half while selecting at 1440×900, and shows it whole again after Done', async (t) => {
+  await withBuiltApp(laptop, serveLostMillennium, async (page) => {
+    await placeElevenRares(page);
+    const title = catalogueOf(page).getByRole('heading', { level: 2 }).first();
+
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
+    const selecting = await shownOpacity(title);
+    await selectionBar(page).getByRole('button', { name: 'Done', exact: true }).click();
+    const done = await shownOpacity(title);
+
+    t.diagnostic(`catalogue title opacity ${selecting} while selecting, ${done} after Done`);
+    assert.deepEqual([selecting, done], [0.5, 1], 'half opaque while selecting, whole after Done');
+  });
+});
+
+test('keeps the 390×844 sheet opaque while selecting, so a tap on it over page 1, slot 8 selects nothing', async (t) => {
+  await withBuiltApp(phone, serveLostMillennium, async (page) => {
+    await placeElevenRares(page);
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
+    const slot8 = await pocketNamed(page, 1, 8, 'Card TLM-EN057').boundingBox();
+    const sheet = await catalogueOf(page).boundingBox();
+    const x = slot8.x + slot8.width / 2;
+    const y = slot8.y + slot8.height / 2;
+
+    const hit = await page.evaluate(
+      ([x, y]) =>
+        document.elementFromPoint(x, y).closest('[aria-label]')?.getAttribute('aria-label'),
+      [x, y],
+    );
+    const surface = await shownOpacity(catalogueOf(page));
+    await page.mouse.click(x, y);
+    await nextFrames(page);
+    const count = await selectedCount(page);
+
+    t.diagnostic(
+      `tap at (${x}, ${y}) under the sheet's top at ${sheet.y}px hits "${hit}"; ` +
+        `sheet opacity ${surface}; ${count} after the tap`,
+    );
+    assert.ok(y > sheet.y, `slot 8's centre at ${y}px lies under the sheet from ${sheet.y}px`);
+    assert.deepEqual(
+      { hit, surface, count },
+      { hit: 'Catalogue', surface: 1, count: '0 selected' },
+      'the tap lands on the opaque sheet and selects nothing',
+    );
+  });
+});
+
+test('scrolls page 1, slot 8 above the 390×844 sheet when Tab reaches it', async (t) => {
+  await withBuiltApp(phone, serveLostMillennium, async (page) => {
+    await placeElevenRares(page);
+    const slot8 = pocketNamed(page, 1, 8, 'Card TLM-EN057');
+    await page.getByRole('button', { name: 'Page 1, slot 7: Card TLM-EN056', exact: true }).focus();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await nextFrames(page);
+    const before = await slot8.boundingBox();
+
+    await page.keyboard.press('Tab');
+    await nextFrames(page);
+
+    const focusedName = await page.evaluate(() =>
+      document.activeElement.getAttribute('aria-label'),
+    );
+    const after = await slot8.boundingBox();
+    const sheetTop = (await catalogueOf(page).boundingBox()).y;
+    t.diagnostic(
+      `slot 8 ends at ${before.y + before.height}px before Tab and ${after.y + after.height}px after; ` +
+        `the sheet starts at ${sheetTop}px`,
+    );
+    assert.equal(focusedName, 'Page 1, slot 8: Card TLM-EN057', 'Tab reaches page 1, slot 8');
+    assert.ok(before.y + before.height > sheetTop, 'slot 8 starts under the sheet');
+    assert.ok(
+      after.y + after.height <= sheetTop,
+      `slot 8 ends at ${after.y + after.height}px, above the sheet's top at ${sheetTop}px`,
+    );
+  });
+});
+
+test('keeps the catalogue open, with no close button, after Place all 11 and a reload', async (t) => {
+  await withBuiltApp(laptop, serveLostMillennium, async (page) => {
+    await placeElevenRares(page);
+
+    await page.reload();
+    await openBinder1(page);
+
+    await pocketNamed(page, 1, 9, 'Card TLM-EN058').waitFor();
+    const counts = {
+      catalogues: await catalogueOf(page).count(),
+      close: await catalogueOf(page)
+        .getByRole('button', { name: /^(Close catalogue|Stop adding|Put down)$/ })
+        .count(),
+    };
+    t.diagnostic(JSON.stringify(counts));
+    assert.deepEqual(
+      counts,
+      { catalogues: 1, close: 0 },
+      'the Catalogue is open and offers no Close catalogue, Stop adding, or Put down',
+    );
+  });
+});
+
 test('scrolls Back to results and the set summary away with the printings in the 390×844 sheet', async (t) => {
   await withBuiltApp(phone, serveLostMillennium, async (page) => {
     const panel = await openLostMillennium(page);
@@ -170,7 +368,6 @@ test('scrolls Back to results and the set summary away with the printings in the
 test("scrolls Back to results and the card's summary away with its printings in the 390×844 sheet", async (t) => {
   await withBuiltApp(phone, serveWithDarkMagician, async (page) => {
     await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
-    await page.getByRole('button', { name: 'Add cards', exact: true }).click();
     const panel = page.getByRole('complementary', { name: 'Catalogue' });
     await panel.getByRole('searchbox', { name: 'Search cards and sets' }).fill('dark');
     await panel.getByRole('button', { name: /^Dark Magician / }).click();

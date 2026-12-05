@@ -33,6 +33,11 @@ const pocketNamesOn = (page: number) =>
     .getAllByRole('button')
     .map((button) => button.getAttribute('aria-label'));
 
+const catalogue = () => screen.getByRole('complementary', { name: 'Catalogue' });
+
+const catalogueHeading = () => within(catalogue()).getByRole('heading', { level: 2 });
+const catalogueTitle = () => catalogueHeading().textContent;
+
 const announcement = () => document.querySelector('.binder__announcement')?.textContent?.trim();
 
 const turnToPages2And3 = (user: User) =>
@@ -84,27 +89,27 @@ describe('Ctrl- or Cmd-clicking a filled pocket', () => {
     ]);
   });
 
-  it('closes an open catalogue', async () => {
+  it('puts the catalogue panel out of reach', async () => {
     saveElevenCopies();
     const { user } = openApp();
     await openCatalogueResult(user, 'pot', /Pot of Greed/);
 
     await modifierClick(user, page1Slot1());
 
-    expect(screen.queryByRole('complementary', { name: 'Catalogue' })).toBeNull();
+    expect(catalogueHeading().closest('[inert]')).not.toBeNull();
   });
 
-  it('on an empty pocket neither selects nor opens the catalogue', async () => {
+  it('on an empty pocket neither selects nor aims the catalogue at it', async () => {
     saveElevenCopies();
     const { user } = openApp();
     await turnToPages2And3(user);
 
     await modifierClick(user, pocket('Page 2, slot 3, empty'));
 
-    expect([
-      screen.queryByRole('group', { name: 'Selecting copies' }),
-      screen.queryByRole('complementary', { name: 'Catalogue' }),
-    ]).toEqual([null, null]);
+    expect([screen.queryByRole('group', { name: 'Selecting copies' }), catalogueTitle()]).toEqual([
+      null,
+      'Add cards',
+    ]);
   });
 });
 
@@ -134,27 +139,41 @@ describe('pressing Select', () => {
     await user.click(selectButton());
 
     expect(
-      screen.getByRole('button', { name: /Add cards/, hidden: true }).closest('[inert]'),
+      screen.getByRole('button', { name: 'Binder settings', hidden: true }).closest('[inert]'),
     ).not.toBeNull();
   });
 
-  it('hides Add cards while selecting', async () => {
+  it('puts the catalogue panel out of reach while selecting', async () => {
     saveElevenCopies();
     const { user } = openApp();
 
     await user.click(selectButton());
 
-    expect(screen.queryByRole('button', { name: /Add cards/ })).toBeNull();
+    expect(catalogueHeading().closest('[inert]')).not.toBeNull();
   });
 
-  it('closes an open catalogue', async () => {
+  it('keeps the card the catalogue has open', async () => {
     saveElevenCopies();
     const { user } = openApp();
     await openCatalogueResult(user, 'pot', /Pot of Greed/);
 
     await user.click(selectButton());
 
-    expect(screen.queryByRole('complementary', { name: 'Catalogue' })).toBeNull();
+    expect(within(catalogue()).queryByRole('list', { name: 'Printings' })).not.toBeNull();
+  });
+
+  it('gives the catalogue panel back, with its search, once Done is pressed', async () => {
+    saveElevenCopies();
+    const { user } = openApp();
+    await user.type(within(catalogue()).getByRole('searchbox'), 'pot');
+    await user.click(selectButton());
+
+    await user.click(within(bar()).getByRole('button', { name: 'Done' }));
+
+    expect([
+      catalogueHeading().closest('[inert]'),
+      within(catalogue()).getByRole<HTMLInputElement>('searchbox').value,
+    ]).toEqual([null, 'pot']);
   });
 
   it('drops a held printing, so a pocket chosen after Done is not filled with it', async () => {
@@ -231,7 +250,7 @@ describe('while selecting', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('a click on an empty pocket opens no catalogue and selects nothing', async () => {
+  it('a click on an empty pocket aims the catalogue at nothing and selects nothing', async () => {
     saveElevenCopies();
     const { user } = openApp();
     await user.click(selectButton());
@@ -239,10 +258,7 @@ describe('while selecting', () => {
 
     await user.click(pocket('Page 2, slot 3, empty'));
 
-    expect([screen.queryByRole('complementary', { name: 'Catalogue' }), selectedCount()]).toEqual([
-      null,
-      '0 selected',
-    ]);
+    expect([catalogueTitle(), selectedCount()]).toEqual(['Add cards', '0 selected']);
   });
 
   it('counts pockets selected on two spreads', async () => {
@@ -586,7 +602,7 @@ describe('clearing one selected copy', () => {
 });
 
 describe('ending selecting after a clear empties the binder', () => {
-  it('moves focus to Add cards, since Select is disabled', async () => {
+  it("moves focus to the binder's name, since Select is disabled", async () => {
     saveBinderWith({ 0: savedDarkMagician, 4: savedPotOfGreed });
     const { user } = openApp();
     await modifierClick(user, pocket('Page 1, slot 1: Dark Magician'));
@@ -599,6 +615,6 @@ describe('ending selecting after a clear empties the binder', () => {
 
     await user.click(within(bar()).getByRole('button', { name: 'Done' }));
 
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Add cards/ }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Binder 1' }));
   });
 });

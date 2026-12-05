@@ -121,7 +121,8 @@ for (const [name, modifier, skip] of [
 test('clears 3 copies chosen with the keyboard alone', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
+    // Start where opening the binder puts focus, as Place all leaves it in the catalogue.
+    await page.getByRole('heading', { level: 2, name: 'Binder 1', exact: true }).focus();
     const tabs = {};
 
     tabs.select = await tabTo(page, 'Select');
@@ -149,8 +150,8 @@ test('clears 3 copies chosen with the keyboard alone', async (t) => {
     );
     assert.deepEqual(
       tabs,
-      { select: 1, slot1: 6, slot3: 2, page2Slot2: 18 },
-      'Tab skips the hidden desk tools, the disabled Select page 3, and Sort until two copies are selected, and stops on All, Undo, and the Grandpa Shop name',
+      { select: 2, slot1: 6, slot3: 2, page2Slot2: 18 },
+      'Tab passes Binder settings to Select, skips the hidden desk tools, the disabled Select page 3, and Sort until two copies are selected, and stops on All, Undo, and the Grandpa Shop name',
     );
     assert.equal(count, '3 selected');
     assert.equal(confirmFocused, 'Clear 3 copies', 'two Tabs reach the clear');
@@ -164,7 +165,6 @@ test('clears 3 copies chosen by tapping on a phone, with no detail opening', asy
     serveLostMillennium,
     async (page) => {
       await placeElevenRares(page);
-      await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
       const dialogsAfterTaps = [];
       const tapAndCount = async (locator) => {
         await locator.tap();
@@ -193,7 +193,6 @@ test('clears 3 copies chosen by tapping on a phone, with no detail opening', asy
 test('moves no copy when a pocket is dragged with the mouse while selecting', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
     await page.getByRole('button', { name: 'Select', exact: true }).click();
     const from = await pocketNamed(page, 1, 1, 'Card TLM-EN050').boundingBox();
     const to = await pocketNamed(page, 1, 5, 'Card TLM-EN054').boundingBox();
@@ -230,7 +229,7 @@ for (const [name, end] of [
   ['Done', (page) => selectionBar(page).getByRole('button', { name: 'Done', exact: true }).click()],
   ['Escape', (page) => page.keyboard.press('Escape')],
 ]) {
-  test(`moves focus to Add cards on ${name} after clearing every copy`, async (t) => {
+  test(`moves focus to the binder's name on ${name} after clearing every copy`, async (t) => {
     await withBuiltApp(laptop, serveLostMillennium, async (page) => {
       await placeElevenRares(page);
       await selectAllEleven(page);
@@ -247,7 +246,7 @@ for (const [name, end] of [
         .getByRole('button', { name: 'Select', exact: true })
         .isDisabled();
       t.diagnostic(`focus after ${name}: ${focused}; Select disabled: ${selectDisabled}`);
-      assert.equal(focused, '+ Add cards', 'focus lands on an enabled tool');
+      assert.equal(focused, 'Binder 1', "focus lands on the binder's name");
     });
   });
 }
@@ -339,7 +338,6 @@ async function restoreToolsWithoutSelect(page) {
 test('keeps the spread and the head one size while selecting', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
 
     for (const viewport of [
       { width: 1920, height: 1080 },

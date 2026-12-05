@@ -9,21 +9,15 @@ export function catalogueHeading(
   replacing: Copy | null,
 ): { title: string; hint?: string } {
   if (aim?.kind === 'holding') {
-    return {
-      title: `Holding ${aim.printing.setCode}`,
-      hint: 'Choose an empty slot',
-    };
+    return { title: `Holding ${aim.printing.setCode}`, hint: 'Choose an empty slot' };
   }
   if (aim?.kind === 'target') {
     return replacing
-      ? {
-          title: `Replacing ${replacing.card.name}`,
-          hint: slotName(aim.address),
-        }
+      ? { title: `Replacing ${replacing.card.name}`, hint: slotName(aim.address) }
       : { title: `Adding to ${slotNameInSentence(aim.address)}` };
   }
   return {
-    title: text.binder.addCards,
+    title: text.catalogue.addCards,
     hint: 'Pick up a printing, then choose an empty slot',
   };
 }
@@ -195,7 +189,6 @@ export const text = {
     title: 'Grandpa Shop',
   },
   binder: {
-    addCards: 'Add cards',
     turns: 'Turn the binder',
     previousSpread: 'Previous spread',
     nextSpread: 'Next spread',
@@ -296,7 +289,12 @@ export const text = {
   },
   catalogue: {
     name: 'Catalogue',
-    close: 'Close catalogue',
+    /** The panel's title while nothing is aimed. */
+    addCards: 'Add cards',
+    /** Drops a target, so the next printing chosen is held instead. */
+    stopAdding: 'Stop adding',
+    /** Puts a held printing back. */
+    putDown: 'Put down',
     search: 'Search cards and sets',
     placeholder: 'Card, set, or set code',
     clear: 'Clear search',

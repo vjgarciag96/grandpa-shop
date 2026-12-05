@@ -147,7 +147,6 @@ async function chooseLobEn(panel) {
 
 async function openLegendOfBlueEyes(page) {
   await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
-  await page.getByRole('button', { name: 'Add cards', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Catalogue' });
   await panel.getByRole('searchbox', { name: 'Search cards and sets' }).fill('legend');
   await panel.getByRole('button', { name: /Legend of Blue Eyes White Dragon/ }).click();

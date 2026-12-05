@@ -105,7 +105,11 @@ export async function turnToPages2And3(page) {
 
 export async function openLostMillennium(page) {
   await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
-  await page.getByRole('button', { name: 'Add cards', exact: true }).click();
+  return findLostMillennium(page);
+}
+
+/** Searches the open binder's catalogue for "lost" and opens The Lost Millennium. */
+export async function findLostMillennium(page) {
   const panel = page.getByRole('complementary', { name: 'Catalogue' });
   await panel.getByRole('searchbox', { name: 'Search cards and sets' }).fill('lost');
   await panel.getByRole('button', { name: /The Lost Millennium/ }).click();
@@ -130,10 +134,16 @@ export function serveLostMillennium(route, origin) {
   return route.continue();
 }
 
-/** Opens Binder 1 and places the 11 Super and Ultra Rares of The Lost Millennium from page 1, slot 1: TLM-EN050–058 on
- * page 1, slots 1–9, and TLM-EN059–060 on page 2, slots 1–2. */
+/** Opens Binder 1 and places the 11 Super and Ultra Rares of The Lost Millennium in it, as `placeElevenRaresInOpenBinder`. */
 export async function placeElevenRares(page) {
-  const panel = await openLostMillennium(page);
+  await page.getByRole('button', { name: 'Binder 1', exact: true }).click();
+  await placeElevenRaresInOpenBinder(page);
+}
+
+/** Places the 11 Super and Ultra Rares of The Lost Millennium in the open binder from page 1, slot 1: TLM-EN050–058 on
+ * page 1, slots 1–9, and TLM-EN059–060 on page 2, slots 1–2. */
+export async function placeElevenRaresInOpenBinder(page) {
+  const panel = await findLostMillennium(page);
   await chooseSuperAndUltra(panel);
   await panel.getByRole('button', { name: 'Place all 11', exact: true }).click();
   await pocketNamed(page, 1, 9, 'Card TLM-EN058').waitFor();

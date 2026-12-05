@@ -56,7 +56,11 @@ test('saves two binders independently and marks the last opened on the shelf', a
     await pocket(page, 1, 1).waitFor();
     const empty = page.getByRole('button', { name: /^Page 1, slot \d+, empty$/ });
     assert.equal(await empty.count(), 9, 'the new binder has nine empty pockets on page 1');
-    assert.equal(await catalogue(page).count(), 0, 'the new binder has no catalogue target');
+    assert.equal(
+      await catalogue(page).getByRole('heading', { level: 2 }).first().textContent(),
+      'Add cards',
+      'the new binder has no catalogue target',
+    );
     await fileDarkMagician(page, 1, 1, 'SDY-006');
     await page.reload();
 
@@ -363,7 +367,6 @@ test('refuses to remove an occupied pocket and keeps its other copies by page an
   await withBinder(async (page) => {
     await makeBinder(page, 'Trades', { grid: '4', pages: '3' });
     await fileDarkMagician(page, 1, 16, 'LOB-EN005');
-    await closeCatalogue(page);
     await nextSpread(page).click();
     await fileDarkMagician(page, 3, 2, 'SDY-006');
     await pocket(page, 3, 2, 'Dark Magician').click();
@@ -414,7 +417,6 @@ test('lays out and files 4×4 pockets beside the catalogue and on a narrow scree
   await withBinder(async (page) => {
     await makeBinder(page, 'Trades', { grid: '4', pages: '1' });
     await page.setViewportSize({ width: 995, height: 900 });
-    await page.getByRole('button', { name: 'Add cards' }).click();
     await page.locator('.catalogue--sheet').waitFor();
 
     await page.setViewportSize({ width: 996, height: 900 });
@@ -432,7 +434,6 @@ test('lays out and files 4×4 pockets beside the catalogue and on a narrow scree
       'the catalogue overlaps the spread vertically',
     );
     await fileDarkMagician(page, 1, 1, 'LOB-EN005');
-    await closeCatalogue(page);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await fileDarkMagician(page, 1, 2, 'SDY-006');
@@ -441,7 +442,6 @@ test('lays out and files 4×4 pockets beside the catalogue and on a narrow scree
     t.diagnostic(
       `Pocket widths: ${desktopPocket.width}px at 996px desktop, ${narrowPocket.width}px at 390px mobile`,
     );
-    await closeCatalogue(page);
     await showPrinting(page, 1, 2, 'SDY-006');
   });
 });
@@ -451,8 +451,6 @@ test('keeps the catalogue below a dense binder when a scrollbar takes up room', 
     async (page) => {
       await page.setViewportSize({ width: 996, height: 350 });
       await makeBinder(page, 'Showcase', { grid: '4', pages: '3' });
-
-      await page.getByRole('button', { name: 'Add cards' }).click();
 
       await page.locator('.catalogue--sheet').waitFor();
       assert.ok(
@@ -476,10 +474,11 @@ const sheetViewports = [
   { width: 390, height: 844 },
 ];
 
-test('keeps a 3×3 spread one size and centred beside the catalogue', async (t) => {
+test('keeps a 3×3 spread one size at rest and while selecting, and centred beside the catalogue', async (t) => {
   await withBinder(async (page) => {
+    await fileDarkMagician(page, 1, 1, 'LOB-EN005');
     for (const viewport of besideViewports) {
-      const sizes = await spreadClosedAndOpen(page, viewport, 'beside');
+      const sizes = await spreadAtRestAndSelecting(page, viewport, 'beside');
 
       t.diagnostic(describeSpreadSizes(sizes));
       expectFittedBesideCatalogue(sizes);
@@ -487,11 +486,12 @@ test('keeps a 3×3 spread one size and centred beside the catalogue', async (t) 
   });
 });
 
-test('keeps a 3×3 spread one size and centred beside the catalogue with classic scrollbars', async (t) => {
+test('keeps a 3×3 spread one size at rest and while selecting, and centred beside the catalogue with classic scrollbars', async (t) => {
   await withBinder(
     async (page) => {
+      await fileDarkMagician(page, 1, 1, 'LOB-EN005');
       for (const viewport of [besideViewports[1], besideViewports[3]]) {
-        const sizes = await spreadClosedAndOpen(page, viewport, 'beside');
+        const sizes = await spreadAtRestAndSelecting(page, viewport, 'beside');
 
         t.diagnostic(describeSpreadSizes(sizes));
         expectFittedBesideCatalogue(sizes);
@@ -501,10 +501,11 @@ test('keeps a 3×3 spread one size and centred beside the catalogue with classic
   );
 });
 
-test('keeps a 3×3 spread one size over the catalogue sheet', async (t) => {
+test('keeps a 3×3 spread one size at rest and while selecting over the catalogue sheet', async (t) => {
   await withBinder(async (page) => {
+    await fileDarkMagician(page, 1, 1, 'LOB-EN005');
     for (const viewport of sheetViewports) {
-      const sizes = await spreadClosedAndOpen(page, viewport, 'sheet');
+      const sizes = await spreadAtRestAndSelecting(page, viewport, 'sheet');
 
       t.diagnostic(describeSpreadSizes(sizes));
       expectOneSize(sizes);
@@ -512,11 +513,12 @@ test('keeps a 3×3 spread one size over the catalogue sheet', async (t) => {
   });
 });
 
-test('keeps a 4×4 spread one size and centred beside the catalogue', async (t) => {
+test('keeps a 4×4 spread one size at rest and while selecting, and centred beside the catalogue', async (t) => {
   await withBinder(async (page) => {
     await makeBinder(page, 'Trades', { grid: '4', pages: '1' });
+    await fileDarkMagician(page, 1, 1, 'LOB-EN005');
 
-    const sizes = await spreadClosedAndOpen(page, { width: 1440, height: 900 }, 'beside');
+    const sizes = await spreadAtRestAndSelecting(page, { width: 1440, height: 900 }, 'beside');
 
     t.diagnostic(describeSpreadSizes(sizes));
     expectFittedBesideCatalogue(sizes);
@@ -598,8 +600,6 @@ async function removeDarkMagician(page, number, slot) {
 }
 
 const catalogue = (page) => page.getByRole('complementary', { name: 'Catalogue' });
-const closeCatalogue = (page) =>
-  catalogue(page).getByRole('button', { name: 'Close catalogue' }).click();
 
 function pocket(page, pageNumber, slot, card) {
   return page.getByRole('button', {
@@ -611,6 +611,9 @@ function pocket(page, pageNumber, slot, card) {
 async function fileDarkMagician(page, pageNumber, slot, printing) {
   await pocket(page, pageNumber, slot).click();
   const panel = catalogue(page);
+  // The catalogue stays open, so it may still show the card chosen last time.
+  const back = panel.getByRole('button', { name: 'Back to results' });
+  if (await back.isVisible()) await back.click();
   await panel.getByRole('searchbox', { name: 'Search cards and sets' }).fill('Dark Magician');
   await panel.getByRole('button', { name: /Dark Magician/ }).click();
   await panel.getByRole('button', { name: new RegExp(printing) }).click();
@@ -733,70 +736,76 @@ async function withBinder(
   }
 }
 
-async function spreadClosedAndOpen(page, viewport, mode) {
+/**
+ * Measures the spread at `viewport` with the catalogue as a `mode` panel, first at rest and then while selecting, which
+ * dims the panel; also the binder's column, the page's scroll and the panel at rest. Ends the selection afterwards.
+ */
+async function spreadAtRestAndSelecting(page, viewport, mode) {
   await page.setViewportSize(viewport);
+  await page.locator(`.catalogue--${mode}`).waitFor();
   await nextFrames(page);
-  const desk = await page.getByRole('main').boundingBox();
-  const closed = await page.getByTestId('spread').boundingBox();
-  const closedPage = await page.evaluate(() => ({
+  const column = await page.locator('.desk__main').boundingBox();
+  const rest = await page.getByTestId('spread').boundingBox();
+  const restPage = await page.evaluate(() => ({
     scrollHeight: document.documentElement.scrollHeight,
     clientHeight: document.documentElement.clientHeight,
   }));
-  await page.getByRole('button', { name: 'Add cards' }).click();
-  await page.locator(`.catalogue--${mode}`).waitFor();
-  await nextFrames(page);
-  const open = await page.getByTestId('spread').boundingBox();
   const panel = await catalogue(page).boundingBox();
-  await closeCatalogue(page);
-  return { viewport, mode, desk, closed, closedPage, open, panel };
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await page.locator('.catalogue__body[inert]').waitFor();
+  await nextFrames(page);
+  const selecting = await page.getByTestId('spread').boundingBox();
+  await page.keyboard.press('Escape');
+  await page.locator('.catalogue__body[inert]').waitFor({ state: 'detached' });
+  return { viewport, mode, column, rest, restPage, selecting, panel };
 }
 
-function describeSpreadSizes({ viewport, mode, closed, closedPage, open }) {
+function describeSpreadSizes({ viewport, mode, rest, restPage, selecting }) {
   const size = (box) => `${Math.round(box.width)}x${Math.round(box.height)}`;
   return (
-    `${viewport.width}x${viewport.height} closed ${size(closed)} ` +
-    `(page ${closedPage.scrollHeight}/${closedPage.clientHeight}px tall), open (${mode}) ${size(open)}`
+    `${viewport.width}x${viewport.height} (${mode}) at rest ${size(rest)} ` +
+    `(page ${restPage.scrollHeight}/${restPage.clientHeight}px tall), selecting ${size(selecting)}`
   );
 }
 
-/** The spread keeps one size, fits the window beside the catalogue, and is centred with the panel closed. */
+/** The spread keeps one size, fits the window beside the catalogue, and is centred in its column. */
 function expectFittedBesideCatalogue(sizes) {
   expectOneSize(sizes);
   expectFitsBesideCatalogue(sizes);
-  expectNoPageScrollWhenClosed(sizes);
+  expectNoPageScrollAtRest(sizes);
   expectCentred(sizes);
 }
 
-function expectOneSize({ viewport, closed, open }) {
+function expectOneSize({ viewport, rest, selecting }) {
   const at = `${viewport.width}x${viewport.height}`;
   assert.ok(
-    Math.abs(open.width - closed.width) <= 1 && Math.abs(open.height - closed.height) <= 1,
-    `the spread is one size at ${at}, observed ${closed.width}x${closed.height} closed and ${open.width}x${open.height} open`,
+    Math.abs(selecting.width - rest.width) <= 1 && Math.abs(selecting.height - rest.height) <= 1,
+    `the spread is one size at ${at}, observed ${rest.width}x${rest.height} at rest and ${selecting.width}x${selecting.height} while selecting`,
   );
 }
 
-function expectFitsBesideCatalogue({ viewport, open, panel }) {
-  const bottom = open.y + open.height;
-  const right = open.x + open.width;
+function expectFitsBesideCatalogue({ viewport, rest, panel }) {
+  const bottom = rest.y + rest.height;
+  const right = rest.x + rest.width;
   assert.ok(
     bottom <= viewport.height && right <= panel.x,
-    `the open spread fits the ${viewport.width}x${viewport.height} window left of the catalogue, observed bottom ${bottom}px and right ${right}px with the catalogue at ${panel.x}px`,
+    `the spread fits the ${viewport.width}x${viewport.height} window left of the catalogue, observed bottom ${bottom}px and right ${right}px with the catalogue at ${panel.x}px`,
   );
 }
 
-function expectNoPageScrollWhenClosed({ viewport, closedPage }) {
+function expectNoPageScrollAtRest({ viewport, restPage }) {
   assert.ok(
-    closedPage.scrollHeight <= closedPage.clientHeight,
-    `the page does not scroll with the catalogue closed at ${viewport.width}x${viewport.height}, observed ${closedPage.scrollHeight}px of content in ${closedPage.clientHeight}px`,
+    restPage.scrollHeight <= restPage.clientHeight,
+    `the page does not scroll beside the catalogue at ${viewport.width}x${viewport.height}, observed ${restPage.scrollHeight}px of content in ${restPage.clientHeight}px`,
   );
 }
 
-function expectCentred({ viewport, desk, closed }) {
-  const left = closed.x - desk.x;
-  const right = desk.x + desk.width - (closed.x + closed.width);
+function expectCentred({ viewport, column, rest }) {
+  const left = rest.x - column.x;
+  const right = column.x + column.width - (rest.x + rest.width);
   assert.ok(
     Math.abs(left - right) <= 1,
-    `the closed spread is centred in the desk at ${viewport.width}x${viewport.height}, observed ${left}px left and ${right}px right`,
+    `the spread is centred in the binder's column at ${viewport.width}x${viewport.height}, observed ${left}px left and ${right}px right`,
   );
 }
 

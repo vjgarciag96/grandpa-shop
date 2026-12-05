@@ -191,21 +191,19 @@ describe('Ctrl+Z', () => {
     expect(document.activeElement).toBe(within(bar).getByRole('button', { name: 'Done' }));
   });
 
-  it('moves focus to Add cards when it empties the binder while Select had focus', async () => {
+  it("moves focus to the binder's name when it empties the binder while Select had focus", async () => {
     const { user } = openApp();
     await placeDarkMagician(user);
-    await user.click(screen.getByRole('button', { name: 'Close catalogue' }));
     screen.getByRole('button', { name: 'Select' }).focus();
 
     await pressCtrlZ(user);
 
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Add cards/ }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Binder 1' }));
   });
 
   it('leaves focus on a control that is still there to use', async () => {
     const { user } = openApp();
     await placeDarkMagician(user);
-    await user.click(screen.getByRole('button', { name: 'Close catalogue' }));
     screen.getByRole('button', { name: 'Next spread' }).focus();
 
     await pressCtrlZ(user);
