@@ -367,7 +367,7 @@ body {
   flex-wrap: nowrap;
 }
 
-/* Add cards and Select stay side by side wherever the head puts them. */
+/* Select keeps its own size wherever the head puts it. */
 .desk__start {
   display: flex;
   flex: none;
@@ -472,7 +472,7 @@ body {
 
 /*
  * Where the desk is too narrow for one row, the head takes two rows of controls: Back to shelf, the binder's name over
- * the spread's position, Undo, and Binder settings; then Add cards and Select, and the turn controls at the end, under
+ * the spread's position, Undo, and Binder settings; then Select, and the turn controls at the end, under
  * Undo and Binder settings. Each control takes its own cell of one grid, and the second row never wraps. The fourth
  * column is empty at rest; while selecting, Undo moves into it, left of the turn controls.
  */
@@ -1371,26 +1371,17 @@ html:has(.dialog-backdrop) {
 }
 
 /*
- * Wherever the panel can sit beside the binder, the desk keeps the column it has beside the panel, so
- * opening or closing the panel never resizes the binder or rewraps the desk head above it. With the
- * panel closed, that column is centred.
+ * Wherever the panel can sit beside the binder, it does, in a column of its own: the binder takes the rest of the
+ * width, and starting or ending a selection, which only dims the panel, never resizes it.
  */
 .desk--wide {
   --desk-gap: calc(var(--space-slot) * 3);
   max-width: none;
   padding-block: 0 calc(var(--space-slot) * 2);
-}
-
-.desk--wide.desk--panel-open {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--panel-width);
   align-items: start;
   gap: var(--desk-gap);
-}
-
-.desk--wide:not(.desk--panel-open) .desk__main {
-  width: calc(100% - var(--panel-width) - var(--desk-gap));
-  margin-inline: auto;
 }
 
 /*
@@ -1432,8 +1423,14 @@ html:has(.dialog-backdrop) {
   margin-inline: auto;
 }
 
-.desk--panel-open:not(.desk--wide) {
+/* The sheet covers the foot of the desk, so the desk scrolls far enough to lift every pocket above it. */
+.desk:not(.desk--wide) {
   padding-bottom: calc(var(--sheet-height) + var(--space-slot) * 2);
+}
+
+/* A pocket reached with the keyboard scrolls clear of the sheet, not under it. */
+html:has(.desk:not(.desk--wide)) {
+  scroll-padding-bottom: calc(var(--sheet-height) + var(--space-slot) * 2);
 }
 
 .catalogue {
@@ -1442,6 +1439,17 @@ html:has(.dialog-backdrop) {
   min-height: 0;
   overflow: hidden;
   background: var(--color-surface-container);
+}
+
+.catalogue__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.catalogue__body[inert] {
+  opacity: var(--idle-panel-opacity);
 }
 
 .catalogue--beside {

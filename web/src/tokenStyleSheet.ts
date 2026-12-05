@@ -55,6 +55,7 @@ export function tokenStyleSheet(tokens: Tokens): string {
     '--sheet-height': `${layout.sheetHeightPercent}dvh`,
     '--drag-ghost-opacity': String(layout.dragGhostOpacity),
     '--drag-ghost-removing-opacity': String(layout.dragGhostRemovingOpacity),
+    '--idle-panel-opacity': String(layout.idlePanelOpacity),
     '--page-flip': `${motion.pageFlipMs}ms`,
     '--easing': motion.easing,
   };

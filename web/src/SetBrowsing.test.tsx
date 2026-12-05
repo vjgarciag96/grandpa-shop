@@ -14,7 +14,6 @@ async function searchForSet(catalogue = fakeCatalogue().catalogue, query = 'lege
   render(<App catalogue={catalogue} />);
   openFirstBinder();
   const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Add cards' }));
   await user.type(screen.getByRole('searchbox', { name: 'Search cards and sets' }), query);
   return user;
 }

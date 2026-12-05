@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
@@ -143,7 +143,11 @@ describe('turning the binder', () => {
     fireEvent.pointerUp(slot, { clientX: 300, clientY: 200, isPrimary: true });
     fireEvent.click(slot, { detail: 1 });
 
-    expect(screen.queryByRole('complementary', { name: 'Catalogue' })).toBeNull();
+    expect(
+      within(screen.getByRole('complementary', { name: 'Catalogue' })).getByRole('heading', {
+        level: 2,
+      }).textContent,
+    ).toBe('Add cards');
   });
 
   it('fills a slot on the page it turned to', async () => {

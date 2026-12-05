@@ -10,7 +10,6 @@ const laptop = { width: 1440, height: 900 };
 /** Places all 85 printings of The Lost Millennium in Binder 1, closes the catalogue, and starts selecting. */
 async function selectWithAllLostMillennium(page) {
   await placeAllLostMillennium(page);
-  await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   await selectionBar(page).waitFor();
 }

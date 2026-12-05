@@ -453,22 +453,6 @@ describe('dragging a printing onto a slot', () => {
     expect(slot('Page 1, slot 2: Dark Magician')).toBeTruthy();
   });
 
-  it('drops nothing when the catalogue closes during a drag', async () => {
-    const user = await openDarkMagicianAt(1200);
-    const row = printing(/SDY-006/);
-    press(row);
-    moveOnto(slot('Page 1, slot 2, empty'));
-
-    screen.getByRole('button', { name: 'Close catalogue' }).focus();
-    await user.keyboard('{Enter}');
-    fireEvent.pointerUp(window, {
-      pointerId: 1,
-      ...pointAt(slot('Page 1, slot 2, empty')),
-    });
-
-    expect(slot('Page 1, slot 2, empty')).toBeTruthy();
-  });
-
   it('treats a press that moves less than the drag distance as a tap', async () => {
     await openDarkMagicianAt(1200);
     const row = printing(/SDY-006/);
@@ -491,6 +475,22 @@ describe('dragging a printing onto a slot', () => {
     moveOnto(slot('Page 1, slot 2, empty'));
     expect(document.querySelector('.drag-ghost')).toBeNull();
 
+    fireEvent.pointerUp(window, {
+      pointerId: 1,
+      ...pointAt(slot('Page 1, slot 2, empty')),
+    });
+
+    expect(slot('Page 1, slot 2, empty')).toBeTruthy();
+  });
+
+  it('places nothing while selecting', async () => {
+    saveBinderWith({ 0: savedPotOfGreed });
+    const user = await openDarkMagicianAt(1200);
+    const row = printing(/SDY-006/);
+    await user.click(screen.getByRole('button', { name: 'Select' }));
+
+    press(row);
+    moveOnto(slot('Page 1, slot 2, empty'));
     fireEvent.pointerUp(window, {
       pointerId: 1,
       ...pointAt(slot('Page 1, slot 2, empty')),
@@ -830,8 +830,7 @@ function openSavedBinder(copies: Record<number, unknown>) {
 
 describe('moving a filed copy', () => {
   it('starts the card over the pocket it was pressed in', async () => {
-    const user = await fileDarkMagician();
-    await user.click(slot('Close catalogue'));
+    await fileDarkMagician();
     pressAt(slot('Page 1, slot 1: Dark Magician'), 130, 150);
 
     moveTo(180, 150);
@@ -899,10 +898,9 @@ describe('moving a filed copy', () => {
 
   // The card spans x 210–310 and y 200–346: 46px of slot 2, and 90px of slot 5 of which 44px shows above the sheet.
   // With the sheet's top at y 260.4, slot 5 shows a 4.4px strip. The card at (260, 323) covers only that strip.
-  it('swaps nothing with a filed copy showing only a sliver above the bottom sheet', async () => {
+  it('swaps nothing with a filed copy showing only a sliver above the bottom sheet', () => {
     saveBinderWith({ 0: savedDarkMagician, 4: savedPotOfGreed });
-    const { user } = openApp(959);
-    await user.click(screen.getByRole('button', { name: 'Add cards' }));
+    openApp(959);
     layout.place(screen.getByRole('complementary', { name: 'Catalogue' }), {
       left: 0,
       top: 260.4,
@@ -950,7 +948,6 @@ describe('moving a filed copy', () => {
 
   it('opens the copy on the first mouse click after a touch swipe without a click', async () => {
     const user = await fileDarkMagician();
-    await user.click(slot('Close catalogue'));
     const source = slot('Page 1, slot 1: Dark Magician');
     fireEvent.pointerDown(source, {
       pointerId: 2,
@@ -973,8 +970,7 @@ describe('moving a filed copy', () => {
   });
 
   it('does not drag a copy pressed and moved by touch', async () => {
-    const user = await fileDarkMagician();
-    await user.click(slot('Close catalogue'));
+    await fileDarkMagician();
     const source = slot('Page 1, slot 1: Dark Magician');
     const target = slot('Page 1, slot 2, empty');
 
@@ -1004,7 +1000,6 @@ describe('moving a filed copy', () => {
     await user.click(source);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Condition' }), 'Lightly Played');
     await user.click(slot('Close'));
-    await user.click(slot('Close catalogue'));
     const target = slot('Page 1, slot 3, empty');
 
     dragCopy(source, target);
@@ -1012,7 +1007,7 @@ describe('moving a filed copy', () => {
 
     expect(source.getAttribute('aria-label')).toBe('Page 1, slot 1, empty');
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('status').textContent?.trim()).toBe('Moved SDY-006 to page 1, slot 3.');
+    expect(binderAnnouncement()).toBe('Moved SDY-006 to page 1, slot 3.');
     await user.click(slot('Page 1, slot 3: Dark Magician'));
     expect(
       within(screen.getByRole('list', { name: 'Printing' })).getByText('SDY-006'),
@@ -1024,7 +1019,6 @@ describe('moving a filed copy', () => {
 
   it('swaps two filed copies with their printings and conditions', async () => {
     const user = await fileTwoDarkMagicians();
-    await user.click(slot('Close catalogue'));
     const source = slot('Page 1, slot 1: Dark Magician');
     const occupied = slot('Page 1, slot 2: Dark Magician');
 
@@ -1086,8 +1080,7 @@ describe('moving a filed copy', () => {
   });
 
   it('outlines the filled pocket under the pointer', async () => {
-    const user = await fileTwoDarkMagicians();
-    await user.click(slot('Close catalogue'));
+    await fileTwoDarkMagicians();
     const occupied = slot('Page 1, slot 2: Dark Magician');
 
     dragCopy(slot('Page 1, slot 1: Dark Magician'), occupied);
@@ -1099,7 +1092,6 @@ describe('moving a filed copy', () => {
     const user = await fileTwoDarkMagicians();
     await user.click(slot('Page 1, slot 3, empty'));
     await user.click(printing(/SDY-006/));
-    await user.click(slot('Close catalogue'));
 
     dragCopy(slot('Page 1, slot 1: Dark Magician'), slot('Page 1, slot 2: Dark Magician'));
 
@@ -1107,8 +1099,7 @@ describe('moving a filed copy', () => {
   });
 
   it('never outlines the pocket the copy is dragged from', async () => {
-    const user = await fileTwoDarkMagicians();
-    await user.click(slot('Close catalogue'));
+    await fileTwoDarkMagicians();
     const source = slot('Page 1, slot 1: Dark Magician');
 
     dragCopy(source, source);
@@ -1225,7 +1216,6 @@ describe('moving a filed copy', () => {
     const user = await fileDarkMagician();
     await user.click(slot('Page 1, slot 3, empty'));
     await user.click(printing(/LOB-EN005/));
-    await user.click(slot('Close catalogue'));
     const source = slot('Page 1, slot 1: Dark Magician');
     const target = slot('Page 1, slot 2, empty');
     dragCopy(source, target);

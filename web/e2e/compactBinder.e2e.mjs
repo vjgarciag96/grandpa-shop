@@ -23,7 +23,6 @@ const compacted = [9, 9, 9, 9, 9, 9, 9, 9, 9, 2, ...Array(30).fill(0)];
 test('compacts Lost Millennium after two copies are cleared and keeps it after a reload', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeAllLostMillennium(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
     await clearTlmEn005AndTlmEn010(page);
     const before = await everyPage(page);
 
@@ -70,7 +69,6 @@ test('compacts Lost Millennium after two copies are cleared and keeps it after a
 test('Undo puts back the two gaps after compacting Lost Millennium', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeAllLostMillennium(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
     await clearTlmEn005AndTlmEn010(page);
     await page.getByRole('button', { name: 'Binder settings', exact: true }).click();
     await page

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import App from './App';
@@ -33,8 +33,7 @@ async function searchFromFirstSlot(user: User, query: string) {
   await search(user, query);
 }
 
-async function holdFromAddCards(user: User, setCode: RegExp) {
-  await user.click(screen.getByRole('button', { name: 'Add cards' }));
+async function holdPrinting(user: User, setCode: RegExp) {
   await openCard(user, 'dark', /Dark Magician/);
   await user.click(screen.getByRole('button', { name: setCode }));
 }
@@ -50,10 +49,39 @@ describe('the binder spread', () => {
     );
   });
 
-  it('starts with the catalogue panel closed', () => {
+  it('opens with the catalogue panel beside it', () => {
     renderApp();
 
-    expect(screen.queryByRole('complementary', { name: 'Catalogue' })).toBe(null);
+    expect(screen.queryByRole('complementary', { name: 'Catalogue' })).not.toBe(null);
+  });
+
+  it('offers no Add cards or Close catalogue button', () => {
+    renderApp();
+
+    expect([
+      screen.queryByRole('button', { name: 'Add cards' }),
+      screen.queryByRole('button', { name: 'Close catalogue' }),
+    ]).toEqual([null, null]);
+  });
+
+  it("gives focus to the binder's name when it opens", () => {
+    renderApp();
+
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Binder 1' }));
+  });
+
+  // Even a passing focus on the search would raise a phone's keyboard over the binder.
+  it('never moves focus through the catalogue search while it opens', () => {
+    render(<App catalogue={fakeCatalogue().catalogue} />);
+    const focused: string[] = [];
+    const recordFocus = (event: FocusEvent) =>
+      focused.push((event.target as HTMLElement).getAttribute('type') ?? '');
+    document.addEventListener('focusin', recordFocus);
+
+    openFirstBinder();
+    document.removeEventListener('focusin', recordFocus);
+
+    expect(focused).not.toContain('search');
   });
 });
 
@@ -118,18 +146,22 @@ describe('adding a card to a target slot', () => {
 });
 
 describe('picking up a printing and placing it', () => {
-  it('opens the catalogue panel with no target from Add cards', async () => {
-    const user = renderApp();
-
-    await user.click(screen.getByRole('button', { name: 'Add cards' }));
+  it('titles the catalogue panel Add cards while nothing is aimed', () => {
+    renderApp();
 
     expect(panelTitle()).toBe('Add cards');
+  });
+
+  it('offers no button in the catalogue panel while nothing is aimed or searched', () => {
+    renderApp();
+
+    expect(within(panel()).queryAllByRole('button')).toEqual([]);
   });
 
   it('holds the chosen printing when no slot is targeted', async () => {
     const user = renderApp();
 
-    await holdFromAddCards(user, /LOB-EN005/);
+    await holdPrinting(user, /LOB-EN005/);
 
     expect([
       panelTitle(),
@@ -139,7 +171,7 @@ describe('picking up a printing and placing it', () => {
 
   it('places the held printing in the empty slot tapped next', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /LOB-EN005/);
+    await holdPrinting(user, /LOB-EN005/);
 
     await user.click(slot('Page 1, slot 2, empty'));
 
@@ -148,7 +180,7 @@ describe('picking up a printing and placing it', () => {
 
   it('puts the printing down once it is placed', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /LOB-EN005/);
+    await holdPrinting(user, /LOB-EN005/);
 
     await user.click(slot('Page 1, slot 2, empty'));
 
@@ -157,7 +189,6 @@ describe('picking up a printing and placing it', () => {
 
   it('places with the keyboard alone', async () => {
     const user = renderApp();
-    await user.click(screen.getByRole('button', { name: 'Add cards' }));
     await openCard(user, 'dark', /Dark Magician/);
     screen.getByRole('button', { name: /LOB-EN005/ }).focus();
     await user.keyboard('{Enter}');
@@ -170,7 +201,7 @@ describe('picking up a printing and placing it', () => {
 
   it('puts the printing down with Escape', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /LOB-EN005/);
+    await holdPrinting(user, /LOB-EN005/);
 
     await user.keyboard('{Escape}');
 
@@ -181,7 +212,7 @@ describe('picking up a printing and placing it', () => {
 
   it('puts the printing down when its row is chosen again', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /LOB-EN005/);
+    await holdPrinting(user, /LOB-EN005/);
 
     await user.click(screen.getByRole('button', { name: /LOB-EN005/ }));
 
@@ -190,7 +221,7 @@ describe('picking up a printing and placing it', () => {
 
   it('holds the other printing when another row is chosen', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /LOB-EN005/);
+    await holdPrinting(user, /LOB-EN005/);
 
     await user.click(screen.getByRole('button', { name: /SDY-006/ }));
 
@@ -199,7 +230,7 @@ describe('picking up a printing and placing it', () => {
 
   it('aims at an empty slot tapped after the printing is put down', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /LOB-EN005/);
+    await holdPrinting(user, /LOB-EN005/);
     await user.keyboard('{Escape}');
 
     await user.click(slot('Page 1, slot 2, empty'));
@@ -212,7 +243,7 @@ describe('picking up a printing and placing it', () => {
 
   it('refuses a filled slot and keeps holding', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /LOB-EN005/);
+    await holdPrinting(user, /LOB-EN005/);
     await user.click(slot('Page 1, slot 1, empty'));
     await user.click(screen.getByRole('button', { name: /SDY-006/ }));
 
@@ -225,19 +256,26 @@ describe('picking up a printing and placing it', () => {
     ]);
   });
 
-  it('drops what it held when the panel closes', async () => {
+  it('offers Put down while a printing is held', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /LOB-EN005/);
 
-    await user.click(within(panel()).getByRole('button', { name: 'Close catalogue' }));
-    await user.click(screen.getByRole('button', { name: 'Add cards' }));
+    await holdPrinting(user, /LOB-EN005/);
+
+    expect(within(panel()).queryByRole('button', { name: 'Put down' })).not.toBe(null);
+  });
+
+  it('puts the printing down with Put down', async () => {
+    const user = renderApp();
+    await holdPrinting(user, /LOB-EN005/);
+
+    await user.click(within(panel()).getByRole('button', { name: 'Put down' }));
 
     expect(panelTitle()).toBe('Add cards');
   });
 
   it('places the printing that was held, not another of the card', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /SDY-006/);
+    await holdPrinting(user, /SDY-006/);
     await user.click(slot('Page 1, slot 2, empty'));
 
     await user.click(slot('Page 1, slot 2: Dark Magician'));
@@ -249,7 +287,7 @@ describe('picking up a printing and placing it', () => {
 
   it('outlines every empty slot, and no filled one, while holding', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /LOB-EN005/);
+    await holdPrinting(user, /LOB-EN005/);
     await user.click(slot('Page 1, slot 1, empty'));
     await user.click(screen.getByRole('button', { name: /SDY-006/ }));
 
@@ -273,7 +311,7 @@ describe('picking up a printing and placing it', () => {
 
   it('says a filled slot is filled again when it is chosen twice', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /LOB-EN005/);
+    await holdPrinting(user, /LOB-EN005/);
     await user.click(slot('Page 1, slot 1, empty'));
     await user.click(screen.getByRole('button', { name: /SDY-006/ }));
     await user.click(slot('Page 1, slot 1: Dark Magician'));
@@ -290,7 +328,7 @@ describe('picking up a printing and placing it', () => {
 
   it('clears what it said with Escape', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /LOB-EN005/);
+    await holdPrinting(user, /LOB-EN005/);
     await user.click(slot('Page 1, slot 1, empty'));
 
     await user.keyboard('{Escape}');
@@ -298,38 +336,95 @@ describe('picking up a printing and placing it', () => {
     expect(status()?.trim()).toBe('');
   });
 
-  it('drops the target when Add cards is chosen', async () => {
+  it('drops the target with Stop adding and leaves the slot empty', async () => {
     const user = renderApp();
     await user.click(slot('Page 1, slot 3, empty'));
 
-    await user.click(screen.getByRole('button', { name: 'Add cards' }));
+    await user.click(within(panel()).getByRole('button', { name: 'Stop adding' }));
 
-    expect(panelTitle()).toBe('Add cards');
+    expect([panelTitle(), isAimed('Page 1, slot 3, empty')]).toEqual(['Add cards', false]);
   });
 
-  it('says nothing left over when the panel is opened again', async () => {
+  it('says nothing left over once the printing is put down', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /LOB-EN005/);
-    await user.click(slot('Page 1, slot 2, empty'));
+    await holdPrinting(user, /LOB-EN005/);
+    await user.click(slot('Page 1, slot 1, empty'));
+    await user.click(screen.getByRole('button', { name: /SDY-006/ }));
+    await user.click(slot('Page 1, slot 1: Dark Magician'));
 
-    await user.click(within(panel()).getByRole('button', { name: 'Close catalogue' }));
-    await user.click(screen.getByRole('button', { name: 'Add cards' }));
+    await user.click(within(panel()).getByRole('button', { name: 'Put down' }));
 
-    expect(status()).toBe('');
+    expect(status()?.trim()).toBe('');
   });
 
-  it('returns focus to Add cards when the panel closes', async () => {
+  it('offers Stop adding while a filed copy is being replaced', async () => {
     const user = renderApp();
-    await user.click(screen.getByRole('button', { name: 'Add cards' }));
+    await holdPrinting(user, /LOB-EN005/);
+    await user.click(slot('Page 1, slot 1, empty'));
+    await user.click(slot('Page 1, slot 1: Dark Magician'));
 
-    await user.click(within(panel()).getByRole('button', { name: 'Close catalogue' }));
+    await user.click(screen.getByRole('button', { name: 'Replace' }));
 
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add cards' }));
+    expect(within(panel()).queryByRole('button', { name: 'Stop adding' })).not.toBe(null);
+  });
+
+  it("moves focus to the panel's heading after Stop adding", async () => {
+    const user = renderApp();
+    await user.click(slot('Page 1, slot 3, empty'));
+
+    await user.click(within(panel()).getByRole('button', { name: 'Stop adding' }));
+
+    expect(document.activeElement).toBe(within(panel()).getByRole('heading', { level: 2 }));
+  });
+
+  it("moves focus to the panel's heading when Escape drops the target while Stop adding has focus", async () => {
+    const user = renderApp();
+    await user.click(slot('Page 1, slot 3, empty'));
+    within(panel()).getByRole('button', { name: 'Stop adding' }).focus();
+
+    await user.keyboard('{Escape}');
+
+    expect(document.activeElement).toBe(within(panel()).getByRole('heading', { level: 2 }));
+  });
+
+  // Safari does not focus a button when it is clicked.
+  it("moves focus to the panel's heading after a click on Stop adding that leaves focus where it was", async () => {
+    const user = renderApp();
+    await user.click(slot('Page 1, slot 3, empty'));
+
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Stop adding' }));
+
+    expect(document.activeElement).toBe(within(panel()).getByRole('heading', { level: 2 }));
+  });
+
+  it('leaves focus on the search when Escape drops the target', async () => {
+    const user = renderApp();
+    await user.click(slot('Page 1, slot 3, empty'));
+
+    await user.keyboard('{Escape}');
+
+    expect(document.activeElement).toBe(within(panel()).getByRole('searchbox'));
+  });
+
+  it("moves focus to the panel's heading when undo takes away the copy being replaced while Stop adding has focus", async () => {
+    const user = renderApp();
+    await holdPrinting(user, /LOB-EN005/);
+    await user.click(slot('Page 1, slot 1, empty'));
+    await user.click(slot('Page 1, slot 1: Dark Magician'));
+    await user.click(screen.getByRole('button', { name: 'Replace' }));
+    within(panel()).getByRole('button', { name: 'Stop adding' }).focus();
+
+    await user.keyboard('{Control>}z{/Control}');
+
+    expect([
+      within(panel()).queryByRole('button', { name: 'Stop adding' }),
+      document.activeElement,
+    ]).toEqual([null, within(panel()).getByRole('heading', { level: 2 })]);
   });
 
   it('turns the binder with the arrow keys while a printing row has focus', async () => {
     const user = renderApp();
-    await holdFromAddCards(user, /LOB-EN005/);
+    await holdPrinting(user, /LOB-EN005/);
 
     await user.keyboard('{ArrowRight}');
 

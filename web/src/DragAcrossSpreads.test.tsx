@@ -636,11 +636,9 @@ describe("a printing held at the binder's edge", () => {
  * Opens a binder holding Dark Magician SDY-006 in page 4, slot 1 on pages 4–5 at 959px with reduced motion, where the
  * catalogue is a bottom sheet whose top edge is at y 300.
  */
-async function openOnPages4And5UnderSheet() {
-  vi.useRealTimers();
+function openOnPages4And5UnderSheet() {
   saveBinderWith({ 27: savedPlayedSdyDarkMagician });
-  const { user } = openApp(959);
-  await user.click(screen.getByRole('button', { name: 'Add cards' }));
+  openApp(959);
   layout.place(screen.getByRole('complementary', { name: 'Catalogue' }), {
     left: 0,
     top: 300,
@@ -648,15 +646,14 @@ async function openOnPages4And5UnderSheet() {
     height: 468,
   });
   viewportWidth(959, true);
-  vi.useFakeTimers();
   turn('ArrowRight');
   turn('ArrowRight');
 }
 
 // The card spans y 277–423 at the pointer's y 350, so it still shows on page 4 above the sheet.
 describe("a held card at the binder's edge with the bottom sheet open", () => {
-  it('turns the spread from the part of the band above the sheet', async () => {
-    await openOnPages4And5UnderSheet();
+  it('turns the spread from the part of the band above the sheet', () => {
+    openOnPages4And5UnderSheet();
     pressAt(slot('Page 4, slot 1: Dark Magician'), 150, 173);
     moveTo(80, 250);
 
@@ -665,8 +662,8 @@ describe("a held card at the binder's edge with the bottom sheet open", () => {
     expect(position()).toBe('Pages 2–3');
   });
 
-  it('never turns the spread from over the sheet', async () => {
-    await openOnPages4And5UnderSheet();
+  it('never turns the spread from over the sheet', () => {
+    openOnPages4And5UnderSheet();
     pressAt(slot('Page 4, slot 1: Dark Magician'), 150, 173);
     moveTo(80, 350);
 

@@ -27,7 +27,6 @@ const schemes = {
 /** Fills Binder 1 with The Lost Millennium's 11 rares, closes the catalogue, and starts selecting. */
 async function selectWithElevenCopies(page) {
   await placeElevenRares(page);
-  await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   await selectionBar(page).waitFor();
 }
@@ -139,7 +138,6 @@ for (const [colorScheme, colours] of Object.entries(schemes)) {
 test('lays the selection bar over the first row of a 390×844 phone head, no taller than the head at rest', async (t) => {
   await withBuiltApp(phone, serveLostMillennium, async (page) => {
     await placeElevenRares(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
     await nextFrames(page);
     const resting = await box(page.locator('.desk .app-head'));
     const firstRow = await box(page.getByRole('button', { name: 'Back to shelf', exact: true }));

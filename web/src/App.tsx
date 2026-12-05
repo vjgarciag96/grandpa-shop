@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
   type Ref,
+  type RefObject,
 } from 'react';
 import { chooseSlot, choosePrinting, runStart, type Aim } from './aim';
 import { BinderSpread } from './BinderSpread';
@@ -268,7 +269,7 @@ type WorkspaceProps = {
   onUndo: () => void;
   catalogue: Catalogue;
   modalOpen: boolean;
-  nameHeading: Ref<HTMLHeadingElement>;
+  nameHeading: RefObject<HTMLHeadingElement | null>;
   settingsButton: Ref<HTMLButtonElement>;
   onBack: () => void;
   onSettings: () => void;
@@ -288,11 +289,9 @@ function BinderWorkspace({
   onSettings,
 }: WorkspaceProps) {
   const [detail, setDetail] = useState<SlotAddress | null>(null);
-  const [panelOpen, setPanelOpen] = useState(false);
   const [panelFocus, setPanelFocus] = useState(0);
   const [barDialog, setBarDialog] = useState<BarDialog | null>(null);
   const closeDetail = useCallback(() => setDetail(null), []);
-  const addCards = useRef<HTMLButtonElement>(null);
   const selectButton = useRef<HTMLButtonElement>(null);
   const selectionBar = useRef<HTMLDivElement>(null);
   const doneButton = useRef<HTMLButtonElement>(null);
@@ -349,16 +348,17 @@ function BinderWorkspace({
   const returnFocus = useFocusReturn(workspaceInert);
 
   const startSelectingFromTools = () => {
-    setPanelOpen(false);
     setBinderState((current) => startSelecting(current));
     returnFocus(() => selectionBar.current);
   };
 
   const endSelecting = useCallback(() => {
     setBinderState(stopSelecting);
-    // A clear can empty the binder and disable Select; Add cards is always there to take focus.
-    returnFocus(() => (selectButton.current?.disabled ? addCards.current : selectButton.current));
-  }, [setBinderState, returnFocus]);
+    // A clear can empty the binder and disable Select; the binder's name is always there to take focus.
+    returnFocus(() =>
+      selectButton.current?.disabled ? nameHeading.current : selectButton.current,
+    );
+  }, [setBinderState, returnFocus, nameHeading]);
 
   /** Asks before clearing the selection; `opener` gets focus back if the clear is cancelled. */
   const askToClear = useCallback((opener: Element | null) => {
@@ -393,12 +393,17 @@ function BinderWorkspace({
     closeBarDialog();
   };
 
+  /** Drops the target or the held printing, and the catalogue's last word with it. */
+  const dropAim = useCallback(() => {
+    setAim(null);
+    silenceCatalogue();
+  }, [setAim, silenceCatalogue]);
+
   useEffect(() => {
     if (workspaceInert) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setAim(null);
-        silenceCatalogue();
+        dropAim();
         if (selecting) endSelecting();
       }
       if (isTextField(event.target)) return;
@@ -420,8 +425,7 @@ function BinderWorkspace({
     selecting,
     selectedCount,
     turnSpread,
-    setAim,
-    silenceCatalogue,
+    dropAim,
     endSelecting,
     askToClear,
     setBinderState,
@@ -433,23 +437,16 @@ function BinderWorkspace({
       announcement: announced(current.announcement, text),
     }));
 
-  const openPanel = (nextAim: Aim | null) => {
-    setPanelOpen(true);
+  /** Aims at a pocket from the binder and moves focus into the catalogue to choose what goes there. */
+  const aimFromBinder = (nextAim: Aim) => {
     setAim(nextAim);
     setPanelFocus((count) => count + 1);
-  };
-
-  const closePanel = () => {
-    setPanelOpen(false);
-    setAim(null);
-    silenceCatalogue();
-    addCards.current?.focus();
   };
 
   const fileCopy = (address: SlotAddress, card: Card, printing: Printing) =>
     setBinderState((current) => placeAt(current, address, card, printing));
 
-  const canDragPrinting = panelOpen && beside && !workspaceInert;
+  const canDragPrinting = beside && !workspaceInert && !selecting;
   const canMoveCopy = !workspaceInert && !selecting;
   const turning = turn !== null;
 
@@ -500,16 +497,16 @@ function BinderWorkspace({
   );
   /**
    * Takes back the last change, except while a press or drag is held or a page turns. A focused control the change back disables, such as Select
-   * page for a page left empty, hands focus to Done while selecting and to Add cards otherwise.
+   * page for a page left empty, hands focus to Done while selecting and to the binder's name otherwise.
    */
   const undo = useCallback(() => {
     if (drag !== null || turn !== null || pressing()) return;
     const focused = document.activeElement;
     onUndo();
     returnFocus(() =>
-      focused?.matches(':disabled') ? (selecting ? doneButton.current : addCards.current) : null,
+      focused?.matches(':disabled') ? (selecting ? doneButton.current : nameHeading.current) : null,
     );
-  }, [drag, turn, pressing, onUndo, returnFocus, selecting]);
+  }, [drag, turn, pressing, onUndo, returnFocus, selecting, nameHeading]);
 
   // Ctrl+Z in a text field is the field's own undo. An open dialog, detail, or confirmation makes the workspace inert.
   useEffect(() => {
@@ -535,7 +532,6 @@ function BinderWorkspace({
     const filled = slotAt(binder, address) !== null;
     switch (selectionPress(selecting, filled, modifier).kind) {
       case 'start':
-        setPanelOpen(false);
         return setBinderState((current) => startSelecting(current, address));
       case 'toggle':
         return setBinderState((current) => toggleSelected(current, address));
@@ -554,7 +550,7 @@ function BinderWorkspace({
         returnFocus(() => button);
         return setDetail(address);
       case 'target':
-        return openPanel({ kind: 'target', address });
+        return aimFromBinder({ kind: 'target', address });
     }
   };
 
@@ -577,7 +573,7 @@ function BinderWorkspace({
   };
 
   const copy = detail && slotAt(binder, detail);
-  const deskLayout = `${beside ? ' desk--wide' : ''}${panelOpen ? ' desk--panel-open' : ''}`;
+  const deskLayout = beside ? ' desk--wide' : '';
 
   return (
     <>
@@ -617,14 +613,6 @@ function BinderWorkspace({
                     <GearIcon />
                   </button>
                   <div className="desk__start">
-                    <button
-                      ref={addCards}
-                      type="button"
-                      className="control control--filled"
-                      onClick={() => openPanel(null)}
-                    >
-                      <span aria-hidden="true">+</span> {text.binder.addCards}
-                    </button>
                     <button
                       ref={selectButton}
                       type="button"
@@ -712,25 +700,24 @@ function BinderWorkspace({
             </div>
           </div>
         </div>
-        {panelOpen && (
-          <CataloguePanel
-            catalogue={catalogue}
-            aim={shownAim}
-            replacing={aim?.kind === 'target' ? slotAt(binder, aim.address) : null}
-            announcement={announcement}
-            beside={beside}
-            inert={workspaceInert}
-            focusRequest={panelFocus}
-            onPrintingPress={
-              canDragPrinting
-                ? (card, printing, event) => startDrag({ kind: 'printing', card, printing }, event)
-                : undefined
-            }
-            onChoose={onPrinting}
-            onPlaceAll={placeListed}
-            onClose={closePanel}
-          />
-        )}
+        <CataloguePanel
+          catalogue={catalogue}
+          aim={shownAim}
+          replacing={aim?.kind === 'target' ? slotAt(binder, aim.address) : null}
+          announcement={announcement}
+          beside={beside}
+          inert={workspaceInert}
+          idle={selecting}
+          focusRequest={panelFocus}
+          onPrintingPress={
+            canDragPrinting
+              ? (card, printing, event) => startDrag({ kind: 'printing', card, printing }, event)
+              : undefined
+          }
+          onChoose={onPrinting}
+          onPlaceAll={placeListed}
+          onDrop={dropAim}
+        />
         <LiveRegion className="binder__announcement" announcement={moveAnnouncement} />
         {drag?.ghost && origin && (
           <img
@@ -759,7 +746,7 @@ function BinderWorkspace({
             onReplace={() => {
               returnFocus(null);
               setDetail(null);
-              openPanel({ kind: 'target', address: detail });
+              aimFromBinder({ kind: 'target', address: detail });
             }}
             onRemove={() => {
               setBinderState((current) => removeAt(current, detail, copy));

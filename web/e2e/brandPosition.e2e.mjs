@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 import { withBuiltApp } from './builtSite.mjs';
-import { placeElevenRares, serveLostMillennium } from './lostMillennium.mjs';
+import { placeElevenRaresInOpenBinder, serveLostMillennium } from './lostMillennium.mjs';
 import { selectionBar } from './selectionBar.mjs';
-import { nextFrames } from './desk.mjs';
+import { nextFrames, openBinder1 } from './desk.mjs';
 
 /*
- * The Grandpa Shop brand, measured in 16 runs: the shelf (S), Binder 1 at rest (D), with the catalogue open (DP), and
- * while selecting copies (DS), each in four windows. 1440 and 1024 put the catalogue beside the binder; 390 and 320 put
- * it in a bottom sheet.
+ * The Grandpa Shop brand, measured in 16 runs: the shelf (S), Binder 1 just opened with the catalogue at rest (D), with
+ * a set's printings placed from the catalogue (DP), and while selecting copies (DS), each in four windows. 1440 and
+ * 1024 put the catalogue beside the binder; 390 and 320 put it in a bottom sheet.
  */
 const windows = [
   { width: 1440, height: 900 },
@@ -17,7 +17,7 @@ const windows = [
   { width: 320, height: 640 },
 ];
 
-/** Every run's measures, in the order S, DP, D, DS for each window. */
+/** Every run's measures, in the order S, D, DP, DS for each window. */
 const runs = [];
 
 before(async () => {
@@ -27,12 +27,11 @@ before(async () => {
       await page.getByRole('list', { name: 'Binder shelf' }).waitFor();
       runs.push({ id: `S ${at}`, ...(await measure(page)) });
 
-      await placeElevenRares(page);
-      runs.push({ id: `DP ${at}`, ...(await measure(page)) });
-
-      await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
-      await page.getByRole('complementary', { name: 'Catalogue' }).waitFor({ state: 'detached' });
+      await openBinder1(page);
       runs.push({ id: `D ${at}`, ...(await measure(page)) });
+
+      await placeElevenRaresInOpenBinder(page);
+      runs.push({ id: `DP ${at}`, ...(await measure(page)) });
 
       await page.getByRole('button', { name: 'Select', exact: true }).click();
       await selectionBar(page).waitFor();
@@ -218,17 +217,17 @@ test('keeps the desk brand the one button named Grandpa Shop inside the level-1 
   assert.deepEqual(
     homes,
     {
-      'DP 1440×900': 1,
       'D 1440×900': 1,
+      'DP 1440×900': 1,
       'DS 1440×900': 1,
-      'DP 1024×768': 1,
       'D 1024×768': 1,
+      'DP 1024×768': 1,
       'DS 1024×768': 1,
-      'DP 390×844': 1,
       'D 390×844': 1,
+      'DP 390×844': 1,
       'DS 390×844': 1,
-      'DP 320×640': 1,
       'D 320×640': 1,
+      'DP 320×640': 1,
       'DS 320×640': 1,
     },
     'one level-1 heading holds one button named Grandpa Shop',

@@ -79,7 +79,6 @@ async function pages1And10(page) {
 test('sorts all 85 copies of Binder 1 Trap first and keeps the order after a reload', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeAllLostMillennium(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
     await openSortOfEveryCopy(page);
     const moveTrapUp = sortDialog(page).getByRole('button', { name: 'Move Trap up', exact: true });
     for (let press = 0; press < 9; press++) await moveTrapUp.click();

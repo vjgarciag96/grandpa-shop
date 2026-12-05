@@ -18,7 +18,6 @@ const movedUp = [9, 9, 9, 9, 9, 9, 9, 4, ...Array(32).fill(0)];
 test('moves pages 3–10 of Lost Millennium up to pages 1–8 after pages 1 and 2 are cleared, and keeps them after a reload', async (t) => {
   await withBuiltApp(laptop, serveLostMillennium, async (page) => {
     await placeAllLostMillennium(page);
-    await page.getByRole('button', { name: 'Close catalogue', exact: true }).click();
     await clearPages1And2(page);
 
     await page.getByRole('button', { name: 'Binder settings', exact: true }).click();
